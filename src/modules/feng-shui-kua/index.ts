@@ -1,4 +1,4 @@
-import type { CalcContext, SystemDefinition } from "@/modules/core/types";
+import type { CalcContext, SystemDefinition, SystemOutput } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import { solarYear } from "@/modules/chinese-calendar";
 
@@ -63,7 +63,7 @@ export const fengShuiKua: SystemDefinition<KuaData> = {
     references: [{ title: "Eight Mansions (Ba Zhai) Ming Gua tables — classical Feng Shui literature", verification: "pending" }],
     limitations: ["Different from Nine Star Ki (which keeps 5 and does not depend on sex)."],
   },
-  calculate(ctx: CalcContext) {
+  calculate(ctx: CalcContext): SystemOutput<KuaData> {
     if (!ctx.input.sex)
       return { status: "requires_data", data: null, summary: "Requires sex for the traditional formula", highlights: {}, warnings: [], missing: ["Sex"] };
     const sy = solarYear(ctx.utc, ctx.local.year).year;
