@@ -180,11 +180,3 @@ export function buildBaseReport({ input, run, yearly, sources = [], language = "
     disclaimer: DISCLAIMER,
   };
 }
-
-/** Removes premium sections' content for unpaid viewers. */
-export function redactPremium(report: Report): Report {
-  return {
-    ...report,
-    sections: report.sections.map((s) => (s.premium ? { ...s, statements: s.statements.slice(0, 1), table: undefined } : s)),
-  };
-}

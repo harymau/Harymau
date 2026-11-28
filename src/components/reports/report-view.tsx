@@ -1,9 +1,8 @@
 import type { Report } from "@/services/report/types";
 import { LabelBadge } from "@/components/ui/badge";
-import { Lock } from "lucide-react";
 import { cn } from "@/lib/ui/cn";
 
-export function ReportView({ report, paid, unlockSlot }: { report: Report; paid: boolean; unlockSlot?: React.ReactNode }) {
+export function ReportView({ report }: { report: Report }) {
   const cites = new Map(report.citations.map((c) => [c.id, c]));
   const used = new Set(report.sections.flatMap((s) => s.statements.flatMap((st) => st.citations)));
   return (
@@ -14,7 +13,6 @@ export function ReportView({ report, paid, unlockSlot }: { report: Report; paid:
           <a key={s.key} href={`#sec-${s.key}`} className="flex items-center gap-2 rounded px-2 py-1 text-ink-2 hover:bg-white hover:text-ink">
             <span className="w-5 font-mono text-[10px] text-muted">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex-1 truncate">{s.title}</span>
-            {s.premium && !paid && <Lock className="h-3 w-3 text-gold" />}
           </a>
         ))}
         <a href="#citations" className="flex items-center gap-2 rounded px-2 py-1 text-ink-2 hover:bg-white"><span className="w-5" />Citation register</a>
@@ -50,18 +48,6 @@ export function ReportView({ report, paid, unlockSlot }: { report: Report; paid:
                     <thead className="bg-paper text-[11px] uppercase tracking-wide text-muted"><tr>{s.table.columns.map((c) => <th key={c} className="px-3 py-2">{c}</th>)}</tr></thead>
                     <tbody>{s.table.rows.map((r, j) => <tr key={j} className="border-t border-line/70">{r.map((c, n) => <td key={n} className="px-3 py-2 align-top">{c}</td>)}</tr>)}</tbody>
                   </table>
-                </div>
-              )}
-              {s.premium && !paid && (
-                <div className="relative overflow-hidden rounded-xl border border-gold/40 bg-gradient-to-b from-gold-soft/30 to-white p-6">
-                  <div className="pointer-events-none absolute inset-x-0 -top-10 h-10 bg-gradient-to-b from-transparent to-white/80" />
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <span className="rounded-full bg-gold-soft p-2 text-gold"><Lock className="h-4 w-4" /></span>
-                      <div><p className="font-medium text-ink">Premium section</p><p className="text-sm text-muted">Unlock the full section and the licensed, password-protected PDF.</p></div>
-                    </div>
-                    {unlockSlot}
-                  </div>
                 </div>
               )}
             </div>

@@ -1,6 +1,6 @@
 -- Birth Intelligence — initial schema
 -- All user-owned rows are protected by Row Level Security.
--- Privileged writes (payments, research, jobs) run server-side with the service role.
+-- Privileged writes (research, reports, jobs) run server-side with the service role.
 
 -- gen_random_uuid() is built into PostgreSQL 13+ (Supabase runs 15+).
 
@@ -284,7 +284,6 @@ create table public.report_sections (
   title text not null,
   position integer not null,
   statements jsonb not null default '[]',     -- [{text,label,systems[],citations[]}]
-  is_premium boolean not null default false,
   unique (report_id, section_key)
 );
 create table public.report_citations (
@@ -294,52 +293,6 @@ create table public.report_citations (
   source_id uuid references public.research_sources(id) on delete set null,
   methodology_system_id text,
   label text not null
-);
-
--- ---------------------------------------------------------------------------
--- Commerce: paid, password-locked PDF exports
--- ---------------------------------------------------------------------------
-create table public.products (
-  id text primary key,                 -- e.g. 'full_report_pdf'
-  name text not null,
-  description text,
-  amount integer not null check (amount >= 0),   -- minor units (IDR has 0 decimals)
-  currency text not null default 'IDR',
-  active boolean not null default true
-);
-create table public.orders (
-  id uuid primary key default gen_random_uuid(),
-  order_ref text not null unique,      -- sent to the payment provider
-  user_id uuid not null references auth.users(id) on delete cascade,
-  report_id uuid not null references public.interpretation_reports(id) on delete cascade,
-  product_id text not null references public.products(id),
-  amount integer not null,
-  currency text not null,
-  provider text not null check (provider in ('midtrans','stripe','mock')),
-  provider_session_id text,
-  status text not null default 'pending' check (status in ('pending','paid','failed','expired','refunded')),
-  pdf_password text,                   -- generated server-side; shown only to the owner
-  paid_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-create index orders_user_idx on public.orders(user_id, created_at desc);
-create index orders_report_idx on public.orders(report_id) where status = 'paid';
-create trigger orders_updated before update on public.orders for each row execute function public.set_updated_at();
-create table public.payment_events (
-  id uuid primary key default gen_random_uuid(),
-  provider text not null,
-  event_id text not null,
-  order_ref text,
-  payload jsonb not null,
-  received_at timestamptz not null default now(),
-  unique (provider, event_id)          -- idempotent webhook processing
-);
-create table public.pdf_downloads (
-  id uuid primary key default gen_random_uuid(),
-  order_id uuid not null references public.orders(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now()
 );
 
 -- ---------------------------------------------------------------------------
@@ -409,8 +362,6 @@ alter table public.interpretation_reports enable row level security;
 alter table public.report_versions enable row level security;
 alter table public.report_sections enable row level security;
 alter table public.report_citations enable row level security;
-alter table public.orders enable row level security;
-alter table public.pdf_downloads enable row level security;
 alter table public.processing_jobs enable row level security;
 alter table public.research_jobs enable row level security;
 alter table public.research_sources enable row level security;
@@ -425,8 +376,6 @@ alter table public.system_methodologies enable row level security;
 alter table public.system_settings enable row level security;
 alter table public.ephemeris_metadata enable row level security;
 alter table public.calculation_validation_cases enable row level security;
-alter table public.products enable row level security;
-alter table public.payment_events enable row level security;
 alter table public.scheduled_jobs enable row level security;
 alter table public.audit_logs enable row level security;
 alter table public.usage_logs enable row level security;
@@ -454,18 +403,11 @@ create policy "runs owner read" on public.calculation_runs for select using (use
 create policy "inputs owner read" on public.calculation_inputs for select using (user_id = auth.uid());
 create policy "results owner read" on public.calculation_results for select using (user_id = auth.uid());
 create policy "reports owner read" on public.interpretation_reports for select using (user_id = auth.uid());
--- report_versions holds the full (premium) content: no user policy; the server reads it after ownership + payment checks.
+create policy "report_versions owner read" on public.report_versions for select using (user_id = auth.uid());
 create policy "report_citations owner read" on public.report_citations for select using (user_id = auth.uid());
-create policy "orders owner read" on public.orders for select using (user_id = auth.uid());
-create policy "downloads owner read" on public.pdf_downloads for select using (user_id = auth.uid());
 create policy "jobs owner read" on public.processing_jobs for select using (user_id = auth.uid());
 create policy "research_jobs owner read" on public.research_jobs for select using (user_id = auth.uid() or user_id is null);
--- Premium sections are readable only when the report has a paid order
-create policy "sections owner read" on public.report_sections for select using (
-  user_id = auth.uid() and (
-    not is_premium or exists (select 1 from public.orders o where o.report_id = report_sections.report_id and o.user_id = auth.uid() and o.status = 'paid')
-  )
-);
+create policy "sections owner read" on public.report_sections for select using (user_id = auth.uid());
 
 -- Public reference data (read-only for everyone signed in or anonymous)
 create policy "registry read" on public.system_registry for select using (true);
@@ -474,7 +416,6 @@ create policy "versions read" on public.calculation_versions for select using (t
 create policy "methodologies read" on public.system_methodologies for select using (true);
 create policy "ephemeris read" on public.ephemeris_metadata for select using (true);
 create policy "validation read" on public.calculation_validation_cases for select using (true);
-create policy "products read" on public.products for select using (active);
 create policy "sources read" on public.research_sources for select using (verification_status <> 'rejected' or public.is_admin());
 create policy "claims read" on public.research_claims for select using (true);
 create policy "source_claims read" on public.research_source_claims for select using (true);
@@ -483,10 +424,8 @@ create policy "research_systems read" on public.research_systems for select usin
 -- Admin-only operational data
 create policy "settings admin" on public.system_settings for all using (public.is_admin()) with check (public.is_admin());
 create policy "snapshots admin" on public.research_snapshots for select using (public.is_admin());
-create policy "payment_events admin" on public.payment_events for select using (public.is_admin());
 create policy "scheduled admin" on public.scheduled_jobs for select using (public.is_admin());
 create policy "audit admin" on public.audit_logs for select using (public.is_admin() or user_id = auth.uid());
 create policy "usage admin" on public.usage_logs for select using (public.is_admin());
 create policy "api_usage admin" on public.api_usage for select using (public.is_admin() or user_id = auth.uid());
 
--- The pdf_password column is only exposed to the order owner through the orders policy above.

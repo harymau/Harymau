@@ -12,7 +12,6 @@ export interface ReportStatement {
 export interface ReportSection {
   key: string;
   title: string;
-  premium: boolean;
   statements: ReportStatement[];
   table?: { columns: string[]; rows: (string | number)[][] };
 }
@@ -39,24 +38,24 @@ export interface Report {
   disclaimer: string;
 }
 
-export const SECTION_DEFS: { key: string; title: string; premium: boolean }[] = [
-  { key: "executive_summary", title: "Executive Summary", premium: false },
-  { key: "birth_data", title: "Birth Data Overview", premium: false },
-  { key: "core_identity", title: "Core Identity Themes", premium: false },
-  { key: "personality", title: "Personality Symbolism", premium: true },
-  { key: "emotional", title: "Emotional and Inner World", premium: true },
-  { key: "career", title: "Career and Professional Direction", premium: true },
-  { key: "finance", title: "Finance and Resource Management", premium: true },
-  { key: "relationships", title: "Relationships and Partnership", premium: true },
-  { key: "family_social", title: "Family and Social Relationships", premium: true },
-  { key: "spiritual", title: "Spiritual and Philosophical Themes", premium: true },
-  { key: "strengths_challenges", title: "Strengths and Challenges", premium: true },
-  { key: "personal_development", title: "Personal Development", premium: true },
-  { key: "yearly_cycles", title: "Yearly Cycles", premium: true },
-  { key: "cross_system", title: "Cross-System Comparison", premium: true },
-  { key: "contradictions", title: "Contradictions Between Systems", premium: true },
-  { key: "limitations", title: "Research Limitations", premium: false },
-  { key: "references", title: "References and Methodologies", premium: false },
+export const SECTION_DEFS: { key: string; title: string }[] = [
+  { key: "executive_summary", title: "Executive Summary" },
+  { key: "birth_data", title: "Birth Data Overview" },
+  { key: "core_identity", title: "Core Identity Themes" },
+  { key: "personality", title: "Personality Symbolism" },
+  { key: "emotional", title: "Emotional and Inner World" },
+  { key: "career", title: "Career and Professional Direction" },
+  { key: "finance", title: "Finance and Resource Management" },
+  { key: "relationships", title: "Relationships and Partnership" },
+  { key: "family_social", title: "Family and Social Relationships" },
+  { key: "spiritual", title: "Spiritual and Philosophical Themes" },
+  { key: "strengths_challenges", title: "Strengths and Challenges" },
+  { key: "personal_development", title: "Personal Development" },
+  { key: "yearly_cycles", title: "Yearly Cycles" },
+  { key: "cross_system", title: "Cross-System Comparison" },
+  { key: "contradictions", title: "Contradictions Between Systems" },
+  { key: "limitations", title: "Research Limitations" },
+  { key: "references", title: "References and Methodologies" },
 ];
 
 export const DISCLAIMER =

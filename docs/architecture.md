@@ -18,12 +18,11 @@
    │    │     validate → calculate → search → verify → interpret → finalize
    │    ├─ research engine     (src/services/research/*)  Brave | Tavily | Google CSE | SerpAPI
    │    ├─ AI provider layer   (src/services/ai/*)        Claude | Gemini | OpenAI
-   │    ├─ payments            (src/services/payments/*)  Midtrans Snap | Stripe Checkout | mock(dev)
-   │    ├─ PDF renderer        (src/services/pdf/*)       PDFKit, AES-256 licensed PDFs
+   │    ├─ share cards         (src/services/share/*)     next/og → PNG for social media
    │    └─ geocoding           (src/services/geocoding/*) Google Places (New) | Open-Meteo
    └─ Vercel Cron → /api/cron/maintenance (link checks, stale job leases)
    ▼
- Supabase: Postgres (+RLS) · Auth (Google OAuth, email OTP) · Storage (future: cached PDFs)
+ Supabase: Postgres (+RLS) · Auth (Google OAuth, email OTP)
 ```
 
 Design rules
@@ -51,16 +50,15 @@ auth.users 1─* birth_profiles (soft delete)
 birth_profiles 1─* calculation_runs (unique profile+input_hash)
 calculation_runs 1─1 calculation_inputs · 1─* calculation_results (unique run+system)
 birth_profiles 1─* interpretation_reports *─1 calculation_runs
-interpretation_reports 1─* report_versions (full content; server-only)
-                       1─* report_sections (is_premium; RLS hides premium until paid)
+interpretation_reports 1─* report_versions (full content)
+                       1─* report_sections
                        1─* report_citations *─1 research_sources
                        1─1 processing_jobs (idempotency_key report:<id>)
-                       1─* orders *─1 products ; orders 1─* pdf_downloads
 research_sources *─* research_claims (research_source_claims, extract ≤ 600 chars)
 research_sources *─* system_registry (research_systems) · 1─* research_snapshots
 system_registry 1─* calculation_systems / calculation_versions / system_methodologies /
                     calculation_validation_cases
-operations: audit_logs, usage_logs, api_usage, scheduled_jobs, payment_events (unique provider+event)
+operations: audit_logs, usage_logs, api_usage, scheduled_jobs
 ```
 
 All keys are UUIDs (identity bigints for append-only logs). See
@@ -78,7 +76,7 @@ All keys are UUIDs (identity bigints for append-only logs). See
 | Validation | Zod 4 | MIT |
 | DB/Auth | Supabase (`@supabase/ssr`) | Apache-2.0 |
 | AI | `@anthropic-ai/sdk` (Claude, default `claude-opus-5-5`, server-side refusal fallback), Gemini & OpenAI via REST | — |
-| PDF | PDFKit (AES-256, permissions) | MIT |
+| Share images | `next/og` (Satori + Resvg) | MIT / MPL-2.0 |
 | Tests | Vitest, PGlite (RLS), Playwright (e2e) | MIT/Apache |
 
 ## G. Development phases (status)
@@ -98,7 +96,7 @@ All keys are UUIDs (identity bigints for append-only logs). See
 
 Included: onboarding with completeness score; 14 modules; cached runs; profile pages with
 charts; yearly analysis for any year; cross-system & multi-profile comparison; report job
-with research + AI (when configured); paywall with Midtrans/Stripe; password-locked PDF;
+with research + AI (when configured); free full reports; PNG share cards for social media;
 research center; settings incl. account deletion.
 
 Deferred: Zi Wei star brightness & annual charts; Human Design cross names and validation;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "./logo";
 
 const COLS = [
-  { title: "Product", links: [["/calculator", "Free calculator"], ["/sample-report", "Sample report"], ["/pricing", "Pricing"], ["/dashboard", "Dashboard"]] },
+  { title: "Product", links: [["/calculator", "Free calculator"], ["/sample-report", "Sample report"], ["/dashboard", "Dashboard"]] },
   { title: "Systems", links: [["/systems/western", "Western astrology"], ["/systems/bazi", "BaZi"], ["/systems/jyotish", "Jyotish"], ["/systems/primbon", "Javanese weton"]] },
   { title: "Integrity", links: [["/methodology", "Methodology"], ["/methodology#labels", "Statement labels"], ["/methodology#research", "Research policy"], ["/privacy", "Privacy"]] },
 ];

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, FileText, Library, Plus, Users } from "lucide-react";
 import { loadProfiles } from "@/lib/data/workspace";
-import { listReports, listOrders, listSources } from "@/lib/data/reports";
+import { listReports, listSources } from "@/lib/data/reports";
 import { toBirthInput } from "@/lib/validation/birth";
 import { calculateAll } from "@/modules/engine";
 import { SectionHeading, Stat, EmptyState } from "@/components/ui/misc";
@@ -12,7 +12,7 @@ import { features } from "@/config/env";
 export default async function DashboardHome() {
   const { ws, profiles } = await loadProfiles();
   const live = ws.mode === "live";
-  const [reports, orders, sources] = live ? await Promise.all([listReports(), listOrders(), listSources(200)]) : [[], [], []];
+  const [reports, sources] = live ? await Promise.all([listReports(), listSources(200)]) : [[], []];
   const first = profiles[0];
   const run = first ? calculateAll(toBirthInput(first.form)) : null;
   const integrations = [
@@ -20,7 +20,6 @@ export default async function DashboardHome() {
     ["AI synthesis", features.ai.anthropic || features.ai.gemini || features.ai.openai],
     ["Online research", Object.values(features.research).some(Boolean)],
     ["Google Places", features.googleMaps],
-    ["Payments", features.payments.midtrans || features.payments.stripe || features.payments.mock],
   ] as const;
 
   return (
@@ -30,7 +29,7 @@ export default async function DashboardHome() {
         <Stat label="Birth profiles" value={profiles.length} sub={live ? "saved, private" : "fictional samples"} />
         <Stat label="Reports" value={reports.length} sub={`${reports.filter((r) => r.status === "completed").length} completed`} />
         <Stat label="Sources stored" value={sources.length} sub={`${sources.filter((s: { verification_status: string }) => s.verification_status === "verified").length} passed checks`} />
-        <Stat label="Unlocked PDFs" value={orders.filter((o) => o.status === "paid").length} sub="licensed & password-locked" />
+        <Stat label="Systems" value={run ? run.results.filter((r) => r.status === "available" || r.status === "partial").length : 0} sub="calculated for your first profile" />
       </div>
 
       {!first ? (

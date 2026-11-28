@@ -25,28 +25,16 @@ Without Supabase variables the dashboard runs in **demo mode** (fictional profil
   APIs → `GOOGLE_MAPS_SERVER_KEY`. Billing account required.
 * Gemini: create a key in Google AI Studio → `GEMINI_API_KEY`.
 
-## 4. Payments
-* **Midtrans** (Indonesia: QRIS, e-wallets, VA, cards): set `PAYMENT_PROVIDER=midtrans`,
-  `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION`. Dashboard → Settings → Configuration:
-  Payment Notification URL = `https://<domain>/api/payments/midtrans/webhook`,
-  Finish redirect handled automatically.
-* **Stripe**: `PAYMENT_PROVIDER=stripe`, `STRIPE_SECRET_KEY`, webhook endpoint
-  `https://<domain>/api/payments/stripe/webhook` with events `checkout.session.completed`,
-  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
-  `checkout.session.expired` → `STRIPE_WEBHOOK_SECRET`.
-* **mock** (default): instant unlock for development; refused in production.
-* Prices live in the `products` table (IDR, zero-decimal).
-
-## 5. Vercel
+## 4. Vercel
 1. Import the GitHub repository; framework preset Next.js.
 2. Add all variables from `.env.example` (Production + Preview). Set `NEXT_PUBLIC_APP_URL`.
 3. `vercel.json` schedules `/api/cron/maintenance` daily; set `CRON_SECRET` (Vercel sends it as
    `Authorization: Bearer`).
-4. Use Vercel **Pro** for commercial use. Function max duration is 60 s per step.
+4. Function max duration is 60 s per step. Hobby is fine for a free, non-commercial deployment.
 
-## 6. Verification checklist
+## 5. Verification checklist
 - `npm test` green; `npm run build` green.
 - Sign in with Google → create profile → profile page shows "new run stored".
 - Generate report → steps progress → completed.
-- Unlock with mock/sandbox → licensed PDF asks for the password shown on the page.
+- Profile page → Share as image → Story/Post/Square/Landscape PNG downloads (or opens the share sheet on mobile).
 - `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/maintenance`.

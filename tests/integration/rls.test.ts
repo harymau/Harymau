@@ -52,8 +52,8 @@ describe("Supabase RLS", () => {
   it("users cannot insert profiles for someone else", async () => {
     await expect(asUser(A, `insert into public.birth_profiles(user_id, full_name, birth_date, time_accuracy, timezone) values ('${B}','X','2000-01-01','exact','UTC')`)).rejects.toThrow();
   });
-  it("users cannot write orders (server-side only)", async () => {
-    await expect(asUser(A, `insert into public.orders(order_ref,user_id,report_id,product_id,amount,currency,provider) values ('x','${A}',gen_random_uuid(),'full_report_pdf',1,'IDR','mock')`)).rejects.toThrow();
+  it("users cannot write calculation results (server-side only)", async () => {
+    await expect(asUser(A, `insert into public.calculation_results(run_id,user_id,system_id,system_version,status) values (gen_random_uuid(),'${A}','x','1','available')`)).rejects.toThrow();
   });
   it("users cannot promote themselves to admin", async () => {
     await expect(asUser(A, `update public.profiles set role='admin' where id='${A}'`)).rejects.toThrow(/admin/);
@@ -62,19 +62,20 @@ describe("Supabase RLS", () => {
     const rows = await asUser<{ n: number }>(A, "select count(*)::int as n from public.system_registry");
     expect(rows[0].n).toBeGreaterThan(10);
   });
-  it("premium report sections are hidden until paid", async () => {
+  it("report sections and versions are visible to their owner only", async () => {
     await db.exec(`
       insert into public.calculation_runs(id,user_id,birth_profile_id,input_hash,engine_version,options,context,completeness)
         select '11111111-1111-1111-1111-111111111111','${A}',id,'h','1','{}','{}','{}' from public.birth_profiles where user_id='${A}';
       insert into public.interpretation_reports(id,user_id,birth_profile_id,run_id,title)
         select '22222222-2222-2222-2222-222222222222','${A}',birth_profile_id,id,'R' from public.calculation_runs;
-      insert into public.report_sections(report_id,user_id,section_key,title,position,is_premium) values
-        ('22222222-2222-2222-2222-222222222222','${A}','summary','Summary',1,false),
-        ('22222222-2222-2222-2222-222222222222','${A}','career','Career',2,true);
+      insert into public.report_sections(report_id,user_id,section_key,title,position) values
+        ('22222222-2222-2222-2222-222222222222','${A}','summary','Summary',1),
+        ('22222222-2222-2222-2222-222222222222','${A}','career','Career',2);
+      insert into public.report_versions(report_id,user_id,version,content) values ('22222222-2222-2222-2222-222222222222','${A}',1,'{}');
     `);
-    expect((await asUser<{ section_key: string }>(A, "select section_key from public.report_sections")).map((r) => r.section_key)).toEqual(["summary"]);
-    await db.exec(`insert into public.orders(order_ref,user_id,report_id,product_id,amount,currency,provider,status) values ('o1','${A}','22222222-2222-2222-2222-222222222222','full_report_pdf',49000,'IDR','mock','paid')`);
     expect((await asUser(A, "select section_key from public.report_sections")).length).toBe(2);
+    expect((await asUser(A, "select version from public.report_versions")).length).toBe(1);
     expect((await asUser(B, "select section_key from public.report_sections")).length).toBe(0);
+    expect((await asUser(B, "select version from public.report_versions")).length).toBe(0);
   });
 });

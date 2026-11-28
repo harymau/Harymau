@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // pdfkit loads its standard-font metrics from disk at runtime
-  serverExternalPackages: ["pdfkit"],
-  outputFileTracingIncludes: { "/api/reports/[id]/pdf": ["./node_modules/pdfkit/js/data/**"] },
   poweredByHeader: false,
   async headers() {
     return [

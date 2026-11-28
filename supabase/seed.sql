@@ -25,11 +25,6 @@ insert into public.ephemeris_metadata (name, version, frame, url) values
   ('Astronomy Engine','2.1.19','Geocentric apparent, true ecliptic of date','https://github.com/cosinekitty/astronomy')
 on conflict do nothing;
 
-insert into public.products (id, name, description, amount, currency) values
-  ('full_report_pdf','Full Birth Intelligence Report (PDF)','Complete multi-system report, password-protected PDF licensed to the buyer.',49000,'IDR'),
-  ('yearly_report_pdf','Yearly Cycles Report (PDF)','Annual cycles for one selected year, password-protected PDF.',29000,'IDR')
-on conflict (id) do update set amount = excluded.amount, name = excluded.name;
-
 insert into public.scheduled_jobs (id, schedule) values
   ('link-check','0 3 * * *'),
   ('research-refresh','0 4 * * 1')

@@ -2,7 +2,8 @@
 import { useState } from "react";
 import type { CalculationRun } from "@/modules/core/types";
 import { ProfileResults } from "@/components/systems/profile-results";
-import { BirthForm, type BirthFormValues } from "@/components/forms/birth-form";
+import { BirthForm, toPayload, type BirthFormValues } from "@/components/forms/birth-form";
+import { ShareCardButton } from "@/components/share/share-card";
 import { calculateAction } from "./actions";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Save } from "lucide-react";
@@ -20,7 +21,8 @@ export function CalculatorClient() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setResult(null)}>Edit data</Button>
-            <ButtonLink href="/dashboard/profiles/new" variant="gold"><Save className="h-4 w-4" /> Save & generate report</ButtonLink>
+            {values && <ShareCardButton source={{ input: toPayload(values) }} />}
+            <ButtonLink href="/dashboard/profiles/new" variant="outline"><Save className="h-4 w-4" /> Save & generate report</ButtonLink>
           </div>
         </div>
         <ProfileResults run={result.run} />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookMarked, Calculator, FileLock2, Library, ScanSearch, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, BookMarked, Calculator, Library, ScanSearch, ShieldCheck, Share2, Sparkles } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { LabelBadge, StatusBadge } from "@/components/ui/badge";
 import { SYSTEMS, FUTURE_SYSTEMS } from "@/modules/registry";
@@ -17,7 +17,7 @@ const STEPS = [
   { icon: ScanSearch, title: "Online research", text: "Search providers find methodology and interpretation sources, which are fetched politely (robots.txt), classified A–F and stored with short extracts only." },
   { icon: ShieldCheck, title: "Verification", text: "Broken links, duplicates and community-only sources are detected. Claims without a traceable source stay UNVERIFIED." },
   { icon: Sparkles, title: "AI synthesis", text: "Claude, Gemini or OpenAI writes cross-system comparisons from the calculated facts — every statement labelled and citation-checked." },
-  { icon: FileLock2, title: "Licensed PDF", text: "Unlock the full report as an AES-256 password-protected PDF, watermarked to you, with copying and editing disabled." },
+  { icon: Share2, title: "Share as image", text: "Turn your profile into a PNG card sized for Instagram Stories, feed posts or link previews — birth details hidden unless you choose to show them." },
 ];
 
 export default function Landing() {
@@ -75,7 +75,7 @@ export default function Landing() {
             ["0", "LLM-computed positions"],
             [`${SYSTEMS.length}`, "calculation modules, each versioned"],
             ["A–F", "source quality classification"],
-            ["AES-256", "password-locked licensed PDFs"],
+            ["100%", "free — reports and share images"],
           ].map(([n, t]) => (
             <div key={t}>
               <p className="font-serif text-3xl text-gold">{n}</p>
@@ -170,11 +170,11 @@ export default function Landing() {
         <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-navy px-8 py-12 text-white md:flex-row md:items-center">
           <div>
             <h2 className="font-serif text-3xl">Start with the free calculator.</h2>
-            <p className="mt-2 text-[#c3cad8]">Save profiles, generate researched reports and unlock the licensed PDF when you are ready.</p>
+            <p className="mt-2 text-[#c3cad8]">Save profiles, generate researched reports and share your profile as an image — all free.</p>
           </div>
           <div className="flex gap-3">
             <ButtonLink href="/calculator" variant="gold" size="lg">Calculate now</ButtonLink>
-            <ButtonLink href="/pricing" variant="outline" size="lg" className="border-white/30 bg-transparent text-white hover:bg-white/10">Pricing</ButtonLink>
+            <ButtonLink href="/sample-report" variant="outline" size="lg" className="border-white/30 bg-transparent text-white hover:bg-white/10">Sample report</ButtonLink>
           </div>
         </div>
       </section>

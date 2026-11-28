@@ -3,7 +3,6 @@ export const MARKETING_NAV = [
   { href: "/methodology", label: "Methodology" },
   { href: "/calculator", label: "Calculator" },
   { href: "/sample-report", label: "Sample report" },
-  { href: "/pricing", label: "Pricing" },
 ];
 
 export const APP_NAV: { group: string; items: { href: string; label: string; icon: string; desc: string }[] }[] = [
@@ -33,7 +32,6 @@ export const APP_NAV: { group: string; items: { href: string; label: string; ico
   {
     group: "Account",
     items: [
-      { href: "/dashboard/billing", label: "Purchases & PDFs", icon: "CreditCard", desc: "Unlocked reports and PDF passwords" },
       { href: "/dashboard/settings", label: "Settings", icon: "Settings", desc: "Preferences, AI provider, privacy" },
     ],
   },

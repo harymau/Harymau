@@ -7,6 +7,7 @@ import { calculateAll } from "@/modules/engine";
 import { ProfileResults } from "@/components/systems/profile-results";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ShareCardButton } from "@/components/share/share-card";
 
 export default async function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,6 +38,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           <ButtonLink href={`/dashboard/yearly?profile=${id}`} variant="outline" size="sm"><CalendarRange className="h-3.5 w-3.5" /> Yearly</ButtonLink>
           <ButtonLink href={`/dashboard/compare?profiles=${id}`} variant="outline" size="sm"><GitCompare className="h-3.5 w-3.5" /> Compare</ButtonLink>
           <ButtonLink href={`/dashboard/reports?profile=${id}`} size="sm"><FileText className="h-3.5 w-3.5" /> Generate report</ButtonLink>
+          <ShareCardButton source={{ profileId: id }} className="h-8 px-3 text-xs" />
         </div>
       </div>
       <ProfileResults run={run} />

@@ -28,12 +28,6 @@ export const env = {
   serpApiKey: v("SERPAPI_API_KEY"),
   researchPrimary: v("RESEARCH_PRIMARY_PROVIDER") ?? "brave",
   googleMapsServerKey: v("GOOGLE_MAPS_SERVER_KEY"),
-  paymentProvider: (v("PAYMENT_PROVIDER") ?? "mock") as "midtrans" | "stripe" | "mock",
-  midtransServerKey: v("MIDTRANS_SERVER_KEY"),
-  midtransProduction: v("MIDTRANS_IS_PRODUCTION") === "true",
-  stripeSecretKey: v("STRIPE_SECRET_KEY"),
-  stripeWebhookSecret: v("STRIPE_WEBHOOK_SECRET"),
-  pdfOwnerSecret: v("PDF_OWNER_PASSWORD_SECRET"),
   cronSecret: v("CRON_SECRET"),
   isProduction: process.env.NODE_ENV === "production" && v("VERCEL_ENV") !== "preview",
 };
@@ -44,10 +38,4 @@ export const features = {
   ai: { anthropic: !!env.anthropicKey, gemini: !!env.geminiKey, openai: !!env.openaiKey },
   research: { brave: !!env.braveKey, tavily: !!env.tavilyKey, google_cse: !!(env.googleCseKey && env.googleCseId), serpapi: !!env.serpApiKey },
   googleMaps: !!env.googleMapsServerKey,
-  payments: {
-    midtrans: !!env.midtransServerKey,
-    stripe: !!(env.stripeSecretKey && env.stripeWebhookSecret),
-    // The mock provider unlocks reports without payment; it is refused in production.
-    mock: !env.isProduction,
-  },
 };

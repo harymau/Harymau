@@ -133,7 +133,7 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
       const content: Report = v?.content ?? (await admin.from("report_versions").select("content").eq("report_id", reportId).order("version", { ascending: false }).limit(1).single()).data!.content;
       await admin.from("report_sections").delete().eq("report_id", reportId);
       await admin.from("report_sections").insert(
-        content.sections.map((s, i) => ({ report_id: reportId, user_id: report.user_id, section_key: s.key, title: s.title, position: i + 1, statements: s.statements, is_premium: s.premium })),
+        content.sections.map((s, i) => ({ report_id: reportId, user_id: report.user_id, section_key: s.key, title: s.title, position: i + 1, statements: s.statements })),
       );
       await admin.from("interpretation_reports").update({ status: "completed", completed_at: new Date().toISOString() }).eq("id", reportId);
       return { status: "done", note: `${content.sections.length} sections` };

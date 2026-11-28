@@ -10,7 +10,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <AppShell userEmail={ws.mode === "live" ? ws.email : null} demo={ws.mode === "demo"}>
       {ws.mode === "demo" && (
         <Notice className="mb-6" title="Demo workspace">
-          Supabase is not configured, so this dashboard shows fictional sample profiles calculated live by the engine. Saving, AI interpretation and purchases need the environment variables described in <code>docs/deployment.md</code>.
+          Supabase is not configured, so this dashboard shows fictional sample profiles calculated live by the engine. Saving and AI interpretation need the environment variables described in <code>docs/deployment.md</code>.
         </Notice>
       )}
       {children}

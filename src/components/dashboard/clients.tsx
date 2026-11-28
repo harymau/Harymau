@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { BirthForm, type BirthFormValues } from "@/components/forms/birth-form";
 import { Button } from "@/components/ui/button";
 import { Field, Select, Input } from "@/components/ui/form";
-import { CheckCircle2, CircleDashed, Download, FileLock2, Loader2, MinusCircle, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, Loader2, MinusCircle, XCircle } from "lucide-react";
 
 async function api<T = unknown>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -136,65 +136,6 @@ export function ReportProgress({ reportId, initialSteps, status }: { reportId: s
       ))}
       {state === "failed" && <li className="text-sm text-[#8a2f2f]">The job failed after 3 attempts. The error is shown above.</li>}
     </ol>
-  );
-}
-
-export function UnlockButton({ reportId, demo, label = "Unlock full report" }: { reportId: string; demo?: boolean; label?: string }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <Button variant="gold" disabled={busy || demo} onClick={async () => {
-        setBusy(true);
-        setErr(null);
-        try {
-          const r = await api<{ redirectUrl: string }>("/api/checkout", { method: "POST", body: JSON.stringify({ reportId }) });
-          window.location.href = r.redirectUrl;
-        } catch (e) {
-          setErr((e as Error).message);
-          setBusy(false);
-        }
-      }}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileLock2 className="h-4 w-4" />} {demo ? "Purchases disabled in demo" : label}
-      </Button>
-      {err && <span className="max-w-xs text-right text-xs text-[#8a2f2f]">{err}</span>}
-    </div>
-  );
-}
-
-/** Confirms a payment when returning from checkout (mock in dev, or Midtrans status re-check). */
-export function CheckoutReturn() {
-  const sp = useSearchParams();
-  const router = useRouter();
-  const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => {
-    const mock = sp.get("mock_paid");
-    const midtrans = sp.get("order_id");
-    if (!mock && !midtrans) {
-      if (sp.get("checkout") === "success") setMsg("Payment received — confirmation can take a few seconds. Refresh if the report is still locked.");
-      if (sp.get("checkout") === "cancelled") setMsg("Checkout was cancelled. You have not been charged.");
-      return;
-    }
-    (async () => {
-      try {
-        await api("/api/checkout/mock-confirm", { method: "POST", body: JSON.stringify(mock ? { orderRef: mock, provider: "mock" } : { orderRef: midtrans, provider: "midtrans" }) });
-        setMsg("Payment confirmed. Your full report and licensed PDF are unlocked.");
-        router.replace(window.location.pathname);
-        router.refresh();
-      } catch (e) {
-        setMsg((e as Error).message);
-      }
-    })();
-  }, [sp, router]);
-  return msg ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{msg}</p> : null;
-}
-
-export function PdfButtons({ reportId, paid, demoHref }: { reportId: string; paid: boolean; demoHref?: string }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <a href={demoHref ?? `/api/reports/${reportId}/pdf?mode=preview`} className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-white px-4 text-sm hover:bg-paper-2"><Download className="h-4 w-4" /> Preview PDF</a>
-      {paid && <a href={`/api/reports/${reportId}/pdf?mode=licensed`} className="inline-flex h-10 items-center gap-2 rounded-md bg-navy px-4 text-sm text-white hover:bg-navy-2"><FileLock2 className="h-4 w-4" /> Download licensed PDF</a>}
-    </div>
   );
 }
 
