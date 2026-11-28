@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-paper: #fbf9f4;
+  --color-paper-2: #f4f0e6;
+  --color-ink: #1f2328;
+  --color-ink-2: #3a3f46;
+  --color-muted: #6b6f76;
+  --color-line: #e4dfd3;
+  --color-gold: #a88b4a;
+  --color-gold-soft: #efe5cc;
+  --color-navy: #14213d;
+  --color-navy-2: #1d2d52;
+  --color-calc: #2f5d8a;
+  --color-trad: #7a5c1e;
+  --color-synth: #5b4b8a;
+  --color-spec: #8a5b4b;
+  --color-unver: #7a7a7a;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.dark body,
+body.dark {
+  background: #0f1626;
+  color: #e8e4da;
+}
+::selection {
+  background: var(--color-gold-soft);
+}
+.prose-editorial p {
+  line-height: 1.75;
+}
+.hairline {
+  border-color: var(--color-line);
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in {
+  animation: fade-in 0.35s ease-out both;
+}

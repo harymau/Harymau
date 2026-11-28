@@ -454,7 +454,7 @@ create policy "runs owner read" on public.calculation_runs for select using (use
 create policy "inputs owner read" on public.calculation_inputs for select using (user_id = auth.uid());
 create policy "results owner read" on public.calculation_results for select using (user_id = auth.uid());
 create policy "reports owner read" on public.interpretation_reports for select using (user_id = auth.uid());
-create policy "report_versions owner read" on public.report_versions for select using (user_id = auth.uid());
+-- report_versions holds the full (premium) content: no user policy; the server reads it after ownership + payment checks.
 create policy "report_citations owner read" on public.report_citations for select using (user_id = auth.uid());
 create policy "orders owner read" on public.orders for select using (user_id = auth.uid());
 create policy "downloads owner read" on public.pdf_downloads for select using (user_id = auth.uid());

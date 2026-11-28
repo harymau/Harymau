@@ -119,7 +119,7 @@ export const bazi: SystemDefinition<BaziData> = {
       "Hour branch = floor(((h·60 + m + 60) mod 1440) / 120); hour stem = (2 × dayStem + branch) mod 10 (Five Rats)",
     ],
     references: [
-      { title: "Hong Kong Observatory — 24 Solar Terms", url: "https://www.hko.gov.hk/en/gts/time/24solarterms.htm", verification: "pending" },
+      { title: "Hong Kong Observatory — 24 Solar Terms (official tables)", verification: "pending" },
       { title: "Astronomy Engine — SearchSunLongitude", url: "https://github.com/cosinekitty/astronomy", verification: "documented" },
     ],
     limitations: [

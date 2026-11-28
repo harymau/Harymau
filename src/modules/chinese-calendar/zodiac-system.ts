@@ -32,7 +32,7 @@ export const chineseZodiac: SystemDefinition<ChineseZodiacData> = {
     ],
     formula: ["Animal = branch of (lunarYear − 4) mod 60", "Element = stem element of the same index"],
     references: [
-      { title: "Helmer Aslaksen — The Mathematics of the Chinese Calendar", url: "https://www.math.nus.edu.sg/aslaksen/calendar/cal.pdf", verification: "pending" },
+      { title: "Helmer Aslaksen — The Mathematics of the Chinese Calendar", verification: "pending" },
     ],
     limitations: ["Pre-1645 calendars used mean-term rules; results before 1645 follow modern rules and are not historical."],
   },
