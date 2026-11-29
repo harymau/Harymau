@@ -8,7 +8,7 @@ import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
-  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs, Edu, Careers, Assets,
+  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs, Edu, Careers, Assets, Crime, Pol,
 } from "./engine.js";
 
 const SAVE = "hyrup.save.v1";
@@ -83,7 +83,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => $toast.classList.remove("show"), 3600);
 }
 const roleOf = (p) => relLabel(S, p) ?? Social.socialLabel(p) ?? ROLE[p.role] ?? p.role;
-const ROLE = { mertua: "Mertua", ipar: "Ipar", cucu: "Cucu", musuh: "Musuh", kakek: "Kakek", nenek: "Nenek", paman: "Paman", bibi: "Bibi", sepupu: "Sepupu", ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
+const ROLE = { napi: "Teman satu sel", sipir: "Sipir", mertua: "Mertua", ipar: "Ipar", cucu: "Cucu", musuh: "Musuh", kakek: "Kakek", nenek: "Nenek", paman: "Paman", bibi: "Bibi", sepupu: "Sepupu", ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
 const EVENT_IC = {
   lomba_17an: "🇮🇩", dbd: "🦟", sunat: "✂️", dibully: "😠", ekskul: "🏕️", tawuran: "🪨", naksir: "💌", minta_hp: "📱", kkn: "🏡",
   mama_minta_pulsa: "📩", pinjol: "💸", kondangan: "💐", kapan_nikah: "👵", viral: "📹", mlm: "🧴", pinjam_uang: "🤲", reuni: "🎓",
@@ -160,7 +160,8 @@ function header() {
 
 function tabHidup() {
   const entries = S.log.slice(-60);
-  return entries.map((y) => `
+  const season = Pol.currentSeason();
+  return (season ? `<div class="card promo" style="margin-bottom:10px"><b>${season.icon} Event musiman: ${season.label}</b><div class="sub">Selama periode ini ada kejadian khusus yang bisa muncul saat kamu menambah tahun.</div></div>` : "") + entries.map((y) => `
     <div class="year"><div class="age">${y.age}<small>${y.year}</small></div>
       <div class="lines">${y.lines.map((l) => `<div class="line ${l.tone}">${esc(l.text)}</div>`).join("")}</div>
     </div>`).join("") || `<p class="muted">Belum ada catatan.</p>`;
@@ -194,12 +195,25 @@ function tabKegiatan() {
       if (crimes.length) cats.push(["kriminal", "Kriminal"]);
       if (!cats.some(([c]) => c === sub.kegiatan)) sub.kegiatan = cats[0]?.[0];
       const chips = `<div class="seg-tabs glass">${cats.map(([c, t]) => `<button class="${sub.kegiatan === c ? "on" : ""}" data-sub="kegiatan:${c}">${t.split(" & ")[0]}</button>`).join("")}</div>`;
-      if (sub.kegiatan === "kriminal") return chips + crimeHtml;
+      if (sub.kegiatan === "kriminal") {
+        const g = S.gang;
+        const go = Crime.gangOptions(S);
+        const gangHtml = `<div class="card" style="margin-top:10px"><div class="title">🕴️ Organisasi kriminal</div>
+          <div class="sub">Reputasi jalanan ${S.traits?.reputasiJalanan ?? 0}/100 · kecurigaan polisi ${S.heat ?? 0}/100${g ? ` · ${esc(g.name)}: ${Crime.GANG_RANKS[g.rank]}, loyalitas ${g.loyalty}` : ""}</div>
+          <div class="pills" style="margin-top:8px">${g ? ["tugas", "setor", "naik", "keluar"].map((a) => mbtn({ tugas: "Jalankan tugas", setor: "Setor ke organisasi", naik: "Minta naik pangkat", keluar: "Keluar" }[a], "gangAct", [a])).join("") : mbtn("Gabung organisasi", "joinGang", [], "ghost", !go.can)}</div>
+          ${!g && !go.can ? `<div class="sub" style="margin-top:6px">${esc(go.reason)}</div>` : ""}
+          <div class="sub" style="margin-top:6px">Kecurigaan yang tinggi memicu penyelidikan polisi.</div></div>`;
+        return chips + crimeHtml + gangHtml;
+      }
       const cat = sub.kegiatan;
       const list = acts.filter((a) => a.cat === cat);
       const habits = S.habits ?? {};
       const extraNakal = cat === "nakal" ? `<div class="card" style="margin-bottom:10px"><div class="sub">Kebiasaan buruk bisa jadi kecanduan: biaya tiap tahun, kesehatan turun, dan berisiko dengan hukum serta keluarga.${habits.rokok ? ` Ketergantungan rokok ${habits.rokok}/100.` : ""}${habits.miras ? ` Ketergantungan alkohol ${habits.miras}/100.` : ""}</div></div>` : "";
-      const extra = cat === "nakal" ? extraNakal : cat === "medsos" ? `<div class="card" style="margin-bottom:10px"><div class="row" style="padding:0"><span style="font-size:24px">📱</span><div class="grow"><div class="title">${formatFollowers(S.social.followers)} pengikut</div><div class="sub">${S.social.followers >= 10000 ? "Sudah bisa terima endorse" : S.social.followers >= 500 ? "Sudah bisa live streaming · endorse mulai 10 rb pengikut" : "Live mulai 500 pengikut · endorse mulai 10 rb"}. Rutin posting agar tidak turun.</div></div></div></div>` : "";
+      const abroad = S.country && S.country !== "Indonesia";
+      const extraUrusan = cat === "urusan" && S.age >= 18 ? `<div class="card" style="margin-bottom:10px"><div class="title">🌏 Tinggal di luar negeri</div>
+        <div class="sub">${abroad ? `Kamu tinggal di ${esc(S.place)}, ${esc(S.country)} sejak usia ${S.abroadSince} · ${esc(S.citizenship ?? "WNI")}` : S.docs?.paspor ? "Pindah negara butuh sekitar Rp 60 jt. Gaji dan biaya hidup ikut naik." : "Butuh paspor dulu."}</div>
+        <div class="pills" style="margin-top:8px">${abroad ? `${mbtn("Ajukan kewarganegaraan", "naturalize", [], "ghost", S.age - (S.abroadSince ?? S.age) < 5 || (S.citizenship ?? "WNI") !== "WNI")}${mbtn("Pulang ke Indonesia", "goHome", [])}` : Pol.COUNTRIES.map((c) => mbtn(c.id, "emigrate", [c.id], "ghost", !S.docs?.paspor || S.money < 60e6)).join("")}</div></div>` : "";
+      const extra = cat === "urusan" ? extraUrusan : cat === "nakal" ? extraNakal : cat === "medsos" ? `<div class="card" style="margin-bottom:10px"><div class="row" style="padding:0"><span style="font-size:24px">📱</span><div class="grow"><div class="title">${formatFollowers(S.social.followers)} pengikut</div><div class="sub">${S.social.followers >= 10000 ? "Sudah bisa terima endorse" : S.social.followers >= 500 ? "Sudah bisa live streaming · endorse mulai 10 rb pengikut" : "Live mulai 500 pengikut · endorse mulai 10 rb"}. Rutin posting agar tidak turun.</div></div></div></div>` : "";
       return `${chips}${extra}<div class="grid compact">${list.map((a) => `<button class="tile" data-do="${a.id}" ${(a.cost && S.money < a.cost) || (a.once && usedNow(a.id)) ? "disabled" : ""}>
         <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.once && usedNow(a.id) ? "Sudah tahun ini" : a.cost ? rupiah(a.cost) : "Gratis"}${S.used?.[a.id] >= 2 ? " · efek berkurang" : ""}</span></button>`).join("")}</div>`;
     })()}
@@ -282,7 +296,14 @@ function panelKhusus() {
       <div class="sub">${cur.label} · level ${S.career.level + 1}/${cur.levels.length} · ±${rupiah(cur.levels[S.career.level][1])}/th${cur.skill ? ` · ${SKILLS[cur.skill]} ${S.skills[cur.skill] ?? 0}` : ""}${S.career.id === "petarung" ? ` · rekor ${S.career.record.win}-${S.career.record.loss}` : ""}</div>
       <div class="meter"><i style="width:${((S.career.level + 1) / cur.levels.length) * 100}%"></i></div></div></div>
       <div class="grid compact" style="margin-top:10px">${cur.acts.map((a) => { const lock = (a.minLevel && S.career.level < a.minLevel) || (a.maxLevel != null && S.career.level > a.maxLevel) || (a.once && usedNow(`karier:${a.id}`)); return `<button class="tile" data-m="careerAct" data-args="${esc(JSON.stringify([a.id]))}" ${lock ? "disabled" : ""}><span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.minLevel && S.career.level < a.minLevel ? `Level ${a.minLevel + 1}+` : a.once && usedNow(`karier:${a.id}`) ? "Sudah tahun ini" : a.cost ? rupiah(a.cost) : ""}</span></button>`; }).join("")}</div></div>` : "";
-  return `${top}<div class="section-title">${cur ? "Ganti karier" : "Pilih karier khusus"}</div>
+  const p = S.politics ?? {};
+  const office = p.office ? Pol.OFFICE[p.office] : null;
+  const polHtml = S.age >= 17 ? `<div class="section-title">🏛️ Politik</div><div class="card">
+    ${office ? `<div class="title">${office.label} · sisa masa jabatan ${p.term} th</div><div class="sub">Kepuasan publik ${p.approval}% · janji ditepati ${p.kept.length}/${(p.promises ?? []).length}</div><div class="meter"><i style="width:${p.approval}%"></i></div>
+      <div class="grid compact" style="margin-top:10px">${Pol.TERM_ACTS.map((a) => `<button class="tile" data-m="termAct" data-args="${esc(JSON.stringify([a.id]))}"><span class="ic">${a.icon}</span><b>${a.label}</b></button>`).join("")}</div>`
+    : `${p.party ? `<div class="sub">Kader ${esc(p.party)}${(p.held ?? []).length ? ` · pernah menjabat ${p.held.map((h) => Pol.OFFICE[h]?.label ?? h).join(", ")}` : ""}</div>` : `<div class="sub" style="margin-bottom:6px">Gabung partai untuk bisa diusung:</div><div class="pills">${Pol.PARTIES.map((n) => mbtn(n, "joinParty", [n])).join("")}</div>`}
+      ${Pol.officeList(S).map((o) => `<div class="row"><div class="grow"><div class="title">${o.label}</div><div class="sub">Dana kampanye ±${rupiah(o.cost)} · gaji ${rupiah(o.salary)}/bln${o.reason ? ` · <span style="color:var(--bad)">${o.reason}</span>` : ""}</div></div><button class="btn ${o.ok ? "" : "ghost"}" data-campaign="${o.id}" ${o.ok ? "" : "disabled"}>Maju</button></div>`).join("")}`}</div>` : "";
+  return `${top}${polHtml}<div class="section-title">${cur ? "Ganti karier" : "Pilih karier khusus"}</div>
     <div class="card">${list.filter((c) => !c.current).map((c) => `<div class="row"><span style="font-size:22px">${c.icon}</span><div class="grow"><div class="title">${c.label}</div><div class="sub">${c.levels.map((l) => l[0]).join(" → ")}${c.reason ? ` · <span style="color:var(--bad)">${c.reason}</span>` : ""}</div></div>${mbtn("Mulai", "startCareer", [c.id], c.ok ? "" : "ghost", !c.ok)}</div>`).join("")}</div>
     <p class="muted small" style="margin-top:10px">Karier khusus naik level lewat bakat, latihan, dan keberuntungan. Ketenaranmu ikut naik. Kalau tidak aktif setahun, tawaran berkurang dan levelmu bisa turun.</p>`;
 }
@@ -321,6 +342,7 @@ function tabRelasi() {
     ["Kantor", ["atasan", "rekan"]],
     ["Jaringan & alumni", ["sekelas", "guru", "mantan_rekan"], (p) => p.alumni || p.role === "mantan_rekan"],
     ["Musuh", ["musuh"]],
+    ["Lapas", ["napi", "sipir"]],
     ["Peliharaan", ["peliharaan"]],
   ];
   const html = groups.map(([t, roles, keep]) => {
@@ -621,6 +643,17 @@ function renderModal() {
         ${S.age >= 18 ? `<button class="choice" data-m="buyItem" data-args='${esc(JSON.stringify([x.id, "paylater"]))}'>💳 PayLater · cicil ${rupiah(x.price * 1.12)} + bunga</button>` : ""}
         <button class="choice" data-act="close">Batal</button>
       </div>`;
+  } else if (sheet.kind === "kampanye") {
+    const o = Pol.OFFICE[sheet.id];
+    sheet.budget ??= 1; sheet.promises ??= [];
+    const cost = o.cost * sheet.budget;
+    inner = `<h2 class="serif">Kampanye ${esc(o.label)}</h2><p class="small muted">Lawanmu kandidat petahana dengan basis massa yang kuat. Atur anggaran dan pilih sampai tiga janji kampanye.</p>
+      <div class="section-title">Anggaran kampanye</div><div class="pills">${[[0.5, "Hemat"], [1, "Standar"], [2, "Jor-joran"]].map(([v, l]) => `<button class="pillbtn ${sheet.budget === v ? "on" : ""}" data-camp="budget:${v}">${l} · ${rupiah(o.cost * v)}</button>`).join("")}</div>
+      <div class="section-title">Janji kampanye (${sheet.promises.length}/3)</div><div class="pills">${Pol.PROMISES.map(([k, l]) => `<button class="pillbtn ${sheet.promises.includes(k) ? "on" : ""}" data-camp="promise:${k}">${l}</button>`).join("")}</div>
+      <p class="small muted" style="margin-top:10px">Janji yang tidak ditepati akan menurunkan kepuasan publik selama menjabat.</p>
+      <button class="btn block" style="margin-top:12px" data-m="runCampaign" data-args="${esc(JSON.stringify([o.id, sheet.budget, sheet.promises]))}" ${S.money >= cost ? "" : "disabled"}>Daftar ke KPU & mulai kampanye</button>
+      ${S.money < cost ? `<div class="sub" style="color:var(--bad);margin-top:6px">Dana belum cukup.</div>` : ""}
+      <button class="btn ghost block" style="margin-top:8px" data-act="close">Batal</button>`;
   } else if (sheet.kind === "trip") {
     const d = Life.DESTINATIONS.find((x) => x.id === sheet.id);
     const comps = Life.companions(S);
@@ -746,10 +779,12 @@ function afterChange(msg) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-orient],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-rename],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-orient],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-rename],[data-campaign],[data-camp],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
+  if (d.campaign) { sheet = { kind: "kampanye", id: d.campaign }; renderModal(); return; }
+  if (d.camp) { const [k, v] = d.camp.split(":"); if (k === "budget") sheet.budget = Number(v); else { sheet.promises = sheet.promises.includes(v) ? sheet.promises.filter((x) => x !== v) : [...sheet.promises, v].slice(-3); } renderModal(); return; }
   if (d.rename) { const r = manage(S, "renameBusiness", d.rename, document.getElementById(`rename-${d.rename}`)?.value ?? ""); afterChange(r.msg); return; }
   if (d.sortg) { sheet.sort = d.sortg; renderModal(); return; }
   if (d.orient) { startForm.orient = d.orient; renderStart(); return; }
@@ -783,7 +818,7 @@ document.addEventListener("click", (ev) => {
   if (d.m) {
     const r = manage(S, d.m, ...JSON.parse(d.args || "[]"));
     if (r.story) { save(); sheet = { kind: "story", story: r.story }; render(); return; }
-    if (sheet && ["buyitem", "trip"].includes(sheet.kind) && r.ok) sheet = null;
+    if (sheet && ["buyitem", "trip", "kampanye"].includes(sheet.kind) && r.ok) sheet = null;
     afterChange(r.msg);
     return;
   }

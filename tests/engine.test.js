@@ -398,3 +398,34 @@ test("assets: rentals pay, vehicles count as transport, auctions, black market, 
   assert.equal(manage(s, "renameBusiness", s.businesses[0].uid, "Kopi Senja").ok, true);
   assert.equal(s.businesses[0].name, "Kopi Senja");
 });
+
+test("crime, health, politics, fame and emigration systems", async () => {
+  const { manage, Crime, Pol, Health } = await import("../js/engine.js");
+  const rng = seeded(90);
+  const s = newLife({}, rng);
+  s.age = 30; s.edu.current = null; s.money = 900e9; s.docs.paspor = true;
+  assert.ok(Crime.CRIMES.some((c) => c.id === "rampok_bank") && Crime.CRIMES.some((c) => c.id === "bunuh"));
+  assert.equal(manage(s, "joinGang").ok, false, "needs street cred first");
+  s.traits.reputasiJalanan = 40;
+  assert.equal(manage(s, "joinGang", rng).ok, true);
+  for (let i = 0; i < 8; i++) manage(s, "gangAct", "tugas", rng);
+  s.heat = 90;
+  let investigated = false;
+  for (let y = 0; y < 4; y++) { ageUp(s, rng); if (s.queue.some((q) => q.id === "penyelidikan")) investigated = true; while (s.queue.length) choose(s, 0, rng); if (s.prison) break; }
+  assert.ok(investigated, "heavy heat brings an investigation");
+  // politics (clean record needed)
+  const p2 = newLife({}, seeded(91));
+  p2.age = 35; p2.edu.current = null; p2.money = 900e9; p2.stats.nama = 90; p2.stats.karisma = 90; p2.traits.ketenaran = 60;
+  assert.equal(manage(p2, "joinParty", Pol.PARTIES[0]).ok, true);
+  let won = false;
+  for (let i = 0; i < 10 && !won; i++) { manage(p2, "runCampaign", "kades", 2, ["jalan", "sehat"], seeded(i)); won = !!p2.politics.office; }
+  assert.ok(won, "a popular candidate can win");
+  assert.equal(manage(p2, "termAct", "program", rng).ok, true);
+  // health
+  assert.ok(Health.HEALTH_ACTIONS.some((a) => a.id === "psikiater"));
+  // emigration
+  const e = newLife({}, seeded(92)); e.age = 30; e.money = 100e6; e.docs.paspor = true; e.edu.current = null;
+  assert.equal(manage(e, "emigrate", "Jepang").ok, true);
+  assert.equal(e.country, "Jepang");
+  assert.equal(Pol.currentSeason(new Date(2027, 7, 10)).id, "agustus");
+});

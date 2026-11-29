@@ -37,6 +37,38 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 - Lebih dari 100 kejadian acak yang tersebar di setiap tahap umur, dari kata pertama, imunisasi, dan masuk TK; gigi copot dan pentas seni; jerawat, HP disita, dan study tour; ngekos, magang, dan lowongan palsu; tilang, investasi bodong, dan uang pangkal anak; sampai senam lansia, cucu menginap, dan belajar video call.
 - Tidak ada batas jumlah kegiatan per tahun. Kegiatan yang diulang di tahun yang sama efeknya berkurang, dan kegiatan yang menghasilkan uang hanya bisa sekali per tahun.
 
+## Fitur lengkap (ringkas per sistem)
+
+- **Karakter:** nama, jenis kelamin, tanggal lahir & weton, suku, kota, orientasi, kewarganegaraan. Ada 6 statistik utama (Sehat, Bahagia, Ilmu, Penampilan, Karisma, Nama Baik) dan 6 atribut (Karma, Kesuburan, Tekad, Disiplin, Ketenaran, Reputasi jalanan). Halaman profil menampilkan status kesehatan, mental, kecanduan, hukum, kelas sosial, ekonomi, pekerjaan, hubungan, dan keluarga.
+- **Keluarga & relasi:**
+  - Kakak, adik, kakek, nenek, paman, bibi, sepupu, mertua, ipar, anak kandung, anak angkat, anak tiri, dan cucu.
+  - Sahabat, musuh, puji, hina, kunjungi, putus hubungan, dan rekonsiliasi.
+  - Kecocokan, kepercayaan, dan loyalitas pasangan; LDR; hubungan terbuka; pasangan kaya atau selebritas; dikhianati pasangan; pernikahan sesama jenis di luar negeri; pola asuh anak.
+- **Generasi & warisan:** wasiat, melanjutkan hidup sebagai anak, silsilah dan leluhur, dinasti, dan statistik hidup.
+- **Pencapaian, tantangan & julukan:** 40 pencapaian (ada yang tersembunyi), 12 tantangan multi-objektif dengan tantangan mingguan dan arsip, koleksi julukan, dan papan peringkat lokal.
+- **Mode khusus:** mesin waktu (mundur sampai 6 tahun) dan mode sutradara (atur atribut sesukamu).
+- **Pendidikan:** TK, SD, SMP, SMA, dan kuliah; rapor & IPK; ujian; tinggal kelas; DO; jalur prestasi & beasiswa; S2, MBA, PKPA (advokat), dokter spesialis, S3, dan S2 luar negeri.
+- **Karier:**
+  - Wawancara dan negosiasi gaji, bisa juga menolak tawaran.
+  - Jenjang korporat sampai CEO (perlu MBA atau S2); bonus kinerja dan penghargaan karyawan teladan; konflik kerja.
+  - Karier khusus: aktor, musisi, pesepak bola, petarung MMA, model, sutradara film, dan astronot.
+- **Politik:** partai, kampanye (anggaran dan janji), lawan politik, jabatan dari kepala desa sampai presiden, kepuasan publik, skandal, dan pemakzulan.
+- **Harta:**
+  - Properti: sewa, penyewa bermasalah, renovasi, PBB.
+  - Kendaraan: dari motor sampai jet pribadi, dengan balapan resmi, balap liar, dan kecelakaan.
+  - Koleksi: balai lelang, pasar gelap, dan barang palsu.
+  - Bisnis: nama merek, pengembangan produk, fasilitas produksi, stok, krisis, pesaing, kebangkrutan, dan akuisisi.
+  - Krisis ekonomi yang sesekali melanda.
+- **Kriminal & hukum:** 19 jenis kejahatan, organisasi kriminal dengan pangkat sampai bos, penyelidikan polisi (hilangkan bukti, suap, kabur, menyerahkan diri), sidang, napi dan sipir, geng di dalam lapas, rencana kabur, remisi, dan pembebasan bersyarat.
+- **Kesehatan:** cedera & fisioterapi, penyakit kronis, depresi/kecemasan/burnout dan terapi, narkoba & overdosis, operasi.
+- **Ketenaran:** sponsor, kontroversi, skandal, dan konsultan citra.
+- **Lainnya:** event musiman (Agustusan, Ramadan, Imlek, akhir tahun, Hari Batik, mengikuti tanggal saat bermain) dan pindah ke luar negeri dengan naturalisasi.
+
+Sengaja tidak dibuat:
+- Pembelian dalam aplikasi, iklan, event online, dan integrasi Game Center. Game ini gratis, offline, dan semua tersimpan di browser.
+- Mode supernatural (vampir/sihir).
+- Nama, istilah, dan konten milik game lain. Semua fitur di atas adalah versi orisinal dengan nuansa Indonesia.
+
 ## Menjalankan
 
 Tidak perlu build. Situs ini statis (HTML, CSS, dan JavaScript modules).
@@ -59,6 +91,13 @@ node tests/play.e2e.mjs         # memainkan satu kehidupan penuh di browser (but
 - `js/data.js` — suku, nama, kota, adat pernikahan, pekerjaan, jurusan, aset, weton
 - `js/events.js` — kejadian acak beserta pilihannya
 - `js/kin.js` — keluarga besar, keterangan hubungan, dan panggilan adat
+- `js/legacy.js` — profil, wasiat, silsilah, pencapaian, tantangan, julukan
+- `js/relations.js` — mertua, ipar, anak tiri, cucu, LDR, musuh, pola asuh
+- `js/edu.js` — rapor, IPK, DO, program pascasarjana
+- `js/careers.js` — jenjang korporat & karier khusus
+- `js/assets.js` — properti, kendaraan, koleksi, lelang, pasar gelap
+- `js/health.js` — cedera, kronis, mental, narkoba, operasi
+- `js/politics.js` — politik, ketenaran & skandal, event musiman, pindah negara
 - `js/social.js` — sekolah, ekskul, popularitas, kantor, dan jaringan
 - `js/lifestyle.js` — belanja, liburan, dan hobi
 - `js/stories.js` — adegan dan dialog interaksi

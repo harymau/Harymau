@@ -21,9 +21,12 @@ import * as Careers from "./careers.js";
 import * as Assets from "./assets.js";
 import { trait, stat } from "./core.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
+import * as Crime from "./crime.js";
+import * as Health from "./health.js";
+import * as Pol from "./politics.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
-export { Life, Social, Legacy, Edu, Careers, Assets };
+export { Life, Social, Legacy, Edu, Careers, Assets, Crime, Pol, Health };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -174,7 +177,7 @@ const BUILTIN = [
   },
 ];
 
-const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? ({ dikhianati: Rel.DIKHIANATI, wawancara: INTERVIEW, tawaran_kerja: OFFER }[id] ?? null) ?? (id === TRIAL.id ? TRIAL : getEvent(id));
+const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? ({ dikhianati: Rel.DIKHIANATI, wawancara: INTERVIEW, tawaran_kerja: OFFER, penyelidikan: Crime.INVESTIGATION, operasi: Health.SURGERY, kontroversi: Pol.CONTROVERSY }[id] ?? null) ?? (id === TRIAL.id ? TRIAL : getEvent(id));
 
 function makeItem(s, def, ctx, rng) {
   return { id: def.id, icon: def.icon, ctx, text: def.text(s, ctx), choices: def.choices.map((c) => c.label) };
@@ -200,6 +203,7 @@ export function ageUp(s, rng = Math.random) {
   else { prisonYear(s, rng); Social.schoolYear(s, rng); schooling(s, rng); Social.syncSchool(s, rng); } // prisonYear also handles fugitives
   finances(s, rng);
   health(s, rng);
+  Health.healthYear(s, rng, flow);
   s.energy = ENERGY;
   s.used = {};
   if (!s.alive) return s;
@@ -366,7 +370,8 @@ function finances(s, rng) {
     const j = JOBS.find((x) => x.id === s.job.id) ?? { id: s.job.id, title: s.job.title, informal: true, noPromo: true };
     const vol = j.volatile ? Math.max(0, 1 + (rng() * 2 - 1) * j.volatile) : 1;
     const partTime = inSchool(s) && !j.viral;
-    let income = s.job.salary * 12 * vol * (partTime ? 0.5 : 1);
+    const abroad = s.country && s.country !== "Indonesia" && !s.job.special ? Pol.COUNTRIES.find((c) => c.id === s.country)?.pay ?? 1 : 1;
+    let income = s.job.salary * 12 * vol * (partTime ? 0.5 : 1) * abroad;
     if (j.viral && chance(rng, 0.04 + s.stats.nama / 1500)) {
       income += rint(rng, 5, 60) * 1e6;
       log(s, `Salah satu kontenmu meledak! Brand berebut endorse. ${bump(s, { nama: 6, bahagia: 6 })}`, "big");
@@ -432,6 +437,9 @@ function finances(s, rng) {
   runStaff(s, rng);
   if (!s.prison) vicesYear(s, rng, flow);
   Careers.careerYear(s, rng, flow);
+  Crime.underworldYear(s, rng);
+  Pol.politicsYear(s, rng);
+  Pol.fameYear(s, rng);
   Assets.propertyYear(s, rng, flow);
   Assets.vehicleYear(s, rng, flow);
   Assets.collectionYear(s, rng);
@@ -441,7 +449,8 @@ function finances(s, rng) {
   if (independent(s) && !s.prison) {
     const ls = LIFESTYLES[s.lifestyle ?? "sederhana"];
     const noIncome = yearIncome <= 0 && !s.pension && !sp?.salary;
-    const base = noIncome ? 12 * ((parents(s).length ? 0.4e6 : 0.9e6) + kidsCount * 0.6e6) : 12 * (2.1e6 + kidsCount * 0.9e6 + (sp && !sp.salary ? 1.2e6 : 0));
+    const living = s.country && s.country !== "Indonesia" ? Pol.COUNTRIES.find((c) => c.id === s.country)?.cost ?? 1 : 1;
+    const base = living * (noIncome ? 12 * ((parents(s).length ? 0.4e6 : 0.9e6) + kidsCount * 0.6e6) : 12 * (2.1e6 + kidsCount * 0.9e6 + (sp && !sp.salary ? 1.2e6 : 0)));
     const cost = base * (noIncome ? 1 : ls.base) + Math.max(0, yearIncome - base) * (noIncome ? 0 : ls.share);
     flow(s, `Biaya hidup (${noIncome ? (parents(s).length ? "menumpang orang tua" : "seadanya") : ls.label.toLowerCase()})`, -cost);
     if (!noIncome) lifestyleEffect(s);
@@ -537,6 +546,7 @@ function eligible(s, e) {
   if (s.age < (e.minAge ?? 0) || s.age > (e.maxAge ?? 200)) return false;
   if (e.once && s.seen[e.id]) return false;
   if (e.when && !e.when(s)) return false;
+  if (e.season && Pol.currentSeason()?.id !== e.season) return false;
   return true;
 }
 
@@ -572,7 +582,7 @@ export function choose(s, index, rng = Math.random) {
 }
 
 function checkDeath(s, rng) {
-  if (s.stats.sehat <= 0) return die(s, s.sick ? `komplikasi ${s.sick.name}` : "kondisi tubuh yang terus melemah");
+  if (s.stats.sehat <= 0) return die(s, s.cause ? s.cause : (s.chronic ?? []).length && s.age > 50 ? `komplikasi ${s.chronic[0]}` : s.sick ? `komplikasi ${s.sick.name}` : "kondisi tubuh yang terus melemah");
   const base = s.age < 50 ? 0.0007 : Math.pow((s.age - 50) / 50, 4) * 0.7;
   const p = base * (1.7 - s.stats.sehat / 100) + (hasAsset(s, "motor") && s.age > 16 ? 0.0006 : 0);
   if (s.age >= 116 || chance(rng, p)) {
@@ -601,7 +611,7 @@ const can = (s) => { delete s._scale; return s.alive && !s.queue.length; };
 export function availableActions(s) {
   migrate(s);
   if (s.prison) return PRISON_ACTIONS.filter((a) => !a.when || a.when(s)).map((a) => ({ ...a, cat: "lapas" }));
-  return ACTIONS.filter((a) => s.age >= a.minAge && (!a.maxAge || s.age <= a.maxAge) && (!a.when || a.when(s)));
+  return [...ACTIONS, ...Health.HEALTH_ACTIONS].filter((a) => s.age >= a.minAge && (!a.maxAge || s.age <= a.maxAge) && (!a.when || a.when(s)));
 }
 
 /** How everyday choices shape character: karma, willpower, discipline, fame. */
@@ -1024,6 +1034,8 @@ export function applyJob(s, id, rng = Math.random) {
 }
 
 function hire(s, j, salary, helped, rng, ins = null) {
+  if (s.politics?.office) { log(s, `Kamu mundur dari jabatan ${s.job?.title ?? ""} untuk pekerjaan baru.`); s.politics.office = null; }
+  delete s.career;
   if (s.job) log(s, `Kamu resign dari pekerjaan sebagai ${s.job.title}.`);
   s.job = { id: j.id, title: j.title, salary, years: 0, perf: 55, rank: 0, ...(j.term ? { term: j.term } : {}), ...(j.informal ? { informal: true } : {}) };
   cleanupPeople(s);
@@ -1242,7 +1254,7 @@ export function manage(s, fn, ...args) {
     return r;
   }
   if (["buyItem", "takeTrip"].includes(fn)) { const f = fn === "buyItem" ? Life.buyItem : Life.takeTrip; const r = f(s, ...args); if (r.ok) stat(s, fn === "buyItem" ? "items" : "trips"); return r; }
-  const map = { buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
+  const map = { joinParty: Pol.joinParty, runCampaign: Pol.runCampaign, termAct: Pol.termAct, emigrate: Pol.emigrate, naturalize: Pol.naturalize, goHome: Pol.goHome, joinGang: Crime.joinGang, gangAct: Crime.gangAct, buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);

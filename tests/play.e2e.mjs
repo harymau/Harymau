@@ -75,6 +75,16 @@ for (const k of ["sekolah", "kantor"]) {
   if (await act.count()) await act.click();
   await shot(`09-${k}`);
 }
+// special careers & politics, and the new wealth tabs
+await p.click('[data-tab="kerja"]');
+await p.click('[data-sub="kerja:khusus"]');
+await shot("11-khusus");
+await p.click('[data-tab="harta"]');
+for (const k of ["properti", "kendaraan", "koleksi"]) { await p.click(`[data-sub="harta:${k}"]`); await shot(`12-${k}`); }
+await p.click('[data-tab="kegiatan"]');
+const krim = p.locator('[data-sub="kegiatan:kriminal"]');
+if (await krim.count()) { await krim.click(); await shot("13-kriminal"); }
+
 // every menu page opens
 for (const page of ["profil", "silsilah", "statistik", "wasiat", "tantangan", "pencapaian", "mesin", "sutradara", "graves"]) {
   await p.click(".top [data-tab='menu']");

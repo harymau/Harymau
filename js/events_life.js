@@ -282,4 +282,31 @@ export const MORE_EVENTS = [
       { label: "Belajar kelompok", run: (s) => { s.edu.current.examBoost = 6; (s.people ?? []).filter((p) => p.role === "sekelas" && !p.alumni).forEach((p) => (p.rel = Math.min(100, p.rel + 3))); return log(s, `Kalian belajar bareng sambil makan gorengan. ${bump(s, { ilmu: 1, bahagia: 1 })}`); } },
       { label: "Pasrah saja", run: (s) => { s.edu.current.examBoost = -8; return log(s, `Kamu main game sampai pagi dan berharap keajaiban. ${bump(s, { bahagia: 2 })}`); } },
     ] },
+
+  // ---------------- Event musiman (mengikuti tanggal saat kamu bermain) ----------------
+  { id: "musim_agustus", icon: "🇮🇩", season: "agustus", minAge: 5, maxAge: 100, weight: 12,
+    text: () => "Agustusan! Kampungmu ramai dengan bendera, umbul-umbul, dan panggung hiburan rakyat. Kamu mau ikut apa?",
+    choices: [
+      { label: "Ikut gerak jalan & pawai", run: (s) => log(s, `Kamu ikut gerak jalan berkostum pejuang. Panas, tapi meriah. ${bump(s, { sehat: 2, bahagia: 4, nama: 2 })}`, "good") },
+      { label: "Jadi panitia lomba", run: (s) => log(s, `Kamu sibuk menyiapkan lomba tarik tambang dan balap karung. Warga berterima kasih. ${bump(s, { nama: 4, karisma: 1 })}`, "good") },
+      { label: "Nonton panggung dangdut malamnya", run: (s) => log(s, `Kamu joget di depan panggung sampai tengah malam. ${bump(s, { bahagia: 5 })}`) },
+    ] },
+  { id: "musim_ramadan", icon: "🌙", season: "ramadan", minAge: 8, maxAge: 100, weight: 12,
+    text: () => "Ramadan tiba. Jalanan ramai pedagang takjil menjelang magrib, dan grup WA penuh ajakan buka bersama.",
+    choices: [
+      { label: "Ikut bukber dengan teman lama", run: (s) => { (s.people ?? []).filter((p) => ["teman", "sekelas"].includes(p.role)).forEach((p) => (p.rel = Math.min(100, p.rel + 4))); return log(s, `Bukber berakhir dengan foto bersama dan janji ketemu lagi tahun depan. ${bump(s, { bahagia: 4 })}`, "good"); } },
+      { label: "Berbagi takjil di jalan", run: (s) => { pay(s, 300000); return log(s, `Kamu membagikan takjil gratis ke pengendara yang belum sempat berbuka. ${bump(s, { nama: 3, bahagia: 3 })}`, "good"); } },
+      { label: "Fokus kerja dan istirahat", run: (s) => log(s, `Kamu menjalani bulan ini dengan tenang. ${bump(s, { sehat: 2 })}`) },
+    ] },
+  { id: "musim_imlek", icon: "🧧", season: "imlek", minAge: 4, maxAge: 100, weight: 8,
+    auto: (s, rng) => { const n = s.age < 18 ? rint(rng, 2, 10) * 50000 : 0; if (n) earn(s, n); return log(s, s.age < 18 ? `Musim Imlek: kamu dapat angpao ${fmt(n)} dan nonton barongsai di kelenteng dekat pasar.` : `Musim Imlek: jalanan penuh lampion merah, dan kamu ikut menonton barongsai bersama tetangga. ${bump(s, { bahagia: 3 })}`, "good"); } },
+  { id: "musim_akhir_tahun", icon: "🎄", season: "akhir_tahun", minAge: 12, maxAge: 100, weight: 10,
+    text: () => "Akhir tahun: diskon Harbolnas di mana-mana, dan teman-teman mengajak tahun baruan.",
+    choices: [
+      { label: "Checkout keranjang belanja", run: (s, rng) => { const n = rint(rng, 3, 20) * 100000; pay(s, n); return log(s, `Kamu checkout ${fmt(n)} barang diskon. Paketnya datang satu per satu sampai pertengahan Januari. ${bump(s, { bahagia: 3 })}`); } },
+      { label: "Tahun baruan bakar-bakar", run: (s) => log(s, `Jagung bakar, sate, dan kembang api di atap rumah teman. ${bump(s, { bahagia: 5 })}`, "good") },
+      { label: "Bikin resolusi tahun depan", run: (s) => { s.traits && (s.traits.disiplin = Math.min(100, (s.traits.disiplin ?? 50) + 3)); return log(s, "Kamu menulis lima resolusi. Kali ini, katamu, pasti dijalankan."); } },
+    ] },
+  { id: "musim_batik", icon: "👘", season: "batik", minAge: 6, maxAge: 100, weight: 6,
+    auto: (s) => log(s, `Hari Batik Nasional: satu kantor/sekolah kompak memakai batik, dan kamu berfoto dengan motif kesayanganmu. ${bump(s, { bahagia: 2, penampilan: 1 })}`) },
 ];

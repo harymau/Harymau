@@ -144,6 +144,7 @@ export function startCareer(s, id) {
   const c = careerList(s).find((x) => x.id === id);
   if (!c) return { ok: false, msg: "Tidak dikenal." };
   if (!c.ok) return { ok: false, msg: c.reason };
+  if (s.politics?.office) return { ok: false, msg: "Kamu sedang menjabat. Mundur dulu dari jabatanmu." };
   if (s.job) log(s, `Kamu meninggalkan pekerjaan sebagai ${s.job.title}.`);
   s.job = { id: `karier_${id}`, title: c.levels[0][0], salary: Math.round(c.levels[0][1] / 12), years: 0, perf: 55, rank: 0, special: id, informal: true };
   s.career = { id, level: 0, xp: 0, record: { win: 0, loss: 0 } };
@@ -268,7 +269,7 @@ export function careerAct(s, actId, rng = Math.random) {
 /** Yearly: special careers age out, fade without effort, or end with an injury. */
 export function specialYear(s, rng) {
   const id = s.job?.special;
-  if (!id) return;
+  if (!id || !CAREERS[id] || !s.career) return;
   const c = CAREERS[id];
   const active = c.acts.some((a) => (s.used?.[`karier:${a.id}`] ?? 0) > 0);
   if (!active && s.career.level > 0 && chance(rng, 0.5)) { setLevel(s, s.career.level - 1); log(s, `Kamu kurang aktif tahun ini. Tawaran berkurang, dan sekarang kamu ${s.job.title}.`, "bad"); }
