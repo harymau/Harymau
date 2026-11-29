@@ -84,7 +84,9 @@ export function addDebt(s, { type, label, amount, rate = 0, lender = null }) {
 }
 
 export function netWorth(s) {
-  return s.money + s.assets.reduce((t, a) => t + a.value, 0) - totalDebt(s);
+  const invest = Object.values(s.portfolio ?? {}).reduce((t, v) => t + v, 0);
+  const biz = (s.businesses ?? []).reduce((t, b) => t + (b.value ?? 0), 0);
+  return s.money + s.assets.reduce((t, a) => t + a.value, 0) + invest + biz - totalDebt(s);
 }
 
 export function lifeStage(age) {

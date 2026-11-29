@@ -43,7 +43,7 @@ export const ACTIONS = [
   {
     id: "berobat", cat: "sehat", label: "Berobat ke dokter", icon: "🩺", minAge: 0, when: (s) => !!s.sick || s.stats.sehat < 60,
     run: (s, rng) => {
-      const cost = s.sick ? rint(rng, 1, 3) * s.sick.sev * 150000 : 200000;
+      const cost = s.insurance ? 0 : s.sick ? rint(rng, 1, 3) * s.sick.sev * 150000 : 200000;
       pay(s, cost);
       if (s.sick) { const n = s.sick.name; s.sick = null; return `Kamu berobat (${fmt(cost)} setelah BPJS) dan ${n} terkendali. ${bump(s, { sehat: 8 })}`; }
       return `Dokter menyarankan istirahat dan makan teratur. ${bump(s, { sehat: 4 })}`;

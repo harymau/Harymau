@@ -12,6 +12,11 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 - Relasi: orang tua, saudara, teman, gebetan, ta'aruf, lamaran dengan adat masing-masing suku (uang panai, sinamot, seserahan, baralek…), bulan madu, anak (dongeng rakyat, ajari PR), cucu, dan hewan peliharaan.
 - Kejadian acak: lomba 17-an, sunatan, tawuran, KKN, "mama minta pulsa", pinjol, kondangan, "kapan nikah?", banjir, gempa, viral, arisan, dan lainnya.
 - Harta: motor, mobil, emas, tanah, rumah, warung kopi, kos-kosan, kredit dengan DP 20%.
+- Kriminal dan penjara: setiap kejahatan punya peluang tertangkap, sidang (pengacara, prodeo, atau mengaku), dan vonis sesuai kisaran pasal. Di lapas ada pembinaan, kejar paket, remisi 17 Agustus, bebas bersyarat, dan banding. Catatan kriminal membuat SKCK tidak bersih, sehingga pekerjaan ASN, aparat, bank, hukum, dan penerbangan tertutup.
+- 69 profesi formal dan informal. Pekerja formal dipotong PPh 21 (tarif UU HPP, PTKP) dan BPJS, dan punya saldo JHT. Pekerja informal membayar BPJS mandiri.
+- Keuangan: gaya hidup (hemat sampai mewah), asuransi kesehatan, investasi (deposito, SBN, reksa dana, saham, kripto) dengan imbal hasil dan risiko berbeda, dana darurat, dan laporan arus kas tahunan.
+- Bisnis UMKM (11 jenis): permintaan vs kapasitas, harga, promosi, reputasi, HPP, sewa, gaji + BPJS + THR, dan pajak (PPh final 0,5% atau PPh badan 22%). Bisa buka cabang dan dijual sesuai valuasi.
+- Pekerja: rekrut dari pelamar (skill, gaji yang diminta, petunjuk kejujuran), atur gaji, bonus, dan pelatihan. PHK dengan pesangon ala PP 35/2021. Karyawan bisa resign kalau semangatnya rendah, atau menggelapkan kas. Bisa juga punya ART, sopir, pengasuh, dan satpam rumah.
 
 ## Menjalankan
 

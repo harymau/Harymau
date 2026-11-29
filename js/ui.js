@@ -6,6 +6,7 @@ import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
+  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz,
 } from "./engine.js";
 
 const SAVE = "urip.save.v1";
@@ -17,6 +18,7 @@ const $toast = document.getElementById("toast");
 let S = load();
 if (S) migrate(S);
 let tab = "hidup";
+let sub = { harta: "keuangan" };
 let sheet = null; // { kind: "person", id } | { kind: "menu" } | { kind: "graves" }
 let startForm = { name: "", gender: "", ethnic: "", place: "" };
 
@@ -108,7 +110,7 @@ function header() {
       <div style="min-width:0">
         <p style="margin:0 0 1px">${S.alive ? "Halo," : "Mengenang"}</p>
         <h1 class="serif">${esc(S.name)}</h1>
-        <p>${S.age} th · ${lifeStage(S.age)} · ${S.weton.name} · ${ETHNIC[S.ethnic].label} · ${esc(S.place)} · ${currentYear(S)}</p>
+        <p>${S.prison ? `🔒 ${esc(S.prison.lapas)} · ` : ""}${S.age} th · ${lifeStage(S.age)} · ${S.weton.name} · ${ETHNIC[S.ethnic].label} · ${esc(S.place)} · ${currentYear(S)}</p>
       </div>
       <div class="purse"><b class="${S.money < 0 ? "neg" : ""}">${rupiah(S.money)}</b><span>uang tunai</span>${S.assets.length ? `<span>aset ${rupiah(w - S.money)}</span>` : ""}</div>
     </div></header>`;
@@ -128,6 +130,20 @@ function energyDots() {
 
 function tabKegiatan() {
   const acts = availableActions(S);
+  if (S.prison) {
+    const p = S.prison;
+    return `${energyDots()}
+      <div class="card" style="margin-top:12px"><div class="row" style="padding:0"><span style="font-size:28px">🔒</span><div class="grow"><div class="title">${esc(p.lapas)}</div>
+        <div class="sub">Kasus: ${esc(p.label)} · sudah dijalani ${fmtMonths(p.served)} · sisa ${fmtMonths(Math.max(0, p.months))}</div>
+        <div class="sub" style="margin-top:6px">Catatan perilaku ${p.behavior}/100 ${p.behavior >= 60 ? "· berhak remisi & bebas bersyarat" : "· belum memenuhi syarat remisi (butuh 60)"}</div>
+        <div class="meter"><i style="width:${p.behavior}%"></i></div></div></div></div>
+      <div class="section-title">Kegiatan di lapas</div>
+      <div class="grid">${acts.map((a) => `<button class="tile" data-do="${a.id}" ${S.energy <= 0 ? "disabled" : ""}><span class="ic">${a.icon}</span><b>${a.label}</b></button>`).join("")}</div>`;
+  }
+  const crimes = crimeOptions(S);
+  const crimeHtml = crimes.length ? `<div class="section-title" style="color:var(--bad)">Kriminal</div>
+    <div class="card" style="margin-bottom:10px"><div class="sub">Setiap kejahatan berisiko ditangkap, disidang, dan dipenjara. Catatan kriminal membuatmu tidak bisa mendapat SKCK, jadi tertutup dari pekerjaan ASN, aparat, bank, hukum, dan penerbangan. Keluarga dan pasangan bisa menjauh.</div></div>
+    <div class="grid">${crimes.map((c) => `<button class="tile" data-crime="${c.id}" ${c.ok && S.energy > 0 ? "" : "disabled"}><span class="ic">${c.icon}</span><b>${c.label}</b><span>${c.ok ? (c.months[1] ? `Ancaman ${fmtMonths(c.months[0])}–${fmtMonths(c.months[1])}` : c.desc) : c.reason}</span></button>`).join("")}</div>` : "";
   return `${energyDots()}
     ${S.sick ? `<div class="card" style="margin-top:12px;border-color:var(--rose)"><b>🤒 Sedang sakit: ${esc(S.sick.name)}</b><div class="small muted">Berobat sebelum makin parah.</div></div>` : ""}
     ${CATEGORIES.map(([cat, title]) => {
@@ -137,10 +153,12 @@ function tabKegiatan() {
       return `<div class="section-title">${title}</div>${extra}<div class="grid">${list.map((a) => `<button class="tile" data-do="${a.id}" ${S.energy <= 0 || (a.cost && S.money < a.cost) ? "disabled" : ""}>
         <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.cost ? rupiah(a.cost) : "Gratis"}</span></button>`).join("")}</div>`;
     }).join("")}
+    ${crimeHtml}
     ${S.age < 5 ? `<p class="muted small" style="margin-top:14px">Masih balita — tekan <b>Satu Tahun</b> untuk tumbuh besar.</p>` : ""}`;
 }
 
 function tabKerja() {
+  if (S.prison) return `<div class="card" style="margin-top:4px"><b>🔒 Kamu sedang menjalani hukuman.</b><div class="sub" style="margin-top:6px">Pekerjaan lama sudah diputus. Setelah bebas, pekerjaan yang butuh SKCK (ASN, aparat, bank, hukum, penerbangan) tertutup, tapi pekerjaan informal dan usaha sendiri tetap terbuka. Manfaatkan pelatihan kerja di lapas.</div></div>`;
   const cur = S.edu.current;
   const eduCard = cur
     ? `<div class="card"><div class="row"><span style="font-size:26px">🏫</span><div class="grow"><div class="title">${cur.stage === "kuliah" ? `Kuliah ${MAJORS.find((m) => m.id === cur.major).label} (${cur.campus})` : cur.stage === "s2" ? `Kuliah S2 (${cur.campus})` : `Sekolah ${SCHOOL[cur.stage].label}`}</div><div class="sub">${cur.yearsLeft} tahun lagi · Pendidikan terakhir: ${EDU_LABEL[S.edu.level]}</div></div></div></div>`
@@ -188,22 +206,86 @@ function tabRelasi() {
   return `${energyDots()}${html}${S.age >= 17 && !S.people.some((p) => p.alive && ["pasangan", "pacar"].includes(p.role)) ? `<p class="muted small" style="margin-top:14px">Cari jodoh lewat tab <b>Kegiatan</b>.</p>` : ""}`;
 }
 
-function tabHarta() {
-  const items = shop(S);
-  return `<div class="card"><div class="kv">
+const mbtn = (label, fn, args, cls = "ghost", disabled = false) =>
+  `<button class="btn ${cls}" data-m="${fn}" data-args="${esc(JSON.stringify(args))}" ${disabled ? "disabled" : ""}>${label}</button>`;
+const segs = (key, items) => `<div class="seg-tabs glass">${items.map(([id, l]) => `<button class="${sub[key] === id ? "on" : ""}" data-sub="${key}:${id}">${l}</button>`).join("")}</div>`;
+const pnl = (l) => `<div class="kv small" style="margin-top:8px">
+  <dt>Omzet (${l.units.toLocaleString("id-ID")} terjual)</dt><dd>${rupiah(l.revenue)}</dd>
+  <dt>HPP / bahan baku</dt><dd>-${rupiah(l.cogs)}</dd>
+  <dt>Gaji + BPJS + THR</dt><dd>-${rupiah(l.wages)}</dd>
+  <dt>Sewa tempat</dt><dd>-${rupiah(l.rent)}</dd>
+  <dt>Promosi</dt><dd>-${rupiah(l.promo)}</dd>
+  <dt>Perawatan alat</dt><dd>-${rupiah(l.upkeep)}</dd>
+  ${l.theft ? `<dt>Kas digelapkan</dt><dd>-${rupiah(l.theft)}</dd>` : ""}
+  <dt>Pajak</dt><dd>-${rupiah(l.tax)}</dd>
+  <dt><b>Laba bersih</b></dt><dd style="color:var(${l.profit >= 0 ? "--good" : "--bad"})">${rupiah(l.profit)}</dd>
+  <dt>Permintaan vs kapasitas</dt><dd>${l.demand.toLocaleString("id-ID")} / ${l.capacity.toLocaleString("id-ID")}${l.demand > l.capacity ? " · kurang orang" : l.capacity > l.demand * 1.4 ? " · kelebihan orang" : ""}</dd>
+</div>`;
+
+function hartaKeuangan() {
+  const inv = portfolioValue(S);
+  const bizVal = S.businesses.reduce((t, b) => t + (b.value ?? 0), 0);
+  const assetVal = S.assets.reduce((t, a) => t + a.value, 0);
+  const em = emergencyMonths(S);
+  const items = Object.entries(S.ledger?.items ?? {}).sort((a, b) => b[1] - a[1]);
+  const net = items.reduce((t, [, v]) => t + v, 0);
+  return `<div class="card"><dl class="kv">
       <dt>Uang tunai</dt><dd>${rupiah(S.money)}</dd>
-      <dt>Total kekayaan</dt><dd>${rupiah(netWorth(S))}</dd>
-      ${S.loan ? `<dt>Sisa kredit aset</dt><dd>${rupiah(S.loan)}</dd>` : ""}
-      <dt>Total utang</dt><dd style="${totalDebt(S) ? "color:var(--bad)" : ""}">${rupiah(totalDebt(S))}</dd>
-    </div></div>
-    ${S.debts.length ? `<div class="section-title">Utangmu</div><div class="card">${S.debts.map((d) => `
-      <div class="row"><div class="grow"><div class="title">${esc(d.label)}</div><div class="sub">Sisa ${rupiah(d.amount)}${d.rate ? ` · bunga ${Math.round(d.rate * 100)}%/th` : " · tanpa bunga"} · sejak usia ${d.since}</div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${d.amount > 1e6 ? `<button class="btn ghost" data-repay="${d.id}" data-amt="${Math.round(d.amount / 4)}">Cicil ${rupiah(Math.round(d.amount / 4))}</button>` : ""}<button class="btn" data-repay="${d.id}" data-amt="all" ${S.money >= d.amount ? "" : "disabled"}>Lunasi</button></div></div>`).join("")}</div>` : ""}
-    ${S.age >= 10 ? `<div class="section-title">Pinjam uang</div><div class="card">${loanOptions(S).map((l) => `
-      <div class="row" style="align-items:flex-start"><span style="font-size:22px">${l.icon}</span><div class="grow"><div class="title">${l.label}</div><div class="sub">${l.ok ? l.note : `<span style="color:var(--bad)">${l.reason}</span>`}</div>
-        ${l.ok ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${l.amounts.map((a) => `<button class="btn ghost" data-borrow="${l.id}" data-amount="${a}">${rupiah(a)}</button>`).join("")}</div>` : ""}</div></div>`).join("")}
-      <div class="sub" style="margin-top:6px">Bisa juga pinjam atau minta uang ke keluarga dan teman yang sudah berpenghasilan lewat tab Relasi.</div></div>` : ""}
-    ${S.assets.length ? `<div class="section-title">Milikmu</div><div class="card">${S.assets.map((a) => `
+      <dt>Investasi</dt><dd>${rupiah(inv)}</dd>
+      <dt>Nilai bisnis</dt><dd>${rupiah(bizVal)}</dd>
+      <dt>Aset</dt><dd>${rupiah(assetVal)}</dd>
+      <dt>Utang</dt><dd style="${totalDebt(S) ? "color:var(--bad)" : ""}">-${rupiah(totalDebt(S))}</dd>
+      <dt><b>Kekayaan bersih</b></dt><dd>${rupiah(netWorth(S))}</dd>
+      <dt>Dana darurat</dt><dd>${em == null ? "—" : `${em} bulan pengeluaran ${em < 3 ? "· idealnya 3–6 bulan" : "· aman"}`}</dd>
+      ${S.jht ? `<dt>Saldo JHT BPJS</dt><dd>${rupiah(S.jht)}</dd>` : ""}
+    </dl></div>
+    ${S.age >= 18 ? `<div class="section-title">Gaya hidup</div><div class="card"><div class="pills">${Object.entries(LIFESTYLES).map(([k, l]) => `<button class="pillbtn ${S.lifestyle === k ? "on" : ""}" data-m="setLifestyle" data-args="${esc(JSON.stringify([k]))}">${l.label}</button>`).join("")}</div>
+      <div class="sub" style="margin-top:8px">${LIFESTYLES[S.lifestyle].desc}. Makin tinggi gaya hidup, makin besar porsi penghasilan yang habis untuk belanja.</div></div>` : ""}
+    ${S.age >= 18 ? `<div class="section-title">Asuransi</div><div class="card"><div class="row" style="padding:0"><div class="grow"><div class="title">Asuransi kesehatan swasta</div><div class="sub">Premi ${rupiah(insurancePremium(S))}/tahun. Biaya berobat jadi Rp 0. BPJS Kesehatan tetap jalan.</div></div>${mbtn(S.insurance ? "Hentikan" : "Ikut", "toggleInsurance", [], S.insurance ? "ghost" : "")}</div></div>` : ""}
+    ${S.age >= 17 ? `<div class="section-title">Investasi</div><div class="card">${INVESTMENTS.map((v) => {
+      const have = S.portfolio[v.id] ?? 0;
+      const amts = [1e6, 10e6, 100e6].filter((a) => a >= v.min && a <= Math.max(0, S.money));
+      return `<div class="row" style="align-items:flex-start"><div class="grow"><div class="title">${v.label} <span class="muted small">${have ? rupiah(have) : ""}</span></div><div class="sub">${v.note}</div>
+        <div class="pills" style="margin-top:6px">${amts.map((a) => mbtn(`+${rupiah(a)}`, "invest", [v.id, a])).join("")}${have ? mbtn("Cairkan semua", "withdraw", [v.id, "all"]) : ""}${!amts.length && !have ? `<span class="sub">Uang tunai belum cukup (min. ${rupiah(v.min)})</span>` : ""}</div></div></div>`;
+    }).join("")}</div>` : ""}
+    ${items.length ? `<div class="section-title">Arus kas ${S.ledger.year}</div><div class="card"><dl class="kv small">${items.map(([k, v]) => `<dt>${esc(k)}</dt><dd style="color:var(${v >= 0 ? "--good" : "--bad"})">${v >= 0 ? "+" : "-"}${rupiah(Math.abs(v))}</dd>`).join("")}
+      <dt><b>Bersih</b></dt><dd><b>${net >= 0 ? "+" : "-"}${rupiah(Math.abs(net))}</b></dd></dl>
+      <div class="sub" style="margin-top:8px">Pekerja formal dipotong PPh 21 dan BPJS oleh kantor. Pekerja informal tidak dipotong, tapi bayar BPJS mandiri dan tidak punya JHT.</div></div>` : ""}`;
+}
+
+function hartaBisnis() {
+  const bizHtml = S.businesses.map((b) => {
+    const t = Biz.BUSINESS_TYPES.find((x) => x.id === b.type);
+    const mgr = b.staff.find((e) => e.manager);
+    return `<div class="card"><div class="row" style="padding:0"><span style="font-size:28px">${t.icon}</span><div class="grow"><div class="title">${esc(b.name)}</div>
+        <div class="sub">${b.branches} cabang · ${b.staff.length} karyawan · tahun ke-${b.years} · nilai ±${rupiah(b.value ?? 0)}</div>
+        <div class="sub">Reputasi ${b.rep}/100</div><div class="meter"><i style="width:${b.rep}%"></i></div></div></div>
+      ${b.last ? pnl(b.last) : `<div class="sub" style="margin-top:8px">Laporan laba-rugi muncul setelah satu tahun berjalan. Pemilik yang tidak punya pekerjaan lain ikut melayani; kalau kamu bekerja di tempat lain, rekrut karyawan atau manajer.</div>`}
+      <div class="sub" style="margin-top:10px"><b>Harga</b></div><div class="pills">${Object.entries(Biz.PRICE).map(([k, v]) => `<button class="pillbtn ${b.price === k ? "on" : ""}" data-m="setPrice" data-args="${esc(JSON.stringify([b.uid, k]))}">${v.label}</button>`).join("")}</div>
+      <div class="sub" style="margin-top:8px"><b>Promosi</b></div><div class="pills">${Biz.PROMO.map((v, i) => `<button class="pillbtn ${b.promo === i ? "on" : ""}" data-m="setPromo" data-args="${esc(JSON.stringify([b.uid, i]))}">${v.label}</button>`).join("")}</div>
+      <div class="sub" style="margin-top:10px"><b>Karyawan</b> ${mgr ? "· dikelola manajer" : S.job ? "· tanpa manajer, kamu sibuk kerja di tempat lain (kendali berkurang)" : ""}</div>
+      ${b.staff.map((e) => `<div class="row"><div class="face ${e.gender}">${esc(initials(e.name))}</div><div class="grow"><div class="title">${esc(e.name)}${e.manager ? " · manajer" : ""}</div>
+        <div class="sub">Skill ${e.skill} · semangat ${e.morale} · ${rupiah(e.salary)}/bln · ${e.years} th${e.cause === "theft" ? " · <span style=\"color:var(--bad)\">ketahuan menggelapkan</span>" : ""}</div></div>
+        <div class="pills" style="justify-content:flex-end">${mbtn("Naik gaji", "raise", [b.uid, e.id])}${mbtn(e.cause === "theft" ? "Pecat" : `PHK (${rupiah(Biz.severance(e))})`, "fire", [b.uid, e.id])}</div></div>`).join("") || `<div class="sub">Belum ada karyawan.</div>`}
+      ${(b.candidates ?? []).length ? `<div class="sub" style="margin-top:10px"><b>Pelamar</b> (UMK ${esc(S.place)} ${rupiah(Biz.umk(S))})</div>${b.candidates.map((c) => `<div class="row"><div class="face ${c.gender}">${esc(initials(c.name))}</div><div class="grow"><div class="title">${esc(c.name)}${c.manager ? " · calon manajer" : ""}</div>
+        <div class="sub">Skill ${c.skill} · minta ${rupiah(c.expect)}/bln${c.hints.length ? ` · ${c.hints.join(", ")}` : ""}</div></div>${mbtn("Rekrut", "hire", [b.uid, c.id], "")}</div>`).join("")}` : ""}
+      <div class="pills" style="margin-top:12px">${mbtn("Bonus 1 bulan gaji", "bonusAll", [b.uid])}${mbtn("Pelatihan karyawan", "train", [b.uid])}${mbtn("Pasang lowongan (Rp 500 rb)", "refreshCandidates", [b.uid])}${mgr ? "" : mbtn("Cari manajer (Rp 1,5 jt)", "refreshCandidates", [b.uid, true])}${mbtn(`Buka cabang (${rupiah(t.setup * 0.8)})`, "expand", [b.uid])}${mbtn(`Jual bisnis (±${rupiah(Biz.valuation(b))})`, "sellBusiness", [b.uid])}</div>
+    </div>`;
+  }).join("");
+  const staffHtml = S.age >= 21 ? `<div class="section-title">Pekerja rumah tangga</div><div class="card">
+    ${S.staff.map((p) => `<div class="row"><div class="grow"><div class="title">${esc(p.name)} · ${esc(p.label)}</div><div class="sub">${rupiah(p.salary)}/bln · semangat ${p.morale} · ${p.years} th</div></div><div class="pills">${mbtn("Naik gaji", "raiseStaff", [p.id])}${mbtn("Berhentikan", "fireStaff", [p.id])}</div></div>`).join("")}
+    ${Biz.STAFF_TYPES.filter((t) => !S.staff.some((x) => x.type === t.id)).map((t) => `<div class="row"><div class="grow"><div class="title">${t.label}</div><div class="sub">±${rupiah(Math.max(t.base, Biz.umk(S) * 0.6))}/bln + THR · ${t.desc}</div></div>${mbtn("Pekerjakan", "hireStaff", [t.id])}</div>`).join("")}
+    <div class="sub" style="margin-top:6px">Gaji yang terlalu rendah membuat pekerja tidak betah dan berhenti.</div></div>` : "";
+  const startHtml = S.age >= 17 ? `<div class="section-title">Mulai usaha baru</div><div class="card">${Biz.BUSINESS_TYPES.map((t) => `<div class="row"><span style="font-size:24px">${t.icon}</span><div class="grow"><div class="title">${t.label}</div>
+      <div class="sub">Modal ${rupiah(t.setup)} · sewa ${rupiah(t.rent)}/bln · harga ${rupiah(t.price)}/${t.unit} · HPP ${Math.round(t.cogs * 100)}%${t.skill ? ` · pemilik ahli ${SKILLS[t.skill].toLowerCase()} lebih untung` : ""}</div></div>
+      ${mbtn("Buka", "startBusiness", [t.id], S.money >= t.setup ? "" : "ghost", S.money < t.setup)}</div>`).join("")}
+      <div class="sub" style="margin-top:6px">Modal bisa dari tabungan atau pinjaman (tab Utang). Bisnis kecil kena PPh final 0,5% dari omzet.</div></div>` : `<p class="muted small">Usaha bisa dimulai pada usia 17.</p>`;
+  return `${bizHtml}${startHtml}${staffHtml}`;
+}
+
+function hartaAset() {
+  const items = shop(S);
+  return `${S.assets.length ? `<div class="section-title">Milikmu</div><div class="card">${S.assets.map((a) => `
       <div class="row"><div class="grow"><div class="title">${a.label}</div><div class="sub">Nilai sekarang ${rupiah(a.value)} · dibeli usia ${a.boughtAge}</div></div><button class="btn ghost" data-sell="${a.uid}">Jual</button></div>`).join("")}</div>` : ""}
     <div class="section-title">Beli</div>
     <div class="card">${items.map((a) => `
@@ -213,6 +295,21 @@ function tabHarta() {
     <div class="card">${PETS.map((pt) => `
       <div class="row"><div class="grow"><div class="title">${pt.label}</div><div class="sub">${pt.price ? rupiah(pt.price) : "Adopsi gratis"} · biaya rawat ±${rupiah(pt.upkeep)}/th</div></div>
       <button class="btn ${S.age >= 6 && (!pt.price || S.money >= pt.price) ? "" : "ghost"}" data-adopt="${pt.id}" ${S.age >= 6 && (!pt.price || S.money >= pt.price) ? "" : "disabled"}>${pt.price ? "Beli" : "Adopsi"}</button></div>`).join("")}</div>`;
+}
+
+function hartaUtang() {
+  return `${S.debts.length ? `<div class="section-title">Utangmu</div><div class="card">${S.debts.map((d) => `
+      <div class="row"><div class="grow"><div class="title">${esc(d.label)}</div><div class="sub">Sisa ${rupiah(d.amount)}${d.rate ? ` · bunga ${Math.round(d.rate * 100)}%/th` : " · tanpa bunga"} · sejak usia ${d.since}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${d.amount > 1e6 ? `<button class="btn ghost" data-repay="${d.id}" data-amt="${Math.round(d.amount / 4)}">Cicil ${rupiah(Math.round(d.amount / 4))}</button>` : ""}<button class="btn" data-repay="${d.id}" data-amt="all" ${S.money >= d.amount ? "" : "disabled"}>Lunasi</button></div></div>`).join("")}</div>` : `<div class="card"><div class="sub">Kamu tidak punya utang. ${S.loan ? `Sisa kredit aset ${rupiah(S.loan)} dicicil otomatis.` : ""}</div></div>`}
+    ${S.age >= 10 ? `<div class="section-title">Pinjam uang</div><div class="card">${loanOptions(S).map((l) => `
+      <div class="row" style="align-items:flex-start"><span style="font-size:22px">${l.icon}</span><div class="grow"><div class="title">${l.label}</div><div class="sub">${l.ok ? l.note : `<span style="color:var(--bad)">${l.reason}</span>`}</div>
+        ${l.ok ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${l.amounts.map((a) => `<button class="btn ghost" data-borrow="${l.id}" data-amount="${a}">${rupiah(a)}</button>`).join("")}</div>` : ""}</div></div>`).join("")}
+      <div class="sub" style="margin-top:6px">Bisa juga pinjam atau minta uang ke keluarga dan teman yang sudah berpenghasilan lewat tab Relasi.</div></div>` : ""}`;
+}
+
+function tabHarta() {
+  const body = { keuangan: hartaKeuangan, bisnis: hartaBisnis, aset: hartaAset, utang: hartaUtang }[sub.harta]();
+  return `${segs("harta", [["keuangan", "Keuangan"], ["bisnis", "Bisnis & pekerja"], ["aset", "Aset"], ["utang", "Utang"]])}${body}`;
 }
 
 function statsDock() {
@@ -312,7 +409,7 @@ function afterChange(msg) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-gig],[data-adopt],[data-borrow],[data-repay]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
@@ -330,6 +427,9 @@ document.addEventListener("click", (ev) => {
   if (d.sell) { const r = sell(S, d.sell); afterChange(r.msg); return; }
   if (d.gig) { const r = gig(S, d.gig); afterChange(r.msg); return; }
   if (d.adopt) { const r = adopt(S, d.adopt); afterChange(r.msg); return; }
+  if (d.sub) { const [k, v] = d.sub.split(":"); sub[k] = v; render(); return; }
+  if (d.m) { const r = manage(S, d.m, ...JSON.parse(d.args || "[]")); afterChange(r.msg); return; }
+  if (d.crime) { const r = crime(S, d.crime); afterChange(r.msg); return; }
   if (d.borrow) { const r = borrow(S, d.borrow, Number(d.amount)); afterChange(r.msg); return; }
   if (d.repay) { const r = repay(S, d.repay, d.amt === "all" ? "all" : Number(d.amt)); afterChange(r.msg); return; }
   switch (d.act) {

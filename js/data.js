@@ -155,6 +155,8 @@ export const MAJORS = [
   { id: "dkv", label: "Desain Komunikasi Visual", minIlmu: 48 },
   { id: "sipil", label: "Teknik Sipil & Arsitektur", minIlmu: 60 },
   { id: "komunikasi", label: "Ilmu Komunikasi", minIlmu: 50 },
+  { id: "farmasi", label: "Farmasi", minIlmu: 65 },
+  { id: "psikologi", label: "Psikologi", minIlmu: 58 },
 ];
 
 export const EDU_RANK = { none: 0, sd: 1, smp: 2, sma: 3, s1: 4, s2: 5 };
@@ -162,50 +164,79 @@ export const EDU_LABEL = { none: "Belum sekolah", sd: "Lulus SD", smp: "Lulus SM
 
 // ---- Jobs (monthly salary in Rupiah) --------------------------------------------
 export const JOBS = [
-  { id: "buruh_tani", title: "Buruh tani", salary: 1.6e6, edu: "none", minAge: 15, ilmu: 0, sehatCost: 3 },
-  { id: "nelayan", title: "Nelayan", salary: 2.6e6, edu: "none", minAge: 15, ilmu: 0, sehatCost: 4, coastal: true },
-  { id: "pkl", title: "Pedagang kaki lima", salary: 3e6, edu: "none", minAge: 15, ilmu: 0, sehatCost: 2, volatile: 0.4 },
-  { id: "kuli", title: "Kuli bangunan", salary: 3.2e6, edu: "none", minAge: 17, ilmu: 0, sehatCost: 5 },
-  { id: "ojol", title: "Driver ojek online", salary: 3.8e6, edu: "smp", minAge: 17, ilmu: 0, sehatCost: 3, needs: "motor", volatile: 0.3 },
+  { id: "buruh_tani", title: "Buruh tani", salary: 1.6e6, edu: "none", minAge: 15, ilmu: 0, sehatCost: 3 , informal: true },
+  { id: "nelayan", title: "Nelayan", salary: 2.6e6, edu: "none", minAge: 15, ilmu: 0, sehatCost: 4, coastal: true , informal: true },
+  { id: "pkl", title: "Pedagang kaki lima", salary: 3e6, edu: "none", minAge: 15, ilmu: 0, sehatCost: 2, volatile: 0.4 , informal: true },
+  { id: "kuli", title: "Kuli bangunan", salary: 3.2e6, edu: "none", minAge: 17, ilmu: 0, sehatCost: 5 , informal: true },
+  { id: "ojol", title: "Driver ojek online", salary: 3.8e6, edu: "smp", minAge: 17, ilmu: 0, sehatCost: 3, needs: "motor", volatile: 0.3 , informal: true },
   { id: "kurir", title: "Kurir paket", salary: 3.9e6, edu: "sma", minAge: 18, ilmu: 0, sehatCost: 3 },
   { id: "satpam", title: "Satpam", salary: 4.1e6, edu: "sma", minAge: 19, ilmu: 0, sehatCost: 1 },
   { id: "pabrik", title: "Operator pabrik", salary: 4.6e6, edu: "sma", minAge: 18, ilmu: 20, sehatCost: 3 },
   { id: "kasir", title: "Kasir minimarket", salary: 3.6e6, edu: "sma", minAge: 18, ilmu: 15, sehatCost: 1 },
   { id: "tki", title: "Pekerja migran di Taiwan", salary: 9e6, edu: "smp", minAge: 21, ilmu: 15, sehatCost: 3, abroad: true, noPromo: true },
   { id: "honorer", title: "Guru honorer", salary: 1.3e6, edu: "s1", minAge: 21, ilmu: 40, major: "pendidikan", nama: 4 },
-  { id: "asn_guru", title: "Guru ASN (PPPK)", salary: 5.8e6, edu: "s1", minAge: 22, ilmu: 55, major: "pendidikan", test: true, nama: 4 },
-  { id: "perawat", title: "Perawat", salary: 5.5e6, edu: "s1", minAge: 22, ilmu: 45, major: "keperawatan", sehatCost: 2, nama: 3 },
-  { id: "dokter", title: "Dokter umum", salary: 18e6, edu: "s1", minAge: 24, ilmu: 75, major: "kedokteran", sehatCost: 2, nama: 5 },
+  { id: "asn_guru", title: "Guru ASN (PPPK)", salary: 5.8e6, edu: "s1", minAge: 22, ilmu: 55, major: "pendidikan", test: true, nama: 4 , skck: true },
+  { id: "perawat", title: "Perawat", salary: 5.5e6, edu: "s1", minAge: 22, ilmu: 45, major: "keperawatan", sehatCost: 2, nama: 3 , skck: true },
+  { id: "dokter", title: "Dokter umum", salary: 18e6, edu: "s1", minAge: 24, ilmu: 75, major: "kedokteran", sehatCost: 2, nama: 5 , skck: true },
   { id: "staf", title: "Staf administrasi", salary: 6.2e6, edu: "s1", minAge: 21, ilmu: 40 },
-  { id: "bank", title: "Pegawai bank", salary: 8e6, edu: "s1", minAge: 22, ilmu: 55, major: "ekonomi" },
+  { id: "bank", title: "Pegawai bank", salary: 8e6, edu: "s1", minAge: 22, ilmu: 55, major: "ekonomi" , skck: true },
   { id: "programmer", title: "Programmer", salary: 12e6, edu: "s1", minAge: 21, ilmu: 65, major: "informatika" },
   { id: "desainer", title: "Desainer grafis", salary: 7e6, edu: "s1", minAge: 21, ilmu: 45, major: "dkv" },
-  { id: "pengacara", title: "Pengacara", salary: 14e6, edu: "s1", minAge: 24, ilmu: 65, major: "hukum", nama: 2 },
+  { id: "pengacara", title: "Pengacara", salary: 14e6, edu: "s1", minAge: 24, ilmu: 65, major: "hukum", nama: 2 , skck: true },
   { id: "penyuluh", title: "Penyuluh pertanian", salary: 5e6, edu: "s1", minAge: 22, ilmu: 40, major: "pertanian", nama: 3 },
-  { id: "asn", title: "ASN pemda", salary: 6.5e6, edu: "s1", minAge: 21, ilmu: 58, test: true, nama: 3 },
+  { id: "asn", title: "ASN pemda", salary: 6.5e6, edu: "s1", minAge: 21, ilmu: 58, test: true, nama: 3 , skck: true },
   // Selection-based & talent-based careers
-  { id: "polisi", title: "Polisi (Bintara Polri)", salary: 5.4e6, edu: "sma", minAge: 18, maxAge: 23, ilmu: 45, minSehat: 70, test: true, sehatCost: 2, nama: 3 },
-  { id: "tni", title: "Prajurit TNI", salary: 5.1e6, edu: "sma", minAge: 18, maxAge: 23, ilmu: 40, minSehat: 75, test: true, sehatCost: 3, nama: 3 },
+  { id: "polisi", title: "Polisi (Bintara Polri)", salary: 5.4e6, edu: "sma", minAge: 18, maxAge: 23, ilmu: 45, minSehat: 70, test: true, sehatCost: 2, nama: 3 , skck: true },
+  { id: "tni", title: "Prajurit TNI", salary: 5.1e6, edu: "sma", minAge: 18, maxAge: 23, ilmu: 40, minSehat: 75, test: true, sehatCost: 3, nama: 3 , skck: true },
   { id: "barista", title: "Barista kedai kopi", salary: 3.7e6, edu: "sma", minAge: 17, ilmu: 10, sehatCost: 1 },
   { id: "montir", title: "Montir bengkel", salary: 4.2e6, edu: "sma", minAge: 17, ilmu: 15, sehatCost: 2 },
   { id: "sopir_truk", title: "Sopir truk ekspedisi", salary: 5e6, edu: "smp", minAge: 21, ilmu: 0, sehatCost: 4, needs: "sim" },
   { id: "chef", title: "Chef restoran", salary: 5.8e6, edu: "sma", minAge: 18, ilmu: 20, skill: ["masak", 50], sehatCost: 2 },
-  { id: "pembatik", title: "Perajin batik", salary: 3.4e6, edu: "none", minAge: 16, ilmu: 0, skill: ["seni", 45], nama: 2 },
-  { id: "penyanyi", title: "Penyanyi dangdut", salary: 5e6, edu: "none", minAge: 16, ilmu: 0, skill: ["musik", 60], volatile: 0.9, nama: 3 },
+  { id: "pembatik", title: "Perajin batik", salary: 3.4e6, edu: "none", minAge: 16, ilmu: 0, skill: ["seni", 45], nama: 2 , informal: true },
+  { id: "penyanyi", title: "Penyanyi dangdut", salary: 5e6, edu: "none", minAge: 16, ilmu: 0, skill: ["musik", 60], volatile: 0.9, nama: 3 , informal: true },
   { id: "atlet", title: "Pemain sepak bola Liga", salary: 18e6, edu: "none", minAge: 17, maxAge: 30, ilmu: 0, skill: ["bola", 65], minSehat: 75, test: true, volatile: 0.3, sehatCost: 4, nama: 4 },
   { id: "wartawan", title: "Wartawan", salary: 6e6, edu: "s1", minAge: 21, ilmu: 50, nama: 2 },
   { id: "humas", title: "Staf humas & media sosial", salary: 7e6, edu: "s1", minAge: 21, ilmu: 45, major: "komunikasi" },
   { id: "akuntan", title: "Akuntan", salary: 9e6, edu: "s1", minAge: 22, ilmu: 60, major: "ekonomi" },
   { id: "arsitek", title: "Arsitek", salary: 11e6, edu: "s1", minAge: 22, ilmu: 62, major: "sipil" },
-  { id: "dosen", title: "Dosen", salary: 9.5e6, edu: "s2", minAge: 24, ilmu: 70, test: true, nama: 5 },
-  { id: "peneliti", title: "Peneliti lembaga riset", salary: 11e6, edu: "s2", minAge: 24, ilmu: 78, test: true, nama: 4 },
-  { id: "dprd", title: "Anggota DPRD", salary: 25e6, edu: "sma", minAge: 25, ilmu: 40, minNama: 75, minStat: { karisma: 60 }, campaign: 250e6, nama: 6, term: 5 },
+  { id: "dosen", title: "Dosen", salary: 9.5e6, edu: "s2", minAge: 24, ilmu: 70, test: true, nama: 5 , skck: true },
+  { id: "peneliti", title: "Peneliti lembaga riset", salary: 11e6, edu: "s2", minAge: 24, ilmu: 78, test: true, nama: 4 , skck: true },
+  { id: "dprd", title: "Anggota DPRD", salary: 25e6, edu: "sma", minAge: 25, ilmu: 40, minNama: 75, minStat: { karisma: 60 , skck: true }, campaign: 250e6, nama: 6, term: 5 },
   // Looks & charisma careers
   { id: "sales", title: "Sales / marketing lapangan", salary: 4.4e6, edu: "sma", minAge: 18, ilmu: 20, minStat: { karisma: 55 }, volatile: 0.5 },
-  { id: "pramugari", title: "Pramugari / pramugara", salary: 9e6, edu: "sma", minAge: 18, maxAge: 27, ilmu: 40, minStat: { penampilan: 65, karisma: 45 }, minSehat: 70, test: true },
-  { id: "model", title: "Model & talent iklan", salary: 6e6, edu: "none", minAge: 16, maxAge: 35, ilmu: 0, minStat: { penampilan: 78 }, volatile: 0.8, nama: 2 },
+  { id: "pramugari", title: "Pramugari / pramugara", salary: 9e6, edu: "sma", minAge: 18, maxAge: 27, ilmu: 40, minStat: { penampilan: 65, karisma: 45 , skck: true }, minSehat: 70, test: true },
+  { id: "model", title: "Model & talent iklan", salary: 6e6, edu: "none", minAge: 16, maxAge: 35, ilmu: 0, minStat: { penampilan: 78 , informal: true }, volatile: 0.8, nama: 2 },
   { id: "presenter", title: "Presenter TV", salary: 14e6, edu: "s1", minAge: 21, ilmu: 50, minStat: { karisma: 72, penampilan: 60 }, test: true, nama: 4 },
-  { id: "kreator", title: "Kreator konten", salary: 1.5e6, edu: "none", minAge: 17, ilmu: 0, volatile: 1.0, viral: true },
+  // ---- More formal careers ----
+  { id: "guru_swasta", title: "Guru sekolah swasta", salary: 3.6e6, edu: "s1", minAge: 21, ilmu: 45, major: "pendidikan", nama: 3 },
+  { id: "admin_gudang", title: "Admin gudang", salary: 4.3e6, edu: "sma", minAge: 18, ilmu: 30 },
+  { id: "teller", title: "Teller bank", salary: 5.2e6, edu: "sma", minAge: 19, maxAge: 26, ilmu: 45, minStat: { penampilan: 50 }, skck: true },
+  { id: "cs_bank", title: "Customer service bank", salary: 6e6, edu: "s1", minAge: 21, maxAge: 28, ilmu: 45, minStat: { penampilan: 55, karisma: 55 }, skck: true },
+  { id: "hrd", title: "Staf HRD", salary: 7.5e6, edu: "s1", minAge: 22, ilmu: 50, major: "psikologi" },
+  { id: "psikolog", title: "Psikolog klinis", salary: 9e6, edu: "s2", minAge: 24, ilmu: 65, major: "psikologi", nama: 4 },
+  { id: "apoteker", title: "Apoteker", salary: 8.5e6, edu: "s1", minAge: 22, ilmu: 62, major: "farmasi", skck: true },
+  { id: "bidan", title: "Bidan", salary: 5e6, edu: "s1", minAge: 21, ilmu: 45, major: "keperawatan", nama: 4 },
+  { id: "data_analyst", title: "Data analyst", salary: 13e6, edu: "s1", minAge: 22, ilmu: 68, major: "informatika" },
+  { id: "pajak", title: "Pegawai pajak (DJP)", salary: 12e6, edu: "s1", minAge: 22, maxAge: 30, ilmu: 65, major: "ekonomi", test: true, skck: true },
+  { id: "jaksa", title: "Jaksa", salary: 12e6, edu: "s1", minAge: 23, maxAge: 30, ilmu: 68, major: "hukum", test: true, skck: true, nama: 4 },
+  { id: "hakim", title: "Hakim", salary: 18e6, edu: "s1", minAge: 25, maxAge: 35, ilmu: 75, major: "hukum", test: true, skck: true, nama: 5 },
+  { id: "notaris", title: "Notaris", salary: 20e6, edu: "s2", minAge: 27, ilmu: 70, major: "hukum", skck: true, nama: 3 },
+  { id: "pilot", title: "Pilot maskapai", salary: 45e6, edu: "sma", minAge: 20, maxAge: 30, ilmu: 72, minSehat: 80, test: true, skck: true, training: 800e6, nama: 4 },
+  // ---- More informal work ----
+  { id: "tukang_cukur", title: "Tukang cukur", salary: 3e6, edu: "none", minAge: 16, ilmu: 0, skill: ["seni", 25], informal: true },
+  { id: "penjahit", title: "Penjahit", salary: 2.8e6, edu: "none", minAge: 16, ilmu: 0, skill: ["seni", 20], informal: true },
+  { id: "servis_hp", title: "Tukang servis HP", salary: 3.5e6, edu: "smp", minAge: 16, ilmu: 20, skill: ["kode", 15], informal: true },
+  { id: "parkir", title: "Juru parkir", salary: 2.2e6, edu: "none", minAge: 16, ilmu: 0, informal: true, sehatCost: 1 },
+  { id: "pemulung", title: "Pemulung", salary: 1.4e6, edu: "none", minAge: 12, ilmu: 0, informal: true, sehatCost: 3 },
+  { id: "art_kerja", title: "Asisten rumah tangga", salary: 2.5e6, edu: "none", minAge: 16, ilmu: 0, informal: true, sehatCost: 2 },
+  { id: "pijat", title: "Tukang pijat tradisional", salary: 2.6e6, edu: "none", minAge: 18, ilmu: 0, informal: true },
+  { id: "mua", title: "Makeup artist (MUA)", salary: 5e6, edu: "none", minAge: 17, ilmu: 0, skill: ["seni", 40], minStat: { penampilan: 50 }, volatile: 0.5, informal: true },
+  { id: "fotografer", title: "Fotografer lepas", salary: 4.5e6, edu: "none", minAge: 17, ilmu: 20, skill: ["seni", 45], volatile: 0.6, informal: true },
+  { id: "sayur", title: "Pedagang sayur keliling", salary: 2.7e6, edu: "none", minAge: 16, ilmu: 0, informal: true, sehatCost: 2 },
+  { id: "bakso", title: "Tukang bakso gerobak", salary: 3.3e6, edu: "none", minAge: 17, ilmu: 0, skill: ["masak", 25], informal: true, volatile: 0.3 },
+  { id: "angkot", title: "Sopir angkot", salary: 3.2e6, edu: "smp", minAge: 21, ilmu: 0, needs: "sim", informal: true, sehatCost: 2 },
+  { id: "las", title: "Tukang las", salary: 3.6e6, edu: "smp", minAge: 17, ilmu: 10, informal: true, sehatCost: 3 },
+  { id: "kreator", title: "Kreator konten", salary: 1.5e6, edu: "none", minAge: 17, ilmu: 0, volatile: 1.0, viral: true , informal: true },
 ];
 
 /** Promotion ladder titles, appended to the base title. */
@@ -222,7 +253,7 @@ export const ASSETS = [
   { id: "kos", label: "Kos-kosan 8 kamar", price: 900e6, minAge: 21, upkeep: 8e6, depreciate: -0.04, business: { income: 7e6, volatile: 0.15 } },
 ];
 
-export const SAVINGS_RATE = 0.03; // yearly interest on cash, roughly a deposit rate
+export const SAVINGS_RATE = 0.01; // savings-account interest; deposits and SBN pay more (see economy.js)
 
 // ---- Skills (talents trained through activities) -----------------------------------
 export const SKILLS = { musik: "Musik", bola: "Sepak bola", masak: "Memasak", seni: "Seni & batik", kode: "Coding" };

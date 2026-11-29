@@ -2,12 +2,18 @@
 // Pure logic on a plain JSON state — no DOM — so it can be tested in Node.
 import { chance, clamp, pick, rint, rupiah, weightedPick } from "./util.js";
 import { ASSETS, EDU_LABEL, EDU_RANK, ETHNIC, JOBS, MAJORS, PARENT_JOBS, RANKS, SAVINGS_RATE, SCHOOL, jodohWeton, makeName, weton } from "./data.js";
-import { STAT_LABEL, addDebt, totalDebt, addPerson, bump, childName, earn, hasAsset, inSchool, log, netWorth, parents, partner, pay, people, person, sweetheart } from "./core.js";
+import { STAT_LABEL, addDebt, totalDebt, addPerson, bump, childName, currentYear, earn, hasAsset, inSchool, log, netWorth, parents, partner, pay, people, person, sweetheart } from "./core.js";
 import { EVENTS, avgWealth, getEvent, retire } from "./events.js";
 import { ACTIONS, CATEGORIES, GIGS, gigBoard, doGig, adoptPet, formatFollowers } from "./activities.js";
 import { PETS, SKILLS } from "./data.js";
 
+import { flow, LIFESTYLES, pph21, bpjsEmployee, insurancePremium, growPortfolio, lifestyleEffect, setLifestyle, invest, withdraw, toggleInsurance, INVESTMENTS, portfolioValue, emergencyMonths } from "./economy.js";
+import * as Biz from "./business.js";
+import { runBusinesses, runStaff } from "./business.js";
+import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
+
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
+export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
 /** Fills fields added in later versions so old saves keep working. */
@@ -18,6 +24,11 @@ export function migrate(s) {
   s.stats.penampilan ??= 55;
   s.stats.karisma ??= 50;
   s.debts ??= [];
+  s.lifestyle ??= "sederhana";
+  s.portfolio ??= {};
+  s.businesses ??= [];
+  s.staff ??= [];
+  s.records ??= [];
   if (s.debt > 0) { addDebt(s, { type: "pinjol", label: "Pinjol", amount: s.debt, rate: 0.5 }); s.debt = 0; }
   return s;
 }
@@ -124,7 +135,7 @@ const BUILTIN = [
   },
 ];
 
-const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? getEvent(id);
+const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? (id === TRIAL.id ? TRIAL : getEvent(id));
 
 function makeItem(s, def, ctx, rng) {
   return { id: def.id, ctx, text: def.text(s, ctx), choices: def.choices.map((c) => c.label) };
@@ -136,15 +147,17 @@ export function ageUp(s, rng = Math.random) {
   if (s.queue.length) throw new Error("pending choice");
   migrate(s);
   s.age += 1;
-  s.energy = ENERGY;
 
   agePeople(s, rng);
   if (s.pregnant) birthOfChild(s, rng);
-  schooling(s, rng);
+  const wasInPrison = !!s.prison;
+  if (wasInPrison) prisonYear(s, rng);
+  else { prisonYear(s, rng); schooling(s, rng); } // prisonYear also handles fugitives
   finances(s, rng);
   health(s, rng);
+  s.energy = ENERGY + (s.prison ? 0 : s.staffEnergy ?? 0);
   if (!s.alive) return s;
-  randomEvents(s, rng);
+  if (!s.prison && !wasInPrison) randomEvents(s, rng);
   s.touched = {};
   cleanupPeople(s);
   checkDeath(s, rng);
@@ -273,50 +286,59 @@ function independent(s) {
 }
 
 function finances(s, rng) {
+  s.ledgerNow ??= {}; // keeps mid-year flows (bonuses, fines, crime) in this year's report
   const lines = [];
   let yearIncome = 0;
+  const married = !!partner(s);
+  const kidsCount = people(s, "anak").filter((k) => k.age < 22).length;
   // pocket money for kids, mostly spent
-  if (s.age >= 7 && s.age < 18) earn(s, 12 * rint(rng, 10, 40) * 1000 * avgWealth(s));
-  // salary
+  if (s.age >= 7 && s.age < 18 && !s.prison) flow(s, "Uang saku dari orang tua", 12 * rint(rng, 10, 40) * 1000 * avgWealth(s));
+  // salary (formal jobs: PPh 21 + BPJS withheld; informal: BPJS mandiri, no withholding)
   if (s.job) {
     const j = JOBS.find((x) => x.id === s.job.id);
     const vol = j.volatile ? Math.max(0, 1 + (rng() * 2 - 1) * j.volatile) : 1;
-    const partTime = inSchool(s) && !j.viral; // students work part-time
+    const partTime = inSchool(s) && !j.viral;
     let income = s.job.salary * 12 * vol * (partTime ? 0.5 : 1);
     if (j.viral && chance(rng, 0.04 + s.stats.nama / 1500)) {
       income += rint(rng, 5, 60) * 1e6;
       log(s, `Salah satu kontenmu meledak! Brand berebut endorse. ${bump(s, { nama: 6, bahagia: 6 })}`, "big");
     }
-    earn(s, income);
+    flow(s, partTime ? "Gaji paruh waktu" : j.informal ? "Pendapatan usaha/kerja lepas" : "Gaji", income);
     yearIncome += income;
-    lines.push(`gaji${partTime ? " paruh waktu" : ""} ${fmt(income)}`);
+    if (!j.informal && !partTime) {
+      const tax = pph21(income, married, kidsCount);
+      const bpjs = bpjsEmployee(s.job.salary);
+      flow(s, "PPh 21 (dipotong kantor)", -tax);
+      flow(s, "BPJS (potongan gaji)", -bpjs);
+      s.jht = (s.jht ?? 0) + bpjs * 0.5 + s.job.salary * 12 * 0.037; // JHT balance: employee 2% + employer 3,7%
+      yearIncome -= tax + bpjs;
+    }
     s.job.years += 1;
     s.job.perf = clamp(s.job.perf + rint(rng, -8, 8) + (s.stats.ilmu - 50) / 25 + (s.stats.sehat - 50) / 50);
     if (j.sehatCost) bump(s, { sehat: -rint(rng, 0, j.sehatCost) });
     if (j.nama) bump(s, { nama: rint(rng, 0, j.nama) });
-    if (!j.noPromo && s.job.perf >= 72 && s.job.rank < RANKS.length - 1 && s.job.years >= 2 && chance(rng, 0.35)) {
+    if (!j.noPromo && !j.informal && s.job.perf >= 72 && s.job.rank < RANKS.length - 1 && s.job.years >= 2 && chance(rng, 0.35)) {
       s.job.rank += 1;
       s.job.salary = Math.round(s.job.salary * 1.3);
       s.job.title = j.title + RANKS[s.job.rank];
       s.job.perf = 55;
       log(s, `Kamu naik jabatan menjadi ${s.job.title}! Gaji naik jadi ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 8, nama: 4 })}`, "big");
     } else if (chance(rng, 0.5)) {
-      s.job.salary = Math.round(s.job.salary * (1 + rint(rng, 2, 6) / 100)); // yearly adjustment
+      s.job.salary = Math.round(s.job.salary * (1 + rint(rng, 2, 6) / 100));
     }
   }
-  // social media: following fades without new posts; creators monetise their audience
+  // BPJS Kesehatan mandiri for adults without a formal employer (PBI/free for the poor)
+  const formal = s.job && !JOBS.find((x) => x.id === s.job.id).informal;
+  if (s.age >= 21 && !formal && !s.prison && s.money > 5e6) flow(s, "BPJS Kesehatan mandiri", -(100000 * 12));
+  if (s.insurance) flow(s, "Premi asuransi kesehatan", -insurancePremium(s));
+  // social media
   if (s.social) {
     if (!s.social.posted) s.social.followers = Math.round(s.social.followers * 0.9);
     s.social.posted = false;
-    if (s.job?.id === "kreator" && s.social.followers > 0) {
-      const adsense = Math.round(s.social.followers * 180);
-      earn(s, adsense);
-      yearIncome += adsense;
-      lines.push(`pendapatan konten ${fmt(adsense)}`);
-    }
+    if (s.job?.id === "kreator" && s.social.followers > 0) yearIncome += flow(s, "Pendapatan konten", Math.round(s.social.followers * 180));
   }
   for (const pet of people(s, "peliharaan")) {
-    pay(s, PETS.find((x) => x.id === pet.species)?.upkeep ?? 0);
+    flow(s, "Biaya peliharaan", -(PETS.find((x) => x.id === pet.species)?.upkeep ?? 0));
     bump(s, { bahagia: 1 });
   }
   if (s.job?.term && s.job.years >= s.job.term) {
@@ -324,41 +346,38 @@ function finances(s, rng) {
     if (chance(rng, 0.3 + s.stats.nama / 200)) log(s, `Kamu terpilih kembali untuk periode berikutnya! ${bump(s, { nama: 4, bahagia: 5 })}`, "big");
     else { log(s, `Masa jabatanmu sebagai ${s.job.title} berakhir dan kamu tidak terpilih lagi. ${bump(s, { bahagia: -6 })}`, "bad"); s.job = null; }
   }
-  if (s.pension) { earn(s, s.pension * 12); lines.push(`pensiun ${fmt(s.pension * 12)}`); }
-  // spouse contribution
+  if (s.pension) yearIncome += flow(s, "Uang pensiun", s.pension * 12);
   const sp = partner(s);
-  if (sp?.salary) earn(s, sp.salary * 12 * 0.35);
-  // businesses & asset values
+  if (sp?.salary) yearIncome += flow(s, "Kontribusi pasangan", sp.salary * 12 * 0.35);
+  // assets (upkeep, value change, legacy small businesses)
   for (const a of s.assets) {
     const def = ASSETS.find((x) => x.id === a.id);
-    pay(s, def.upkeep);
+    flow(s, "Perawatan aset", -def.upkeep);
     a.value = Math.max(0, Math.round(a.value * (1 - def.depreciate + (rng() - 0.5) * 0.06)));
-    if (def.business) {
-      const inc = def.business.income * 12 * Math.max(0, 1 + (rng() * 2 - 1) * def.business.volatile);
-      earn(s, inc);
-      yearIncome += inc;
-      lines.push(`${a.label.toLowerCase()} ${fmt(inc)}`);
-    }
+    if (def.business) yearIncome += flow(s, `Pendapatan ${a.label.toLowerCase()}`, def.business.income * 12 * Math.max(0, 1 + (rng() * 2 - 1) * def.business.volatile));
   }
-  // cost of living
-  if (independent(s)) {
-    const kids = people(s, "anak").filter((k) => k.age < 22).length;
-    const noIncome = yearIncome === 0 && !s.pension && !sp?.salary;
-    // Without income people live frugally (often with family); otherwise spending grows with income.
-    const base = noIncome ? 12 * ((parents(s).length ? 0.4e6 : 0.9e6) + kids * 0.6e6) : 12 * (2.1e6 + kids * 0.9e6 + (sp && !sp.salary ? 1.2e6 : 0));
-    const cost = base + Math.max(0, yearIncome - base) * 0.6;
-    pay(s, cost);
-    lines.push(`biaya hidup ${fmt(cost)}${noIncome ? (parents(s).length ? " (menumpang di rumah orang tua)" : " (hidup seadanya)") : ""}`);
+  // businesses & household staff
+  const before = s.money;
+  runBusinesses(s, rng);
+  yearIncome += Math.max(0, s.money - before);
+  s.staffEnergy = runStaff(s, rng);
+  // cost of living, driven by the chosen lifestyle (none while in prison)
+  if (independent(s) && !s.prison) {
+    const ls = LIFESTYLES[s.lifestyle ?? "sederhana"];
+    const noIncome = yearIncome <= 0 && !s.pension && !sp?.salary;
+    const base = noIncome ? 12 * ((parents(s).length ? 0.4e6 : 0.9e6) + kidsCount * 0.6e6) : 12 * (2.1e6 + kidsCount * 0.9e6 + (sp && !sp.salary ? 1.2e6 : 0));
+    const cost = base * (noIncome ? 1 : ls.base) + Math.max(0, yearIncome - base) * (noIncome ? 0 : ls.share);
+    flow(s, `Biaya hidup (${noIncome ? (parents(s).length ? "menumpang orang tua" : "seadanya") : ls.label.toLowerCase()})`, -cost);
+    if (!noIncome) lifestyleEffect(s);
   }
-  // debts: interest, automatic bank/koperasi installments, and social consequences
+  // debts
   for (const d of s.debts ?? []) {
     const years = s.age - d.since;
-    if (d.rate) d.amount = Math.round(d.amount * (1 + d.rate));
+    if (d.rate) { const i = Math.round(d.amount * d.rate); d.amount += i; s.ledgerNow["Bunga utang (bertambah)"] = (s.ledgerNow["Bunga utang (bertambah)"] ?? 0) - i; }
     if (["bank", "koperasi", "gadai"].includes(d.type) && s.money > 0) {
       const inst = Math.min(d.amount, Math.round(d.amount * 0.3), s.money);
-      pay(s, inst);
+      flow(s, "Cicilan pinjaman", -inst);
       d.amount -= inst;
-      lines.push(`cicilan ${d.label.toLowerCase()} ${fmt(inst)}`);
     }
     if (d.type === "pinjol" && d.amount > 0) {
       log(s, `Utang pinjol membengkak jadi ${fmt(d.amount)}. Debt collector menelepon keluarga dan temanmu. ${bump(s, { bahagia: -6, nama: -4 })}`, "bad");
@@ -379,30 +398,34 @@ function finances(s, rng) {
   if (s.debts) s.debts = s.debts.filter((d) => d.amount > 0);
   if (s.loan > 0) {
     const inst = Math.min(s.loan, Math.round(s.loan * 0.2 + s.loan * 0.09));
-    pay(s, inst);
+    flow(s, "Cicilan kredit aset", -inst);
     s.loan = Math.max(0, Math.round(s.loan * 0.8));
-    lines.push(`cicilan ${fmt(inst)}`);
     if (s.loan < 1e5) s.loan = 0;
   }
-  if (s.money > 0) earn(s, s.money * SAVINGS_RATE);
+  growPortfolio(s, rng);
+  if (s.money > 0) flow(s, "Bunga tabungan", s.money * SAVINGS_RATE);
   else if (s.money < 0) {
-    s.money = Math.round(s.money * 1.06);
+    flow(s, "Bunga saldo minus", s.money * 0.06);
     bump(s, { bahagia: -4 });
-    log(s, `Saldo minus ${fmt(-s.money)} — kamu terpaksa gali lubang tutup lubang.`, "bad");
+    log(s, `Saldo minus ${fmt(-s.money)}: kamu terpaksa gali lubang tutup lubang.`, "bad");
   }
-  // Insolvency: assets are sold and the rest of the debt is settled through mediation,
-  // so a bad streak hurts but never locks the game into an endless debt spiral.
+  // Insolvency: assets and investments are liquidated, the rest is settled through mediation.
   const owed = Math.max(0, -s.money) + (s.debts ?? []).reduce((t, d) => t + d.amount, 0);
   const cap = Math.max(60e6, (s.job?.salary ?? 2e6) * 18);
   if (owed > cap) {
-    for (const a of [...s.assets]) { earn(s, Math.round(a.value * 0.8)); s.assets.splice(s.assets.indexOf(a), 1); }
-    for (const d of s.debts) { if (s.money <= 0) break; const p = Math.min(d.amount, s.money); pay(s, p); d.amount -= p; }
+    for (const a of [...s.assets]) { flow(s, "Likuidasi aset", Math.round(a.value * 0.8)); s.assets.splice(s.assets.indexOf(a), 1); }
+    for (const k of Object.keys(s.portfolio ?? {})) { flow(s, "Likuidasi investasi", s.portfolio[k]); s.portfolio[k] = 0; }
+    for (const d of s.debts) { if (s.money <= 0) break; const q = Math.min(d.amount, s.money); flow(s, "Pelunasan utang", -q); d.amount -= q; }
     s.debts = s.debts.filter((d) => d.amount > 0);
     const left = Math.max(0, -s.money) + s.debts.reduce((t, d) => t + d.amount, 0);
     if (left > cap) { s.money = -Math.round(cap / 2); s.debts = []; }
-    log(s, `Kamu bangkrut. Aset yang ada dijual, sisa utang dirundingkan lewat mediasi keluarga. ${bump(s, { bahagia: -12, nama: -8 })}`, "bad");
+    log(s, `Kamu bangkrut. Aset dan investasi dijual, sisa utang dirundingkan lewat mediasi keluarga. ${bump(s, { bahagia: -12, nama: -8 })}`, "bad");
   }
-  if (lines.length && s.age >= 18) log(s, `Keuangan: ${lines.join(", ")}.`);
+  const items = s.ledgerNow;
+  s.ledger = { year: currentYear(s), items };
+  delete s.ledgerNow;
+  const net = Object.values(items).reduce((t, v) => t + v, 0);
+  if (s.age >= 18 && Object.keys(items).length) log(s, `Arus kas tahun ini: ${net >= 0 ? "+" : "-"}${fmt(Math.abs(net))} (detail di tab Harta → Keuangan).`, net >= 0 ? "neutral" : "bad");
 }
 
 const ILLNESS = [
@@ -500,13 +523,14 @@ const can = (s) => s.alive && !s.queue.length;
 
 export function availableActions(s) {
   migrate(s);
+  if (s.prison) return PRISON_ACTIONS.filter((a) => !a.when || a.when(s)).map((a) => ({ ...a, cat: "lapas" }));
   return ACTIONS.filter((a) => s.age >= a.minAge && (!a.maxAge || s.age <= a.maxAge) && (!a.when || a.when(s)));
 }
 
 export function doAction(s, id, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
-  const a = ACTIONS.find((x) => x.id === id);
-  if (!a || !availableActions(s).includes(a)) return { ok: false, msg: "Belum bisa dilakukan." };
+  const a = availableActions(s).find((x) => x.id === id);
+  if (!a) return { ok: false, msg: "Belum bisa dilakukan." };
   if (s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis. Lanjut ke tahun berikutnya." };
   if (a.cost && s.money < a.cost) return { ok: false, msg: `Uangmu kurang (butuh ${fmt(a.cost)}).` };
   if (a.cost) pay(s, a.cost);
@@ -519,6 +543,7 @@ export function doAction(s, id, rng = Math.random) {
 // ============================ Side gigs ============================
 export function gig(s, id, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
+  if (s.prison) return { ok: false, msg: "Kamu sedang di dalam lapas." };
   migrate(s);
   const g = gigBoard(s).find((x) => x.id === id);
   if (!g || !g.ok) return { ok: false, msg: g?.reason ?? "Tidak tersedia." };
@@ -545,6 +570,10 @@ export function personActions(s, p) {
     add("makan_pet", "Beri makanan enak (Rp 100 rb)");
     add("vet", "Bawa ke dokter hewan (Rp 300 rb)");
     add("lepas", "Serahkan ke penampungan");
+    return L;
+  }
+  if (s.prison) {
+    if (["ayah", "ibu", "pasangan", "anak", "saudara", "teman", "pacar"].includes(p.role)) { add("ngobrol", "Ngobrol saat jam besuk"); add("curhat", "Curhat saat jam besuk"); }
     return L;
   }
   add("ngobrol", "Ngobrol");
@@ -715,7 +744,9 @@ function propose(s, p, rng) {
 export function jobBoard(s) {
   return JOBS.map((j) => {
     let reason = null;
-    if (s.age < j.minAge) reason = `Minimal usia ${j.minAge}`;
+    if (s.prison) reason = "Sedang menjalani hukuman";
+    else if (s.flags.buron) reason = "Kamu buronan";
+    else if (s.age < j.minAge) reason = `Minimal usia ${j.minAge}`;
     else if (j.maxAge && s.age > j.maxAge) reason = `Maksimal usia ${j.maxAge}`;
     else if (inSchool(s) && !j.viral && !(s.edu.current.stage === "kuliah" && j.edu !== "s1" && !j.abroad)) reason = s.edu.current.stage === "kuliah" ? "Butuh ijazah sarjana" : "Masih sekolah";
     else if (EDU_RANK[s.edu.level] < EDU_RANK[j.edu]) reason = `Butuh ijazah ${EDU_LABEL[j.edu].replace("Lulus ", "")}`;
@@ -727,6 +758,8 @@ export function jobBoard(s) {
     else if (j.minSehat && s.stats.sehat < j.minSehat) reason = `Butuh Sehat ${j.minSehat}`;
     else if (j.minNama && s.stats.nama < j.minNama) reason = `Butuh Nama Baik ${j.minNama}`;
     else if (j.minStat && Object.entries(j.minStat).some(([k, v]) => (s.stats[k] ?? 0) < v)) { const [k, v] = Object.entries(j.minStat).find(([k2, v2]) => (s.stats[k2] ?? 0) < v2); reason = `Butuh ${STAT_LABEL[k]} ${v}`; }
+    else if (j.skck && s.flags.record) reason = "Butuh SKCK bersih (ada catatan kriminal)";
+    else if (j.training && s.money < j.training) reason = `Butuh biaya sekolah ${fmt(j.training)}`;
     else if (j.campaign && s.money < j.campaign) reason = `Butuh dana kampanye ${fmt(j.campaign)}`;
     else if (j.coastal && !ETHNIC[s.ethnic].coastal) reason = "Hanya di daerah pesisir";
     else if (s.job?.id === j.id) reason = "Pekerjaanmu sekarang";
@@ -741,6 +774,10 @@ export function applyJob(s, id, rng = Math.random) {
   if (s.flags.appliedYear === s.age && (s.flags.applied ?? 0) >= 3) return { ok: false, msg: "Kamu sudah melamar 3 kali tahun ini." };
   s.flags.applied = s.flags.appliedYear === s.age ? (s.flags.applied ?? 0) + 1 : 1;
   s.flags.appliedYear = s.age;
+  if (j.training) {
+    pay(s, j.training);
+    log(s, `Kamu membiayai sekolah pilot ${fmt(j.training)} selama 18 bulan, lalu ikut seleksi maskapai.`);
+  }
   if (j.campaign) {
     pay(s, j.campaign);
     const win = chance(rng, 0.15 + (s.stats.nama - 75) / 60 + (s.stats.karisma - 60) / 80);
@@ -806,6 +843,7 @@ export function shop(s) {
 
 export function buy(s, id) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
+  if (s.prison) return { ok: false, msg: "Kamu sedang di dalam lapas." };
   const a = shop(s).find((x) => x.id === id);
   if (!a || s.age < a.minAge) return { ok: false, msg: "Belum cukup umur." };
   if (s.money >= a.price) { pay(s, a.price); }
@@ -866,6 +904,7 @@ export function loanOptions(s) {
 
 export function borrow(s, type, amount, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
+  if (s.prison) return { ok: false, msg: "Kamu sedang di dalam lapas." };
   const l = loanOptions(s).find((x) => x.id === type);
   if (!l || !l.ok) return { ok: false, msg: l?.reason ?? "Tidak tersedia." };
   if (!l.amounts.includes(amount)) return { ok: false, msg: "Jumlah tidak tersedia." };
@@ -900,6 +939,26 @@ export function repay(s, id, amount) {
 
 export { totalDebt };
 
+// ============================ Crime, business & finance wrappers ============================
+export function crime(s, id, rng = Math.random) {
+  if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
+  if (s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis." };
+  const r = commitCrime(s, id, rng);
+  if (r.ok) s.energy -= 1;
+  return r;
+}
+
+/** Runs a business/finance operation if the player is free to act (not in prison, no pending choice). */
+export function manage(s, fn, ...args) {
+  if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
+  if (s.prison && !["setLifestyle", "sellBusiness"].includes(fn)) return { ok: false, msg: "Kamu sedang di dalam lapas. Bisnis berjalan tanpa pengawasanmu." };
+  migrate(s);
+  const map = { setLifestyle, invest, withdraw, toggleInsurance, ...Biz };
+  const f = map[fn];
+  if (!f) return { ok: false, msg: "Tidak dikenal." };
+  return f(s, ...args);
+}
+
 // ============================ Summary ============================
 export function obituary(s) {
   const kids = s.people.filter((p) => p.role === "anak");
@@ -916,6 +975,8 @@ export function obituary(s) {
   if (s.stats.penampilan >= 85) tags.push("Rupawan");
   if (s.stats.karisma >= 85) tags.push("Karismatik");
   if (totalDebt(s) > 1e6) tags.push("Meninggalkan utang");
+  if ((s.businesses ?? []).length) tags.push("Pengusaha");
+  if ((s.records ?? []).length) tags.push("Pernah dipenjara");
   return {
     name: s.name,
     years: `${s.birthYear}–${s.birthYear + s.age}`,

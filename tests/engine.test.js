@@ -141,3 +141,57 @@ test("loans: borrow, interest, repay; requests to earning relatives", async () =
   assert.ok(personActions(s, sib).some((a) => a.id === "minta_uang"));
   assert.ok(personActions(s, sib).some((a) => a.id === "pinjam"));
 });
+
+test("crime: caught -> trial -> prison -> release, with lasting record", async () => {
+  const { crime, Biz, jobBoard: jb } = await import("../js/engine.js");
+  let jailed = 0, released = 0, blocked = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const rng = seeded(seed);
+    const s = newLife({}, rng);
+    s.age = 20; s.edu.current = null; s.edu.level = "sma"; s.energy = 6;
+    for (let k = 0; k < 6 && !s.queue.length; k++) crime(s, "curanmor", rng);
+    if (!s.queue.length) continue;
+    choose(s, 1, rng); // prodeo
+    assert.ok(s.prison, "sentenced");
+    jailed++;
+    assert.match(jb(s).find((j) => j.id === "satpam").reason, /hukuman/);
+    let guard = 0;
+    while (s.prison && s.alive && guard++ < 10) { while (s.queue.length) choose(s, 0, rng); ageUp(s, rng); }
+    if (!s.prison && s.alive) {
+      released++;
+      s.stats.sehat = 90; s.age = 21;
+      if (/SKCK/.test(jb(s).find((j) => j.id === "polisi").reason ?? "")) blocked++;
+    }
+  }
+  assert.ok(jailed > 5 && released > 3 && blocked === released, `${jailed} ${released} ${blocked}`);
+});
+
+test("business: start, hire, run a year with a real P&L, sell", async () => {
+  const { manage } = await import("../js/engine.js");
+  const rng = seeded(4);
+  const s = newLife({ ethnic: "sunda", place: "Bandung" }, rng);
+  s.age = 30; s.edu.current = null; s.money = 100e6;
+  assert.equal(manage(s, "startBusiness", "warung_makan").ok, true);
+  const b = s.businesses[0];
+  const c = b.candidates[0];
+  assert.equal(manage(s, "hire", b.uid, c.id).ok, true);
+  ageUp(s, rng);
+  while (s.queue.length) choose(s, 0, rng);
+  const l = b.last;
+  assert.ok(l.revenue > 0 && l.wages > 0);
+  assert.equal(l.profit, l.revenue - l.cogs - l.wages - l.rent - l.promo - l.upkeep - l.theft - l.tax);
+  assert.ok(s.ledger.items[`Laba ${b.name}`] !== undefined);
+  const r = manage(s, "sellBusiness", b.uid);
+  assert.equal(r.ok, true);
+  assert.equal(s.businesses.length, 0);
+});
+
+test("finance: PPh 21 brackets and investments", async () => {
+  const { pph21 } = await import("../js/engine.js");
+  assert.equal(pph21(54e6 / 0.95, false, 0), 0);           // at PTKP: no tax
+  assert.equal(pph21((54e6 + 60e6) / 0.95, false, 0), 3e6); // first 60 jt taxable at 5%
+  const { invest } = await import("../js/economy.js");
+  const s = newLife({}, seeded(2)); s.age = 25; s.money = 10e6;
+  assert.equal(invest(s, "deposito", 5e6).ok, true);
+  assert.equal(s.money, 5e6);
+});

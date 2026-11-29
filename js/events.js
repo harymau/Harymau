@@ -291,7 +291,8 @@ export function avgWealth(s) {
 export function retire(s) {
   if (!s.job) return "";
   const pension = ["asn", "asn_guru"].includes(s.job.id) ? s.job.salary * 0.6 : 0;
-  const jht = s.job.salary * Math.min(30, s.job.years) * 0.6;
+  const jht = Math.round(s.jht ?? s.job.salary * Math.min(30, s.job.years) * 0.6);
+  s.jht = 0;
   earn(s, jht);
   s.pension = pension;
   const t = s.job.title;
