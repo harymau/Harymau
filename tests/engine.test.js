@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { seeded } from "../js/util.js";
 import { newLife, ageUp, choose, doAction, availableActions, jobBoard, applyJob, personActions, interact, shop, buy, work, obituary, gigBoard, gig, adopt, PETS, WORK_ACTIONS } from "../js/engine.js";
 import { weton } from "../js/data.js";
+import * as LIFE from "../js/engine.js";
 
 function playLife(seed) {
   const rng = seeded(seed);
@@ -29,6 +30,9 @@ function playLife(seed) {
     }
     const buyable = shop(s).filter((a) => a.ok);
     if (buyable.length && rng() < 0.15) buy(s, buyable[Math.floor(rng() * buyable.length)].id);
+    if (s.age >= 10 && rng() < 0.3) { const { Life, manage } = LIFE; const h = Life.HOBBIES[Math.floor(rng() * Life.HOBBIES.length)]; manage(s, "practiceHobby", h.id, rng); }
+    if (s.age >= 18 && rng() < 0.1) { const { Life, manage } = LIFE; const it = Life.ITEMS[Math.floor(rng() * Life.ITEMS.length)]; manage(s, "buyItem", it.id, rng() < 0.5 ? "marketplace" : "resmi", rng); }
+    if (s.age >= 18 && rng() < 0.08) { const { Life, manage } = LIFE; const d = Life.DESTINATIONS[Math.floor(rng() * 10)]; manage(s, "takeTrip", d.id, "hemat", "sendiri", rng); }
     ageUp(s, rng);
     for (const k of Object.keys(s.stats)) assert.ok(s.stats[k] >= 0 && s.stats[k] <= 100, `${k} out of range`);
     assert.ok(Number.isFinite(s.money), "money finite");
@@ -217,4 +221,31 @@ test("vices cost money every year; consultants and bodyguards have real effects;
   const before = s.money;
   rob.auto(s, rng);
   assert.equal(s.money, before, "bodyguard prevents the robbery");
+});
+
+test("lifestyle: shopping wears out, holidays cost per person, hobbies level up and fade", async () => {
+  const { manage, Life } = await import("../js/engine.js");
+  const rng = seeded(31);
+  const s = newLife({}, rng);
+  s.age = 28; s.edu.current = null; s.money = 300e6; s.docs.paspor = true;
+  assert.equal(manage(s, "buyItem", "earbuds", "resmi").ok, true);
+  assert.equal(s.items.length, 1);
+  for (let y = 0; y < 3; y++) { ageUp(s, rng); while (s.queue.length) choose(s, 0, rng); }
+  assert.ok(!s.items.some((i) => i.id === "earbuds"), "earbuds break after their lifespan");
+  const before = s.debts.length;
+  manage(s, "buyItem", "laptop", "paylater");
+  assert.equal(s.debts.length, before + 1, "PayLater becomes a debt");
+  const solo = Life.tripCost(s, "bali", "standar", "sendiri");
+  assert.ok(Life.tripCost(s, "bali", "mewah", "sendiri") > solo);
+  const m = s.money;
+  const r = manage(s, "takeTrip", "tokyo", "hemat", "sendiri");
+  assert.equal(r.ok, true);
+  assert.ok(r.story && s.money < m);
+  for (let i = 0; i < 25; i++) manage(s, "practiceHobby", "fotografi");
+  assert.ok(s.hobbies.fotografi.lvl >= 60, `level ${s.hobbies.fotografi.lvl}`);
+  const lvl = s.hobbies.fotografi.lvl;
+  ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
+  ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
+  assert.ok((s.hobbies.fotografi?.lvl ?? 0) < lvl, "neglected hobbies fade");
+  JSON.parse(JSON.stringify(s));
 });

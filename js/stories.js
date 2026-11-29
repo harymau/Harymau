@@ -1,8 +1,10 @@
 // Short scenes for person interactions: setting + dialogue + outcome.
-// Dialogue follows how people actually talk in Indonesia today: register depends on the
-// speaker's age (bocil / Gen Z / milenial / orang tua), the relationship (sopan to elders and
-// bosses, santai with peers), the city (gue–lo in Jabodetabek) and a light regional accent.
+// The dialogue is written as small, complete exchanges about everyday things (rice prices, the
+// family WhatsApp group, deadlines, chargers that never come back) instead of stitched-together
+// slang. Who talks to whom decides the pronouns and address terms: polite to parents and bosses,
+// relaxed with peers, gue–lo among young people in Jabodetabek.
 import { pick } from "./util.js";
+import { inSchool, partner, people, totalDebt } from "./core.js";
 
 const R = Math.random;
 const chance = (p) => R() < p;
@@ -23,197 +25,270 @@ const elderTitle = (ethnic, gender) => (ELDER[ethnic] ?? ["Kak", "Kak"])[gender 
 const IGNORE = ["I", "Ni", "Muhammad", "Siti", "Andi", "Wayan", "Made", "Nyoman", "Ketut", "Putu", "Kadek", "Komang", "Gede"];
 const short = (name) => name.split(" ").filter((w) => !IGNORE.includes(w))[0] ?? name.split(" ")[0];
 const URBAN = ["Jakarta", "Bekasi", "Depok", "Tangerang", "Bogor"];
+const HOLIDAY = { tionghoa: "Imlek", bali: "Galungan", batak: "libur Natal" };
+const OTHERS = ["Dimas", "Rina", "Bayu", "Sari", "Putri", "Fajar", "Wulan", "Agus", "Dewi", "Rizky", "Nanda", "Yoga"];
+const CITIES = ["Jakarta", "Surabaya", "Bandung", "Batam", "Balikpapan", "Makassar", "Semarang"];
 
 /** Speech register by age. */
 const regOf = (age) => (age < 12 ? "bocil" : age <= 27 ? "genz" : age <= 44 ? "milenial" : "ortu");
 
-// Light regional accent: an opening interjection, mostly from older speakers.
-const INTERJ = {
-  sunda: ["Euleuh, ", "Aduh, ", "Ari kamu, "], jawa: ["Walah, ", "Lho, ", "Wis, "], minang: ["Ondeh, ", "Alah, "], batak: ["Bah, ", "Aih, "],
-  betawi: ["Yaelah, ", "Busyet, "], bugis: ["Iye', ", "Astaga, "], bali: ["Beh, ", "Aduh, "], tionghoa: ["Aiya, ", "Haiya, "],
-};
-// Sentence-final particles that sound natural when tacked on.
-const TAIL = { sunda: [" atuh.", " euy."], jawa: [" to.", " lho."], bugis: [" ji.", " mi."], betawi: [" dah.", " deh."], batak: [" kau.", ""], minang: [" yo.", ""] };
-
 /**
- * Who says what to whom. Builds the pronouns and address terms for a speaker.
- * side: "kamu" (the player) or "dia" (the other person).
+ * Pronouns and address terms for one side of the conversation.
+ * side: "kamu" (the player speaks) or "dia" (the other person speaks).
  */
 function voice(s, p, side) {
-  const meAge = s.age, themAge = p.age;
   const playerSpeaks = side === "kamu";
-  const age = playerSpeaks ? meAge : themAge;
-  // Parents keep a parental register toward their children; everyone else talks their age.
-  const reg = !playerSpeaks && ["ayah", "ibu"].includes(p.role) && age >= 38 ? "ortu" : playerSpeaks && p.role === "anak" && age >= 38 ? "ortu" : regOf(age);
+  const age = playerSpeaks ? s.age : p.age;
+  const reg = regOf(age);
   const ethnic = playerSpeaks ? s.ethnic : p.ethnic ?? s.ethnic;
   const urban = URBAN.includes(s.place) || ethnic === "betawi";
-  const casualRoles = ["teman", "rekan", "saudara", "gebetan", "kenalan"];
-  const v = { reg, ethnic, aku: "aku", kamu: "kamu", nama: "", sopan: false };
+  const gueLo = urban && age >= 15 && age <= 40;
+  const v = { reg, aku: "aku", kamu: "kamu", nama: "", sopan: false };
   const role = p.role;
+  const listenerName = short(playerSpeaks ? p.name : s.name);
 
   if (["ayah", "ibu"].includes(role)) {
-    if (playerSpeaks) Object.assign(v, { aku: "aku", kamu: parentCall(s.ethnic, role), nama: parentCall(s.ethnic, role), sopan: true });
-    else Object.assign(v, { aku: parentCall(s.ethnic, role), kamu: "kamu", nama: pick(R, ["Nak", short(s.name)]) });
+    const call = parentCall(s.ethnic, role);
+    if (playerSpeaks) Object.assign(v, { kamu: call, nama: call, sopan: true });
+    else Object.assign(v, { aku: call, nama: s.age < 14 || chance(0.5) ? "Nak" : listenerName });
   } else if (role === "anak") {
-    if (playerSpeaks) Object.assign(v, { aku: parentCall(s.ethnic, s.gender === "L" ? "ayah" : "ibu"), kamu: "kamu", nama: pick(R, ["Nak", short(p.name), "Dek"]) });
-    else Object.assign(v, { aku: "aku", kamu: parentCall(s.ethnic, s.gender === "L" ? "ayah" : "ibu"), nama: parentCall(s.ethnic, s.gender === "L" ? "ayah" : "ibu") });
+    const call = parentCall(s.ethnic, s.gender === "L" ? "ayah" : "ibu");
+    if (playerSpeaks) Object.assign(v, { aku: call, nama: p.age < 12 && chance(0.5) ? "Nak" : listenerName });
+    else Object.assign(v, { kamu: call, nama: call, sopan: true });
   } else if (role === "atasan") {
-    if (playerSpeaks) Object.assign(v, { aku: "saya", kamu: p.gender === "L" ? "Bapak" : "Ibu", nama: `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}`, sopan: true });
-    else Object.assign(v, { aku: "saya", kamu: "kamu", nama: short(s.name) });
+    const call = p.gender === "L" ? "Bapak" : "Ibu";
+    if (playerSpeaks) Object.assign(v, { aku: "saya", kamu: call, nama: `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}`, sopan: true });
+    else Object.assign(v, { aku: "saya", nama: short(s.name) });
   } else if (["pasangan", "pacar", "selingkuhan"].includes(role)) {
-    const pet = reg === "genz" ? pick(R, ["Yang", "Ayang", "Beb", "Sayang"]) : reg === "milenial" ? pick(R, ["Sayang", "Yang", "Beb"]) : pick(R, playerSpeaks ? (s.gender === "L" ? ["Dik", "Bu"] : ["Mas", "Pak"]) : p.gender === "L" ? ["Dik", "Bu"] : ["Mas", "Pak"]);
-    Object.assign(v, { aku: "aku", kamu: reg === "genz" && chance(0.3) ? "ayang" : "kamu", nama: pet });
+    const pet = age < 30 ? pick(R, ["Yang", "Sayang", listenerName]) : age < 50 ? pick(R, ["Sayang", "Yang", listenerName]) : pick(R, (playerSpeaks ? p.gender : s.gender) === "L" ? ["Pak", "Mas"] : ["Bu", "Dik"]);
+    Object.assign(v, { nama: pet });
   } else if (role === "saudara") {
-    const iAmOlder = playerSpeaks ? meAge > themAge : themAge > meAge;
+    const iAmOlder = playerSpeaks ? s.age > p.age : p.age > s.age;
     const listenerGender = playerSpeaks ? p.gender : s.gender;
-    const gueLo = urban && ["genz", "milenial"].includes(reg);
-    Object.assign(v, { aku: gueLo ? "gue" : "aku", kamu: gueLo ? "lo" : "kamu", nama: iAmOlder ? "Dek" : elderTitle(ethnic, listenerGender) });
-  } else if (casualRoles.includes(role)) {
-    const gueLo = urban && ["genz", "milenial"].includes(reg);
-    const listenerName = short(playerSpeaks ? p.name : s.name);
-    const nick = reg === "genz" ? pick(R, [listenerName, "bestie", "bro", "cuy", "guys"].slice(0, role === "teman" ? 5 : 1)) : reg === "milenial" ? pick(R, [listenerName, "bro", "sis"]) : listenerName;
-    Object.assign(v, { aku: gueLo ? "gue" : "aku", kamu: gueLo ? "lo" : "kamu", nama: ethnic === "batak" && reg !== "genz" && (playerSpeaks ? p.gender : s.gender) === "L" ? "lae" : nick });
-  } else Object.assign(v, { nama: short(playerSpeaks ? p.name : s.name) });
+    Object.assign(v, { aku: gueLo ? "gue" : "aku", kamu: gueLo ? "lo" : "kamu", nama: iAmOlder ? (age < 12 ? listenerName : pick(R, ["Dek", listenerName])) : elderTitle(ethnic, listenerGender) });
+  } else {
+    const bothMale = s.gender === "L" && p.gender === "L";
+    const nick = ethnic === "batak" && age >= 25 && bothMale ? "lae" : bothMale && age >= 15 && age < 40 && chance(0.2) ? "bro" : listenerName;
+    Object.assign(v, { aku: gueLo ? "gue" : "aku", kamu: gueLo ? "lo" : "kamu", nama: nick });
+  }
   return v;
 }
 
-/** Fills {aku} {kamu} {nama} {topik} and adds a light regional accent for older/regional speakers. */
+/** Fills the tokens and fixes capitalisation at sentence starts. */
 function speak(v, text, ctx) {
-  ctx.accents ??= 0;
-  let t = text.replace(/\{aku\}/g, v.aku).replace(/\{kamu\}/g, v.kamu).replace(/\{nama\}/g, v.nama).replace(/\{topik\}/g, ctx.topic);
-  t = t.replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase());
-  const accent = ctx.accents >= 1 ? 0 : v.reg === "ortu" ? 0.45 : v.reg === "milenial" ? 0.15 : 0.05;
-  const first = t.split(/[ ,]/)[0];
-  const keepCase = [v.nama, v.aku, v.kamu].some((w) => w && w[0] === w[0].toUpperCase() && first === w);
-  if (!v.sopan && INTERJ[v.ethnic] && chance(accent)) { t = pick(R, INTERJ[v.ethnic]) + (keepCase ? t : t.charAt(0).toLowerCase() + t.slice(1)); ctx.accents++; }
-  else if (!v.sopan && TAIL[v.ethnic] && chance(accent * 0.6) && /\.$/.test(t)) { t = t.replace(/\.$/, pick(R, TAIL[v.ethnic])); ctx.accents++; }
-  return t;
+  let t = text
+    .replace(/\{aku\}/g, v.aku).replace(/\{kamu\}/g, v.kamu).replace(/\{nama\}/g, v.nama)
+    .replace(/\{orang\}/g, ctx.orang).replace(/\{kota\}/g, ctx.kota).replace(/\{ibu\}/g, ctx.ibu).replace(/\{ayah\}/g, ctx.ayah)
+    .replace(/\{hariraya\}/g, ctx.hariraya).replace(/\{perlu\}/g, ctx.perlu).replace(/\{asal\}/g, ctx.asal);
+  return t.replace(/(^|[^.][.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase());
 }
 
-/** Picks a line from a bank keyed by register, falling back to "umum". */
-const line = (bank, reg) => pick(R, bank[reg] ?? bank.umum ?? Object.values(bank)[0]);
+/** Picks an exchange whose condition fits. Each script: { when?, lines: [["d"|"k", text], ...] } */
+function script(list, s, p) {
+  const ok = list.filter((x) => !x.when || x.when(s, p));
+  return ok.length ? pick(R, ok).lines : pick(R, SAFE);
+}
+const S_ = (lines, when) => ({ lines, when });
+const d = (t) => ["d", t];
+const k = (t) => ["k", t];
+
+// helpers for conditions
+const adult = (s) => s.age >= 18;
+const working = (s) => !!s.job;
+const jobless = (s) => s.age >= 19 && s.age < 50 && !s.job && !inSchool(s) && !s.pension;
+const college = (s) => ["kuliah", "s2"].includes(s.edu.current?.stage);
+const single = (s) => !people(s, "pasangan", "pacar").length;
+const hasKids = (s) => people(s, "anak").length > 0;
+const parentsAlive = (s) => people(s, "ayah", "ibu").length > 0;
+
+// Small talk that fits anyone, used when nothing more specific applies.
+const SAFE = [
+  [d("Lagi apa?"), k("Nggak ngapa-ngapain. {kamu}?"), d("Sama. Gabut.")],
+  [d("Panas banget ya hari ini."), k("Iya. Kipas angin aja nggak kerasa."), d("Kayaknya mau hujan nanti sore.")],
+  [d("Eh, tadi lewat depan pasar, macet parah."), k("Ada apa?"), d("Ada truk mogok.")],
+];
 
 // ---------------------------------------------------------------------------------------------
-// What people actually talk about (2020s Indonesia)
-const TOPICS = {
-  ayah: ["harga beras yang naik terus", "timnas yang makin sering menang", "berita PHK di pabrik sebelah", "rencana benerin atap yang bocor", "teman SMA-nya yang sudah jadi kepala dinas"],
-  ibu: ["harga cabai yang lagi gila-gilaan", "info di grup WA keluarga yang belum tentu benar", "arisan dan pengajian RT", "anak tetangga yang baru nikah", "kolesterol dan asam urat"],
-  saudara: ["cicilan yang belum lunas", "ortu yang makin sering sakit", "kantor yang lagi PHK", "mantannya yang tiba-tiba nge-chat", "rencana mudik bareng"],
-  anak: ["Roblox dan Minecraft", "teman sekelasnya yang ulang tahun", "YouTuber idolanya", "PR matematika yang bikin pusing", "minta HP baru"],
-  pasangan: ["cicilan KPR", "biaya sekolah anak yang makin mahal", "rencana liburan akhir tahun", "drama di kantor", "kapan beli mobil"],
-  rekan: ["isu PHK dan efisiensi", "atasan yang suka rapat dadakan", "bonus akhir tahun", "WFH atau WFO", "kerjaan yang numpuk sebelum cuti bersama"],
-  genz: ["war tiket konser yang langsung habis", "UKT yang naik lagi", "drama di TikTok", "kopi susu gula aren kekinian", "side hustle jualan online", "lowongan kerja yang minta pengalaman 5 tahun", "temannya yang kejebak judol", "mau healing ke Bali"],
-  milenial: ["harga rumah yang makin nggak masuk akal", "jadi sandwich generation", "investasi reksa dana", "anak yang susah lepas dari gadget", "dana darurat", "kantor yang mau pindah ke kawasan industri"],
-  ortu: ["harga kebutuhan pokok", "kesehatan di usia segini", "cucu yang makin pintar", "berita di TV", "pensiun nanti"],
+// Everyday exchanges for "Ngobrol", by relationship.
+const CHAT = {
+  // a parent talking with the player
+  ortu: [
+    S_([d("Tadi di sekolah belajar apa?"), k("Perkalian. Susah."), d("Coba, tujuh kali delapan berapa?"), k("Lima puluh... enam?"), d("Pintar. Sekarang cuci kaki, terus tidur.")], (s) => s.age >= 6 && s.age < 12),
+    S_([d("{nama}, mainannya diberesin dulu."), k("Bentar lagi, lagi seru."), d("{aku} hitung sampai tiga ya. Satu... dua..."), k("Iya, iya, ini diberesin!")], (s) => s.age < 11),
+    S_([d("Kok cemberut? Ada apa di sekolah?"), k("Temanku ngejek sepatuku."), d("Sepatumu masih bagus. Yang penting kamu jangan ikut-ikutan ngejek orang.")], (s) => s.age >= 6 && s.age < 13),
+    S_([d("Jangan jajan sembarangan di depan sekolah ya."), k("Tapi cilok depan sekolah enak."), d("Cilok boleh. Yang warnanya ngejreng itu jangan.")], (s) => s.age >= 6 && s.age < 13),
+    S_([d("HP terus. Sudah belajar belum?"), k("Sudah, {kamu}. Ini lagi cari bahan tugas."), d("Cari tugas kok sambil ketawa-ketawa?"), k("Ya kan sambil istirahat sebentar.")], (s) => s.age >= 12 && s.age < 18),
+    S_([d("Nanti malam mau ke mana?"), k("Kerja kelompok di rumah {orang}."), d("Jam sembilan sudah di rumah. Jangan sampai {aku} telepon berkali-kali.")], (s) => s.age >= 12 && s.age < 18),
+    S_([d("Rapor kemarin gimana?"), k("Ada yang turun sedikit, {kamu}."), d("Yang mana?"), k("Matematika..."), d("Ya sudah, semester depan dikejar. Kalau perlu les, bilang.")], (s) => s.age >= 12 && s.age < 18),
+    S_([d("Sudah kepikiran mau kuliah di mana?"), k("Belum tahu. Pengennya negeri."), d("Bagus. Belajar yang rajin, biar nggak mahal.")], (s) => s.age >= 15 && s.age < 18),
+    S_([d("Sudah makan belum, {nama}?"), k("Sudah tadi, {kamu}."), d("Makan apa? Jangan mi instan terus."), k("Iya, besok masak.")], adult),
+    S_([d("Beras sekarang mahal. Kemarin {aku} beli lima kilo, uang seratus ribu kembaliannya tinggal sedikit."), k("Di sini juga sama, {kamu}."), d("Makanya kalau ada rezeki, disisihkan. Jangan buat yang nggak perlu.")], adult),
+    S_([d("Di grup WA keluarga ada yang kirim, katanya rebusan daun sirsak bisa menyembuhkan kanker."), k("Itu belum tentu benar, {kamu}. Jangan langsung dipercaya."), d("Lho, yang kirim Pakdemu."), k("Pakde juga cuma meneruskan dari grup lain.")], adult),
+    S_([d("Lutut {aku} sakit kalau naik tangga."), k("Sudah periksa ke dokter?"), d("Ah, nanti juga sembuh. Dikasih koyok saja."), k("Jangan ditunda, {kamu}. Nanti aku antar.")], (s, p) => adult(s) && p.age >= 50),
+    S_([d("Atap dapur bocor lagi waktu hujan kemarin."), k("Nanti aku carikan tukang."), d("Nggak usah, {aku} tambal sendiri saja."), k("Jangan naik-naik genteng, {kamu}. Bahaya.")], adult),
+    S_([d("Sering-sering pulang, {nama}. Rumah sepi."), k("Iya, nanti kalau libur aku pulang."), d("Jangan cuma pas {hariraya}.")], adult),
+    S_([d("Gimana, sudah ada panggilan kerja?"), k("Belum, {kamu}. Sudah kirim lamaran ke mana-mana."), d("Sabar. Coba tanya Om-mu, siapa tahu kantornya buka lowongan."), k("Iya, nanti aku coba.")], jobless),
+    S_([d("Kerjaanmu gimana? Capek?"), k("Lumayan, {kamu}. Tapi masih bisa."), d("Jangan lupa istirahat. Uang bisa dicari, badan nggak ada gantinya.")], working),
+    S_([d("Anak tetangga, si {orang}, kemarin lamaran."), k("Oh ya? Syukurlah."), d("Kamu kapan? Bukan maksa lho, {aku} cuma tanya."), k("Nanti, {kamu}. Kalau sudah ketemu yang cocok.")], (s) => s.age >= 25 && single(s)),
+    S_([d("Cucu {aku} sehat? Kapan dibawa ke sini?"), k("Sehat, {kamu}. Nanti libur sekolah kami main ke sana."), d("Bawa semuanya, biar rumah ramai.")], hasKids),
+    S_([d("Kuliahnya lancar?"), k("Lancar, {kamu}. Lagi banyak tugas."), d("Uang kosnya masih cukup?"), k("Masih, aman.")], college),
+  ],
+  // the player's own child talking with the player
+  anak: [
+    S_([d("{kamu}, kenapa langit warnanya biru?"), k("Hmm... karena sinar matahari dipantulkan udara."), d("Kenapa dipantulkan?"), k("Nanti kita cari di buku ya.")], (s, p) => p.age >= 3 && p.age < 9),
+    S_([d("{kamu}, aku mau es krim."), k("Tadi kan sudah makan permen."), d("Satu aja. Yang kecil."), k("Ya sudah, tapi habis itu gosok gigi.")], (s, p) => p.age >= 3 && p.age < 10),
+    S_([d("{kamu}, teman-teman aku udah punya HP sendiri."), k("Kamu masih kecil. Nanti kalau sudah SMP."), d("Tapi semua udah punya..."), k("Pakai HP {aku} saja kalau mau video call sama nenek.")], (s, p) => p.age >= 7 && p.age < 12),
+    S_([d("{kamu}, tadi aku dapat seratus pas ulangan!"), k("Wah, hebat! Ulangan apa?"), d("Bahasa Indonesia. Dikasih bintang sama bu guru.")], (s, p) => p.age >= 7 && p.age < 12),
+    S_([k("Sekolah gimana hari ini?"), d("Biasa aja."), k("Biasa aja gimana?"), d("Ya biasa aja, {kamu}.")], (s, p) => p.age >= 12 && p.age < 18),
+    S_([d("{kamu}, boleh nginep di rumah teman nggak?"), k("Teman yang mana? Orang tuanya ada?"), d("Ada kok. Nanti aku share lokasi."), k("Oke. Kabari kalau sudah sampai.")], (s, p) => p.age >= 13 && p.age < 18),
+    S_([d("{kamu}, aku pengen ikut les gitar."), k("Serius? Nanti kayak les renang dulu, dua bulan berhenti."), d("Kali ini beneran, janji.")], (s, p) => p.age >= 10 && p.age < 18),
+    S_([d("{kamu}, aku keterima kerja di {kota}."), k("Syukurlah. Jauh juga ya."), d("Nanti aku sering video call kok."), k("Jaga diri di sana. Makan yang benar.")], (s, p) => p.age >= 21 && p.age < 30),
+    S_([d("{kamu} jangan capek-capek. Listrik bulan ini biar aku yang bayar."), k("Nggak usah, simpan buat kamu."), d("Udah, sekali-sekali.")], (s, p) => p.age >= 23),
+    S_([k("Kapan bawa calon ke rumah?"), d("Duh, {kamu} mulai deh."), k("{aku} kan cuma tanya.")], (s, p) => p.age >= 24 && !p.married),
+  ],
+  pasangan: [
+    S_([d("Tagihan listrik bulan ini naik lagi."), k("AC-nya nyala terus kali."), d("Yang nyalain sampai pagi siapa coba?"), k("Iya, iya. Nanti pakai timer.")]),
+    S_([d("Weekend mau ngapain?"), k("Rebahan aja, capek seminggu."), d("Boleh, tapi bantu beresin rumah dulu ya.")]),
+    S_([d("Tadi aku lihat rumah dijual dekat kantor. Lumayan."), k("Harganya berapa?"), d("Belum tanya. Tapi pasti mahal."), k("Kita nabung dulu. Nanti lihat-lihat bareng.")]),
+    S_([d("Kamu sudah transfer ke {ibu} bulan ini?"), k("Belum, nanti sore."), d("Jangan lupa. Kemarin beliau sempat tanya.")], parentsAlive),
+    S_([d("Malam ini masak apa ya?"), k("Beli aja, males cuci piring."), d("Kemarin juga beli. Boros."), k("Ya sudah, aku yang masak. Telur dadar.")]),
+    S_([d("Anak-anak sebentar lagi masuk sekolah. Uang pangkalnya lumayan."), k("Kita ambil dari tabungan dulu."), d("Tabungan tinggal sedikit, lho."), k("Nanti aku cari tambahan.")], hasKids),
+    S_([d("Tadi di kantor ada yang cerita, suaminya kena PHK."), k("Kasihan. Sekarang cari kerja susah."), d("Makanya kita harus punya dana darurat.")], working),
+  ],
+  pacar: [
+    S_([d("Tadi kok lama balas chatnya?"), k("Maaf, lagi di jalan."), d("Bilang dong. Aku kan khawatir.")]),
+    S_([d("Minggu depan nonton yuk. Ada film baru."), k("Film apa?"), d("Horor. Katanya serem banget."), k("Kamu yang takut, aku yang dicubit.")]),
+    S_([d("Kamu nggak bosan kan sama aku?"), k("Kenapa tanya gitu?"), d("Nggak apa-apa. Pengen dengar aja."), k("Nggak lah.")]),
+    S_([d("Keluargaku tanya terus, kita mau serius atau nggak."), k("Aku serius kok. Cuma lagi ngumpulin dulu."), d("Iya, aku tahu. Aku cuma menyampaikan.")], (s, p) => s.age >= 23 && p.age >= 23),
+    S_([d("Aku tadi lihat story kamu. Itu siapa yang di sebelahmu?"), k("Teman kantor. Ramai-ramai kok."), d("Oh. Ya sudah.")], working),
+  ],
+  saudara: [
+    S_([d("{nama}, nanti sore main ke lapangan yuk."), k("Ayo. Ajak yang lain juga."), d("Oke, habis makan siang ya.")], (s, p) => s.age >= 7 && s.age < 16 && p.age < 18),
+    S_([d("{nama}, remotnya sini. Aku mau nonton kartun."), k("Aku duluan!"), d("Nanti aku bilangin {ibu}!")], (s, p) => s.age < 13 && p.age < 13),
+    S_([d("{nama}, ajarin PR dong."), k("PR apa?"), d("Matematika. Pecahan."), k("Sini, aku lihat.")], (s, p) => s.age > p.age && p.age >= 7 && p.age < 15),
+    S_([d("{nama}, pinjam charger dong. Punya {aku} rusak."), k("Balikin ya. Yang kemarin aja belum balik."), d("Iya, iya. Cerewet.")], (s, p) => s.age >= 12 && p.age >= 12),
+    S_([d("{ibu} tadi nanyain {kamu}. Katanya jarang ngabarin."), k("Lagi sibuk banget akhir-akhir ini."), d("Telepon sebentar aja. Mereka senang kok.")], (s, p) => adult(s) && p.age >= 18 && parentsAlive(s)),
+    S_([d("{hariraya} nanti kumpul di rumah siapa?"), k("Kayaknya di rumah {ibu} lagi."), d("Oke. {aku} bawa lauk, {kamu} bawa kue ya.")], (s, p) => adult(s) && p.age >= 18 && parentsAlive(s)),
+    S_([d("{kamu} masih pakai akun streaming yang patungan? {aku} kena logout."), k("Passwordnya diganti. Nanti {aku} kirim."), d("Jangan lupa ya.")], (s, p) => s.age >= 15 && p.age >= 15),
+    S_([d("Kayaknya kita harus mulai patungan buat {ibu} sama {ayah}. Obatnya makin banyak."), k("Iya, {aku} juga kepikiran."), d("Berapa-berapa enaknya?"), k("Nanti kita hitung bareng.")], (s, p) => s.age >= 25 && p.age >= 25 && parentsAlive(s)),
+    S_([d("Anak {aku} sekarang susah dilepas dari HP."), k("Sama kayak kita dulu sama TV."), d("Iya juga sih.")], (s, p) => p.age >= 30),
+  ],
+  rekan: [
+    S_([d("Meeting jam empat sore. Siapa sih yang bikin jadwal begini."), k("Pasti bahas target lagi."), d("Fix pulang malam.")]),
+    S_([d("{kamu} ambil cuti kapan?"), k("Belum tahu. Kerjaan masih numpuk."), d("Ambil aja, nanti hangus.")]),
+    S_([d("Katanya tahun ini nggak ada kenaikan gaji."), k("Tiap tahun juga katanya begitu."), d("Tahun ini kayaknya serius.")]),
+    S_([d("Makan siang di mana?"), k("Warteg depan aja, yang murah."), d("Oke. Bawa payung, mendung.")]),
+    S_([d("Laptop {aku} hang terus. IT-nya lama banget datang."), k("Coba restart dulu."), d("Udah lima kali.")]),
+  ],
+  atasan: [
+    S_([d("{nama}, laporan kemarin sudah saya baca. Rapi."), k("Terima kasih, {kamu}."), d("Pertahankan.")]),
+    S_([d("Minggu depan ada audit. Tolong datanya disiapkan."), k("Siap, {kamu}. Besok saya kirim draftnya."), d("Oke. Jangan mepet ya.")]),
+    S_([d("Gimana, betah di tim?"), k("Betah, {kamu}. Masih banyak yang perlu saya pelajari."), d("Bagus. Kalau ada kendala, bilang saja.")]),
+  ],
+  kenal: [
+    S_([d("Kamu suka kopi atau teh?"), k("Kopi. Kamu?"), d("Teh. Kopi bikin aku deg-degan."), k("Masa cuma kopi yang bikin deg-degan?")], (s) => s.age >= 16),
+    S_([d("Kamu asli mana sih?"), k("{asal}. Kamu?"), d("Aku pendatang. Udah tiga tahun di sini.")]),
+    S_([d("Akhir pekan biasanya ngapain?"), k("Paling rebahan. Kadang jogging."), d("Sama. Rebahan maksudnya.")]),
+  ],
+  // friends, by age
+  teman: [
+    S_([d("Main yuk! Ke lapangan."), k("Bentar, aku izin dulu."), d("Cepetan, keburu sore.")], (s) => s.age < 12),
+    S_([d("Kamu punya kartu yang ini nggak?"), k("Punya, dua malah."), d("Tukeran yuk!")], (s) => s.age < 12),
+    S_([d("Tadi lihat nggak, ada kucing nyangkut di pohon?"), k("Terus gimana?"), d("Turun sendiri. Pintar.")], (s) => s.age < 12),
+    S_([d("PR fisika udah belum? Lihat dong."), k("Belum juga. Kerjain bareng aja."), d("Oke, nanti malam video call.")], (s) => s.age >= 12 && s.age < 18),
+    S_([d("{kamu} ikut study tour nggak?"), k("Kayaknya ikut. Mahal sih."), d("Ikut aja, kapan lagi.")], (s) => s.age >= 12 && s.age < 18),
+    S_([d("Si {orang} katanya jadian sama anak kelas sebelah."), k("Hah, serius? Kok nggak cerita."), d("Ketahuan dari story-nya.")], (s) => s.age >= 12 && s.age < 22),
+    S_([d("Main ML yuk, kurang satu."), k("Gas. Tapi {aku} main tank ya."), d("Iya, asal jangan AFK.")], (s) => s.age >= 12 && s.age < 30),
+    S_([d("Lagi di mana? Ngopi yuk."), k("Mager, {nama}. Tanggal tua juga."), d("Ya udah, nanti aja pas gajian.")], (s) => s.age >= 18 && s.age < 40),
+    S_([d("Tiket konsernya habis dalam lima menit."), k("Serius? {aku} baru masuk antrean."), d("Di calo udah dua kali lipat. Kesel.")], (s) => s.age >= 15 && s.age < 35),
+    S_([d("{orang} udah nikah, tahu nggak?"), k("Hah, kapan? Kok nggak ngundang."), d("Katanya acaranya kecil, keluarga aja.")], (s) => s.age >= 21 && s.age < 40),
+    S_([d("Kerjaan {kamu} gimana?"), k("Gitu-gitu aja. Gaji numpang lewat."), d("Sama. Habis gajian langsung buat bayar ini-itu.")], (s) => working(s) && s.age < 45),
+    S_([d("Udah dapat kerja belum?"), k("Belum. Udah ngelamar ke mana-mana."), d("Sabar. Nanti {aku} kabari kalau di kantor ada lowongan.")], jobless),
+    S_([d("Skripsi {kamu} udah sampai mana?"), k("Bab dua. Dosennya susah ditemui."), d("Sama. Chat {aku} cuma di-read.")], college),
+    S_([d("Anak {aku} mau masuk SD. Uang pangkalnya bikin kaget."), k("Sekarang memang mahal. Dulu kita cuma beli seragam."), d("Iya. Harus nabung dari sekarang.")], (s, p) => s.age >= 30 && s.age < 50),
+    S_([d("{kamu} udah ada dana darurat?"), k("Ada, tapi tipis. Kepakai terus."), d("Sama. Selalu ada aja yang tiba-tiba.")], (s) => s.age >= 25 && s.age < 55),
+    S_([d("Kemarin reuni. Banyak yang udah beda banget."), k("{kamu} datang? {aku} nggak sempat."), d("Datang. Ada yang udah jadi pejabat, ada yang masih sama kayak dulu.")], (s) => s.age >= 28 && s.age < 60),
+    S_([d("Pinggang {aku} sering pegal sekarang."), k("Faktor umur, {nama}."), d("Jangan ngomong gitu, kita masih muda.")], (s) => s.age >= 35 && s.age < 55),
+    S_([d("Kemarin {aku} ketemu teman SMA. Rambutnya sudah putih semua."), k("Sama, {aku} juga sudah banyak uban."), d("Ya namanya umur.")], (s) => s.age >= 50),
+    S_([d("Tensi {aku} naik lagi. Kata dokter kurangi garam."), k("Sama. Sekarang makan apa-apa harus dipikir."), d("Padahal dulu makan apa saja aman.")], (s) => s.age >= 50),
+    S_([d("Pensiun nanti mau ngapain?"), k("Mungkin berkebun. Atau buka warung kecil."), d("Yang penting badan tetap gerak.")], (s) => s.age >= 45 && s.age < 65),
+  ],
 };
-const topicFor = (p, s) => pick(R, TOPICS[p.role] ?? TOPICS[regOf(Math.min(p.age, s.age + 5))] ?? TOPICS.milenial);
-
-const PLACES = {
-  rumah: ["di teras rumah sore-sore", "di dapur sambil nunggu nasi matang", "di ruang tamu selepas magrib", "di depan TV yang lagi nayangin sinetron"],
-  luar: ["di angkringan dekat pasar", "di coffee shop kekinian", "di warmindo langganan", "di bangku taman kota", "di tongkrongan biasa"],
-  kantor: ["di pantry kantor", "di ruang rapat yang sepi", "di sela-sela meeting", "saat makan siang di warteg depan kantor"],
-};
-const where = (p) => (["ayah", "ibu", "anak", "pasangan", "saudara"].includes(p.role) ? PLACES.rumah : ["atasan", "rekan"].includes(p.role) ? PLACES.kantor : PLACES.luar);
+const chatGroup = (p) => (["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
+  : p.role === "saudara" ? "saudara" : p.role === "rekan" ? "rekan" : p.role === "atasan" ? "atasan" : ["gebetan", "kenalan"].includes(p.role) ? "kenal" : "teman");
 
 // ---------------------------------------------------------------------------------------------
-// Dialogue banks. Keys: bocil, genz, milenial, ortu, umum (fallback).
-const B = {
-  ngobrol_open: {
-    ortu: ["{nama}, kamu sudah dengar soal {topik}?", "{nama}, sini duduk. {aku} mau cerita soal {topik}.", "Tadi {aku} kepikiran soal {topik}, {nama}."],
-    milenial: ["Eh {nama}, soal {topik} itu gimana menurut {kamu}?", "Jujur aku lagi kepikiran soal {topik} nih.", "{nama}, ngomongin {topik} yuk. Penasaran pendapat {kamu}."],
-    genz: ["{nama}, {kamu} udah liat belum soal {topik}?", "Jujurly {aku} lagi overthinking soal {topik}.", "Spill dong pendapat {kamu} soal {topik}.", "Btw soal {topik}, {aku} jadi kepikiran deh."],
-    bocil: ["{nama}! {nama}! Aku mau cerita soal {topik}!", "{nama}, tau nggak, temen aku katanya {topik}..."],
-  },
-  ngobrol_reply: {
-    sopan: ["Iya, {nama}.", "Masa sih, {nama}?", "Wah, aku baru tahu.", "Iya, aku ngerti.", "Hmm, iya juga ya."],
-    ortu: ["Iya, makanya harus hati-hati.", "Zaman memang sudah beda.", "Yang penting jaga kesehatan."],
-    milenial: ["Iya, relate banget.", "Hadeh, sama.", "Bener, harus mulai mikir dari sekarang."],
-    genz: ["Wkwk real.", "Asli, relate parah.", "Valid sih.", "Anjir, kok bisa?", "No debat."],
-    bocil: ["Terus terus?", "Iya, aku juga mau!"],
-  },
-  ngobrol_close: {
-    ortu: ["Senang {aku} bisa ngobrol begini. Sering-sering pulang ya.", "Sudah, jangan begadang. Besok kerja.", "Jangan lupa makan dan istirahat, {nama}."],
-    milenial: ["Kapan-kapan ngopi lagi ya.", "Seru juga ngobrol gini, lama nggak.", "Nanti lanjut di chat ya."],
-    genz: ["Gas mabar kapan-kapan.", "Seru banget sih, next ngobrol lagi ya.", "Oke deh, nanti {aku} spill lagi."],
-    bocil: ["Besok main lagi ya!", "Janji ya!"],
-  },
-  curhat_me: {
-    ortu: ["{aku} sudah tua, kadang suka kepikiran banyak hal.", "Badan sudah nggak sekuat dulu."],
-    milenial: ["Jujur, aku capek. Kerja, cicilan, keluarga, semuanya numpuk.", "Rasanya hidup cuma kerja buat bayar tagihan.", "Aku ngerasa jadi sandwich generation banget."],
-    genz: ["Jujurly {aku} lagi burnout parah.", "Rasanya semua orang udah sukses, {aku} masih gini-gini aja.", "{aku} overthinking terus soal masa depan.", "Lagi capek mental banget, butuh healing."],
-    bocil: ["Aku dimarahin guru tadi...", "Temen aku nggak mau main sama aku."],
-  },
-  curhat_reply: {
-    ortu: ["Pelan-pelan, {nama}. Rezeki nggak akan tertukar.", "Yang sabar ya. Banyak-banyak berdoa.", "{aku} di sini, cerita saja semuanya."],
-    milenial: ["Wajar kok capek. Istirahat dulu, jangan dipaksain.", "Kamu nggak sendirian, banyak yang ngerasain hal yang sama.", "Satu-satu aja, nggak usah buru-buru."],
-    genz: ["Valid banget perasaan {kamu}. Pelan-pelan aja ya.", "Jangan bandingin hidup {kamu} sama orang lain di medsos.", "Gapapa capek, yang penting jangan nyerah.", "Peluk virtual dulu."],
-    bocil: ["Nanti aku bilangin ke temen aku!"],
-  },
-  curhat_close: { umum: ["Makasih ya, jadi lebih lega.", "Makasih udah dengerin.", "Lega banget rasanya."] },
-  minta_ask: {
-    sopan: ["{nama}, maaf, boleh minta sedikit uang? Lagi butuh buat keperluan.", "{nama}, {aku} lagi agak seret nih. Boleh minta sedikit?"],
-    genz: ["{nama}, lagi bokek parah nih. Bantu dikit dong.", "{nama}, tanggal tua, boleh minta transferan nggak? Hehe.", "Spill rezeki dong, {nama}. Lagi kere nih."],
-    milenial: ["{nama}, boleh bantu sedikit? Lagi butuh banget.", "{nama}, lagi kepepet nih, ada sedikit buat aku?"],
-    bocil: ["{nama}, minta uang jajan dong!", "{nama}, aku mau beli mainan..."],
-  },
-  minta_yes: {
-    ortu: ["Buat apa? Ya sudah, ini. Jangan boros.", "Nih. Jangan bilang-bilang kakakmu ya.", "Pakai baik-baik. Uang dicari susah."],
-    milenial: ["Nih, aku transfer. Kabarin kalau udah masuk.", "Oke, tapi jangan sering-sering ya."],
-    genz: ["Nih, udah {aku} TF. Jangan buat checkout yang aneh-aneh.", "Oke, udah dikirim. Lunas utang budi ya wkwk."],
-    bocil: ["Nih, aku kasih uang celengan aku."],
-  },
-  minta_no: {
-    ortu: ["Kemarin kan sudah. Belajar hemat dulu.", "Lagi nggak ada, {nama}. {aku} juga lagi pas-pasan.", "Kerja dulu yang bener."],
-    milenial: ["Waduh, tanggal tua nih. Maaf ya.", "Lagi bokek juga, cicilan baru kepotong."],
-    genz: ["Sorry banget, {aku} juga lagi kere.", "Duh, gajian masih lama. Maaf ya.", "{kamu} kira {aku} ATM berjalan? Wkwk. Maaf, beneran lagi nggak ada."],
-    bocil: ["Nggak mau, uangku buat beli robux!"],
-  },
-  pinjam_ask: {
-    sopan: ["{nama}, maaf sebelumnya. Boleh {aku} pinjam uang dulu? Nanti {aku} kembalikan.", "{nama}, {aku} lagi kepepet. Boleh pinjam dulu?"],
-    umum: ["{nama}, boleh pinjem duit dulu? Gajian nanti langsung {aku} balikin.", "{nama}, lagi butuh banget nih. Pinjem dulu ya, janji dibalikin."],
-  },
-  pinjam_yes: {
-    umum: ["Boleh. Tapi jangan lupa dibalikin ya, {aku} juga butuh.", "Oke, {aku} transfer. Jangan sampai kayak orang-orang yang pas ditagih malah galak ya.", "Nih. Catat ya biar nggak lupa."],
-  },
-  pinjam_no: {
-    umum: ["Waduh, {aku} juga lagi seret.", "Maaf banget, uangku lagi diputer.", "Yang kemarin aja belum dibalikin..."],
-    genz: ["Sorry banget, {aku} juga lagi kere.", "Duh, {aku} lagi nabung buat war tiket. Maaf ya."],
-  },
+// "Curhat": the player brings up what is actually going on in their life; the reply depends on
+// who is listening.
+const WORRIES = [
+  { when: (s) => s.age < 12, me: "Tadi aku dimarahin guru. Padahal bukan aku yang ribut.", ortu: "Besok bilang baik-baik ke gurunya ya. Jangan ngambek.", teman: "Guru itu memang galak. Aku juga pernah." },
+  { when: (s) => s.age >= 12 && s.age < 18, me: "Aku nggak diajak ke ulang tahun {orang}. Semua teman diajak.", ortu: "Mungkin ada salah paham. Teman yang baik nggak hilang cuma karena satu acara.", teman: "Udah, nggak usah dipikirin. Kita jalan sendiri aja." },
+  { when: (s) => s.age >= 15 && s.age < 18, me: "Aku takut nggak lolos masuk kampus negeri.", ortu: "Coba saja dulu. Kalau belum rezeki, swasta juga bagus.", teman: "Kita belajar bareng aja. Biar ada yang ngingetin." },
+  { when: college, me: "Tugas numpuk, nilai turun. Aku takut nggak lulus tepat waktu.", ortu: "Yang penting kamu sudah usaha. Kalau perlu bantuan, bilang.", teman: "Kerjain satu-satu. Besok mau bareng di perpus?" },
+  { when: jobless, me: "Udah berbulan-bulan ngelamar kerja, belum ada yang manggil.", ortu: "Sabar. Rezeki nggak ke mana. Sambil nunggu, bantu-bantu di rumah dulu.", teman: "Aku dulu juga hampir setahun. Sini CV-nya, nanti aku bantu benerin.", pasangan: "Pelan-pelan. Kita masih bisa hidup dari gajiku dulu." },
+  { when: working, me: "Kerjaan lagi berat. Atasan minta ini-itu, deadline mepet terus.", ortu: "Kerja memang begitu. Tapi kalau sudah bikin sakit, jangan dipaksakan.", teman: "Kantorku juga gitu. Tapi jangan resign sebelum dapat yang baru ya.", pasangan: "Malam ini jangan buka laptop. Istirahat dulu." },
+  { when: (s) => totalDebt(s) > Math.max(5e6, (s.job?.salary ?? 3e6) * 3), me: "Utangku lumayan numpuk. Aku bingung bayarnya dari mana.", ortu: "Kenapa baru bilang sekarang? Ya sudah, kita pikirkan bareng. Lunasi yang bunganya paling besar dulu.", teman: "Jangan gali lubang tutup lubang. Catat semua, bayar yang bunganya paling tinggi dulu.", pasangan: "Kita bahas berdua ya. Jangan dipendam sendiri." },
+  { when: (s) => s.age >= 26 && single(s), me: "Teman-teman udah pada nikah. Kadang aku ngerasa ketinggalan.", ortu: "Jodoh ada waktunya. Jangan buru-buru cuma karena omongan orang.", teman: "Nikah bukan lomba. Mending telat daripada salah pilih." },
+  { when: (s) => hasKids(s) && s.age < 55, me: "Biaya anak makin besar. Kadang aku takut nggak cukup.", ortu: "Dulu {aku} juga begitu waktu membesarkan kamu. Ternyata bisa.", teman: "Semua orang tua ngerasain itu. Yang penting dibagi pos-posnya.", pasangan: "Kita atur bareng. Mulai bulan ini kita catat pengeluaran." },
+  { when: (s) => s.age >= 60, me: "Badan makin gampang sakit. Kadang aku takut merepotkan.", anak: "Jangan ngomong gitu. Kami senang kok ngurus {kamu}.", teman: "Sama. Yang penting rutin kontrol.", pasangan: "Kita jalani berdua. Besok kita kontrol bareng." },
+  { when: (s) => s.stats.bahagia < 55 && s.age >= 15, me: "Akhir-akhir ini aku capek terus, padahal nggak ngapa-ngapain.", ortu: "Mungkin kurang istirahat. Pulang dulu sebentar, makan masakan rumah.", teman: "Mungkin {kamu} butuh libur. Atau cerita ke psikolog, nggak apa-apa kok.", pasangan: "Akhir pekan ini kita ke luar kota yuk. Berdua aja." },
+  { when: (s) => s.age >= 12, me: "Aku lagi bingung mau ngapain ke depannya.", ortu: "Pelan-pelan. Coba yang kamu suka dulu, nanti kelihatan jalannya.", teman: "Sama, {aku} juga. Kayaknya semua orang seumuran kita gitu.", pasangan: "Apa pun yang kamu pilih, aku dukung." },
+];
+const listenerKind = (p) => (["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : ["pasangan", "pacar", "selingkuhan"].includes(p.role) ? "pasangan" : "teman");
+
+// ---------------------------------------------------------------------------------------------
+const NEED = (s) => (s.age < 12 ? pick(R, ["beli buku gambar", "jajan", "beli pensil warna"]) : s.age < 18 ? pick(R, ["study tour", "beli sepatu sekolah", "bayar kas kelas", "fotokopi materi"]) : pick(R, ["bayar kos", "servis motor", "bayar tagihan", "ongkos pulang"]));
+
+const MONEY = {
+  ask_sopan: ["{kamu}, maaf... boleh minta sedikit? Lagi butuh buat {perlu}.", "{kamu}, uangku lagi tipis. Boleh minta sedikit buat {perlu}?"],
+  ask_kid: ["{kamu}, minta uang dong. Buat {perlu}.", "{kamu}, boleh minta uang? Aku mau {perlu}."],
+  ask_peer: ["{nama}, lagi bokek nih. Bisa bantu sedikit?", "{nama}, tanggal tua banget. Ada lebih sedikit nggak?", "{nama}, maaf ya, boleh minta tolong? Lagi butuh buat {perlu}."],
+  yes_ortu: ["Buat apa? Ya sudah, ini. Jangan boros.", "Nih. Hemat-hemat, cari uang itu susah.", "Ini. Lain kali bilang dari jauh hari."],
+  yes_peer: ["Nih, udah {aku} transfer. Cek ya.", "Oke, {aku} kirim. Jangan sering-sering ya.", "Ya udah, nih. Sekali ini aja."],
+  no_ortu_kid: ["Kemarin kan sudah dikasih. Belajar menabung.", "Nanti dulu. Uang jajanmu masih ada, kan?"],
+  no_ortu: ["Kemarin kan sudah. Belajar mengatur uang.", "{aku} lagi pas-pasan juga, {nama}.", "Kamu sudah besar. Cari dulu sendiri, kalau benar-benar mepet baru bilang."],
+  no_peer: ["Aduh, {aku} juga lagi bokek. Maaf ya.", "Gajian masih seminggu lagi. Beneran nggak ada.", "Bukannya nggak mau, tapi lagi banyak bayaran."],
+  pinjam_sopan: ["{kamu}, maaf, boleh aku pinjam uang dulu? Nanti aku kembalikan.", "{kamu}, aku lagi kepepet. Boleh pinjam dulu? Bulan depan aku balikin."],
+  pinjam_peer: ["{nama}, boleh pinjam duit dulu? Gajian nanti langsung {aku} balikin.", "{nama}, {aku} lagi kepepet. Pinjam dulu ya, bulan depan dibalikin."],
+  pinjam_yes: ["Boleh. Tapi jangan lupa ya, {aku} juga butuh.", "Oke, {aku} transfer. Jangan sampai pas ditagih malah {kamu} yang galak ya.", "Nih. {aku} catat ya, biar sama-sama ingat."],
+  pinjam_yes_ortu: ["Pakai dulu. Kalau sudah ada, kembalikan.", "Ini. Nggak usah buru-buru, tapi jangan lupa."],
+  pinjam_no: ["Waduh, {aku} juga lagi seret.", "Maaf banget, uangku lagi kepakai.", "Yang kemarin aja belum balik, lho."],
+};
+
+const L = {
   pdkt: {
-    genz: [["Belum tidur?", "Belum, lagi mikirin seseorang."], ["Lagi apa?", "Lagi gabut. Kamu?"], ["Kok bales chatnya lama?", "Hehe, maaf tadi mager pegang HP."], ["Besok free nggak?", "Free sih. Mau ngajak ke mana?"]],
-    milenial: [["Udah makan?", "Belum, kamu?"], ["Lagi sibuk?", "Nggak terlalu. Kenapa?"]],
+    genz: [["Belum tidur?", "Belum. Lagi nonton."], ["Lagi apa?", "Lagi gabut. Kamu?"], ["Kok balasnya lama?", "Maaf, tadi HP dicas."], ["Besok kosong nggak?", "Kosong sih. Mau ngajak ke mana?"]],
+    milenial: [["Udah makan?", "Belum, kamu?"], ["Lagi sibuk?", "Nggak terlalu. Kenapa?"], ["Sampai rumah jam berapa tadi?", "Jam delapan. Macet."]],
     ortu: [["Sudah di rumah?", "Sudah. Kamu hati-hati di jalan ya."]],
   },
   tembak_ask: {
-    genz: ["{nama}, jujur aku salting tiap deket kamu. Mau nggak jadi pacar aku?", "Aku nggak mau digantung terus. Kita jadian yuk?", "Jadi kita ini apa sih? Aku mau serius sama kamu."],
-    milenial: ["{nama}, aku suka sama kamu. Mau jalanin bareng?", "Aku udah nggak muda lagi, aku mau serius sama kamu."],
+    genz: ["{nama}, aku suka sama kamu. Mau nggak jadi pacar aku?", "Aku nggak mau kita gini-gini terus. Kita jadian, yuk?", "Jadi kita ini apa sih? Aku mau serius sama kamu."],
+    milenial: ["{nama}, aku suka sama kamu. Mau jalanin bareng?", "Umur kita udah bukan buat main-main. Aku mau serius sama kamu."],
     ortu: ["Saya ingin serius. Apa kamu bersedia?"],
   },
-  tembak_yes: {
-    genz: ["Aku juga suka kamu kok. Gas!", "Aaa, akhirnya nembak juga. Iya, mau!", "Kirain cuma aku yang baper."],
-    milenial: ["Aku juga. Pelan-pelan kita jalanin ya.", "Iya, aku mau."],
-    ortu: ["Insyaallah, saya bersedia."],
-  },
-  tembak_no: {
-    genz: ["Maaf, aku nganggep kamu temen aja.", "Kamu terlalu baik buat aku...", "Aku lagi pengin fokus sama diri sendiri dulu."],
-    milenial: ["Maaf, aku belum siap.", "Kita temenan dulu ya."],
-    ortu: ["Maaf, saya belum bisa."],
-  },
+  tembak_yes: { genz: ["Aku juga suka kamu kok.", "Akhirnya ngomong juga. Iya, mau.", "Kirain cuma aku yang baper."], milenial: ["Aku juga. Pelan-pelan kita jalanin ya.", "Iya, aku mau."], ortu: ["Iya, saya bersedia."] },
+  tembak_no: { genz: ["Maaf, aku anggap kamu teman aja.", "Kamu baik banget, tapi aku belum bisa.", "Aku lagi pengen fokus sama diri sendiri dulu."], milenial: ["Maaf, aku belum siap.", "Kita temenan dulu ya."], ortu: ["Maaf, saya belum bisa."] },
   kencan: {
-    genz: [["Fotoin aku dong, buat story.", "Udah 20 foto, masa belum ada yang bagus?"], ["Tempatnya aesthetic banget.", "Iya, sengaja nyari yang viral di TikTok."], ["Jangan pulang dulu ya.", "Iya, mumpung belum jam malam kos."]],
-    milenial: [["Akhirnya bisa keluar berdua tanpa mikirin kerjaan.", "Iya, quality time dulu."], ["Kapan-kapan ke sini lagi ya.", "Boleh, tapi gantian kamu yang traktir."]],
-    ortu: [["Sudah lama kita nggak jalan berdua begini.", "Iya, dulu waktu masih pacaran sering."]],
+    genz: [["Fotoin aku dong.", "Udah dua puluh foto, masa belum ada yang bagus?"], ["Tempatnya enak ya. Nggak terlalu ramai.", "Iya, aku nemu di TikTok."], ["Jangan pulang dulu.", "Iya, tapi jangan kemalaman ya."]],
+    milenial: [["Akhirnya bisa keluar berdua tanpa mikirin kerjaan.", "Iya. Nggak usah buka grup kantor dulu."], ["Kapan-kapan ke sini lagi ya.", "Boleh, tapi gantian kamu yang traktir."]],
+    ortu: [["Sudah lama kita nggak jalan berdua begini.", "Iya, dulu waktu pacaran sering."]],
   },
   debat: {
-    genz: [["Kamu tuh red flag banget sih!", "Kamu juga toxic, ngaca dong!"], ["Kenapa sih chat aku cuma diread?", "Aku lagi sibuk, jangan overthinking terus!"]],
+    genz: [["Kenapa chat aku cuma di-read?", "Aku lagi kerja, nggak bisa pegang HP terus!"], ["Kamu tuh kalau ada masalah diam aja. Aku capek nebak-nebak.", "Ya kamu juga, tiap aku cerita selalu nyalahin!"]],
     milenial: [["Kamu tuh nggak pernah dengerin aku!", "Kamu juga sama aja!"], ["Uangnya ke mana lagi bulan ini?", "Kan buat kebutuhan rumah!"]],
     ortu: [["Kamu ini dikasih tahu kok ngeyel!", "Iya, iya, maaf."], ["Dari dulu nggak berubah!", "Sudahlah, capek ribut terus."]],
   },
-  maaf: {
-    umum: [["Aku minta maaf soal yang kemarin. Aku salah.", "Iya, aku juga terlalu emosi."], ["Maafin aku ya. Aku nggak bermaksud nyakitin.", "Udah, kita baikan aja."]],
-    genz: [["Sorry banget soal kemarin, aku kebawa emosi.", "Iya gapapa, aku juga lebay kemarin."]],
-  },
+  maaf: [["Aku minta maaf soal kemarin. Aku salah.", "Iya. Aku juga terlalu emosi."], ["Maafin aku ya. Aku nggak bermaksud nyakitin.", "Udah, kita baikan aja."], ["Soal kemarin, aku kebawa emosi. Maaf ya.", "Iya, nggak apa-apa. Aku juga."]],
 };
+const byReg = (bank, reg) => pick(R, bank[reg] ?? bank.milenial ?? Object.values(bank)[0]);
+
+const PLACES = {
+  rumah: ["di teras sore-sore", "di dapur sambil menunggu nasi matang", "di ruang tamu selepas magrib", "di depan TV"],
+  luar: ["di angkringan dekat pasar", "di kedai kopi", "di warmindo langganan", "di bangku taman", "di tongkrongan biasa"],
+  kantor: ["di pantry kantor", "di sela-sela rapat", "waktu makan siang di warteg depan kantor"],
+  chat: ["lewat chat malam-malam", "lewat telepon"],
+};
+const where = (p) => (["ayah", "ibu", "anak", "pasangan", "saudara"].includes(p.role) ? PLACES.rumah : ["atasan", "rekan"].includes(p.role) ? PLACES.kantor : PLACES.luar);
 
 // ---------------------------------------------------------------------------------------------
 /**
@@ -223,103 +298,121 @@ const B = {
 export function storyFor(s, p, act, o) {
   const me = voice(s, p, "kamu");
   const them = voice(s, p, "dia");
-  const ctx = { topic: topicFor(p, s) };
+  const ctx = {
+    orang: pick(R, OTHERS.filter((n) => !s.name.includes(n) && !p.name.includes(n))), kota: pick(R, CITIES.filter((c) => c !== s.place)),
+    ibu: parentCall(s.ethnic, "ibu"), ayah: parentCall(s.ethnic, "ayah"), hariraya: HOLIDAY[s.ethnic] ?? "Lebaran", perlu: NEED(s), asal: s.place,
+  };
   const nm = ["ayah", "ibu"].includes(p.role) ? parentCall(s.ethnic, p.role) : p.role === "atasan" ? `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}` : short(p.name);
   const place = pick(R, where(p));
   const K = (t) => ({ who: "kamu", text: speak(me, t, ctx) });
   const D = (t) => ({ who: "dia", text: speak(them, t, ctx) });
-  const askReg = me.sopan ? "sopan" : me.reg;
+  const play = (pairs) => pairs.map(([w, t]) => (w === "k" ? K(t) : D(t)));
+  const parentLike = ["ayah", "ibu"].includes(p.role);
+  const youngReg = regOf(Math.min(s.age, p.age));
   let title = "", scene = "", lines = [];
   switch (act) {
     case "ngobrol":
-      title = "Ngobrol santai";
-      scene = `Kamu dan ${nm} ngobrol ${place}. Obrolan nyambung ke soal ${ctx.topic}.`;
-      lines = [D(line(B.ngobrol_open, them.reg)), K(line(B.ngobrol_reply, me.sopan ? "sopan" : me.reg)), D(line(B.ngobrol_close, them.reg))];
+      title = s.prison ? "Jam besuk" : "Ngobrol";
+      scene = s.prison ? `${nm} datang menjenguk. Kalian duduk berhadapan di ruang besuk.` : `Kamu dan ${nm} ngobrol ${place}.`;
+      lines = s.prison
+        ? [D(parentLike ? "Kamu sehat di dalam? Makannya cukup?" : "Gimana di dalam? Aman?"), K("Aman. Jangan khawatir."), D(parentLike ? "{aku} doakan terus. Yang sabar ya, {nama}." : "Kuat-kuat ya. Nanti {aku} datang lagi.")]
+        : play(script(CHAT[chatGroup(p)], s, p));
       break;
-    case "curhat":
+    case "curhat": {
       title = "Curhat";
-      scene = `Malam itu kamu cerita panjang ke ${nm} ${place}.`;
-      lines = [K(line(B.curhat_me, me.reg)), D(line(B.curhat_reply, them.reg)), K(line(B.curhat_close, me.reg))];
+      scene = s.prison ? `Di jam besuk yang singkat, kamu cerita ke ${nm}.` : `Malam itu kamu cerita ke ${nm} ${place}.`;
+      const kind = listenerKind(p);
+      const pool = WORRIES.filter((w) => w.when(s) && (w[kind] || w.teman));
+      const w = pick(R, pool.length ? pool : WORRIES.slice(-1));
+      const reply = kind === "anak" && p.age < 15 ? "{kamu} jangan sedih. Sini aku peluk." : w[kind] ?? w.teman;
+      lines = [K(w.me), D(reply), K(s.age < 12 ? "Iya." : me.sopan ? "Iya, {kamu}. Makasih ya." : pick(R, ["Makasih ya, udah dengerin.", "Iya. Lega juga udah cerita."]))];
       break;
+    }
     case "ajak":
       title = "Makan bareng";
-      scene = `Kamu ngajak ${nm} makan ${pick(R, ["mie gacoan level 3", "bakso urat di ujung gang", "nasi padang lauk rendang", "seblak ceker", "pecel lele kaki lima", "ayam geprek sambal bawang", "sate padang dekat stasiun"])}. Kamu yang bayar.`;
-      lines = them.reg === "genz" ? [D(pick(R, ["Anjir, ditraktir! Makasih bestie.", "Wah, tumben banget. Lagi gajian ya?", "Makan dulu, diet besok aja."])), K(pick(R, ["Santuy, sekali-sekali.", "Gas, habisin.", "Next gantian ya wkwk."]))]
-        : them.reg === "ortu" ? [D(pick(R, ["Wah, repot-repot. Kan bisa masak di rumah.", "Enak ini. Tapi jangan sering-sering jajan, mending ditabung.", "Makasih ya, {nama}."])), K("Sekali-sekali, " + me.kamu + ".")]
-        : [D(pick(R, ["Wah, makasih ya.", "Enak banget, pantes rame.", "Lain kali gantian aku yang traktir."])), K("Santai aja.")];
+      scene = `Kamu ngajak ${nm} makan ${pick(R, ["mi pedas yang lagi ramai", "bakso urat di ujung gang", "nasi padang", "seblak", "pecel lele kaki lima", "ayam geprek", "sate padang dekat stasiun", "soto ayam langganan"])}. Kamu yang bayar.`;
+      lines = parentLike || them.reg === "ortu"
+        ? [D(pick(R, ["Wah, repot-repot. Kan bisa masak di rumah.", "Enak ini. Tapi jangan sering-sering jajan, mending ditabung.", "Makasih ya, {nama}."])), K(`Sekali-sekali, ${me.kamu}.`)]
+        : them.reg === "genz" ? [D(pick(R, ["Wih, ditraktir. Makasih ya!", "Tumben. Lagi gajian?", "Makan dulu, dietnya besok aja."])), K(pick(R, ["Santai, sekali-sekali.", "Habisin. Lain kali gantian ya."]))]
+        : [D(pick(R, ["Wah, makasih ya.", "Enak juga, pantas ramai.", "Lain kali gantian aku yang traktir."])), K("Santai aja.")];
       break;
     case "hadiah":
       title = "Memberi hadiah";
-      scene = `Kamu nyerahin bingkisan ke ${nm}${them.reg === "genz" ? ", dibungkus rapi kayak paket unboxing" : ""}.`;
-      lines = [D(line({ genz: ["Hah, buat aku? Sumpah?", "Kok tau sih aku lagi pengen ini!", "Aaa, terharu."], ortu: ["Ya ampun, repot-repot amat.", "Kok pakai beli-beli segala."], umum: ["Wah, makasih banget!", "Repot-repot amat."] }, them.reg)), K("Semoga suka ya."), D(them.reg === "genz" ? "Suka banget! Nanti aku upload di story." : "Suka. Makasih ya.")];
+      scene = `Kamu menyerahkan bingkisan kecil ke ${nm}.`;
+      lines = [D(parentLike || them.reg === "ortu" ? pick(R, ["Ya ampun, repot-repot amat.", "Kok pakai beli-beli segala."]) : pick(R, ["Hah, buat aku?", "Kok tahu aku lagi pengen ini?", "Wah, makasih banget!"])), K("Semoga suka ya."), D(pick(R, ["Suka. Makasih ya.", "Bagus. Nanti {aku} pakai."]))];
       break;
     case "kasih_uang":
       title = "Memberi uang";
-      scene = `Kamu nyelipin amplop ke tangan ${nm}.`;
-      lines = [D(line({ ortu: ["Eh, nggak usah, simpan buat kamu saja.", "Lho, ini buat apa?"], genz: ["Eh serius? Jadi nggak enak.", "Buat apaan nih?"], umum: ["Aduh, nggak usah repot.", "Ini buat apa?"] }, them.reg)), K(pick(R, ["Udah, pakai aja buat keperluan.", "Buat jajan. Jangan ditolak."])), D(them.reg === "ortu" ? "Semoga rezekimu makin lancar, {nama}." : "Makasih banyak ya. Semoga rezekinya lancar.")];
+      scene = `Kamu menyelipkan amplop ke tangan ${nm}.`;
+      lines = [D(parentLike ? pick(R, ["Eh, nggak usah. Simpan buat kamu saja.", "Lho, ini buat apa?"]) : pick(R, ["Eh, serius? Jadi nggak enak.", "Aduh, nggak usah repot.", "Ini buat apa?"])), K(pick(R, ["Udah, pakai aja buat keperluan.", "Buat pegangan. Jangan ditolak."])), D(parentLike ? "Semoga rezekimu makin lancar, {nama}." : "Makasih banyak ya.")];
       break;
-    case "minta_uang":
+    case "minta_uang": {
       title = "Minta uang";
       scene = `Kamu mendekati ${nm}, berusaha kelihatan santai.`;
-      lines = [K(line(B.minta_ask, askReg)), o.ok ? D(line(B.minta_yes, them.reg)) : D(line(B.minta_no, them.reg)), K(o.ok ? pick(R, ["Makasih banyak!", "Nanti aku ganti kalau udah ada rezeki."]) : pick(R, ["Iya, nggak apa-apa...", "Oke deh, paham kok."]))];
+      const ask = s.age < 12 ? MONEY.ask_kid : me.sopan ? MONEY.ask_sopan : MONEY.ask_peer;
+      const reply = o.ok ? (parentLike ? MONEY.yes_ortu : MONEY.yes_peer) : parentLike ? (s.age < 18 ? MONEY.no_ortu_kid : MONEY.no_ortu) : MONEY.no_peer;
+      lines = [K(pick(R, ask)), D(pick(R, reply)), K(o.ok ? pick(R, ["Makasih banyak!", "Makasih. Nanti aku ganti kalau sudah ada."]) : pick(R, ["Iya, nggak apa-apa...", "Oke, paham kok."]))];
       break;
+    }
     case "pinjam":
       title = "Pinjam uang";
       scene = `Dengan agak sungkan kamu chat ${nm}.`;
-      lines = [K(line(B.pinjam_ask, askReg)), o.ok ? D(line(B.pinjam_yes, them.reg)) : D(line(B.pinjam_no, them.reg)), K(o.ok ? "Pasti. Janji." : "Oh iya, nggak apa-apa.")];
+      lines = [K(pick(R, me.sopan ? MONEY.pinjam_sopan : MONEY.pinjam_peer)), D(pick(R, o.ok ? (parentLike ? MONEY.pinjam_yes_ortu : MONEY.pinjam_yes) : MONEY.pinjam_no)), K(o.ok ? "Pasti. Makasih ya." : "Oh, iya. Nggak apa-apa.")];
       break;
     case "bayar":
       title = "Melunasi utang";
-      scene = `Kamu transfer ke ${nm} lalu kirim bukti transfernya.`;
-      lines = [K("Udah aku transfer ya, lunas. Makasih banget udah nolong waktu itu."), D(them.reg === "genz" ? "Wih, nggak nyangka secepet ini. Respect!" : "Wah, makasih. Kamu memang bisa dipercaya.")];
+      scene = `Kamu transfer ke ${nm}, lalu kirim bukti transfernya.`;
+      lines = [K(me.sopan ? "{kamu}, uang yang kemarin sudah aku transfer ya. Makasih banyak." : "Udah {aku} transfer ya, lunas. Makasih banget waktu itu udah nolong."), D(pick(R, ["Wah, cepat juga. Makasih ya.", "Sudah masuk. Kamu memang bisa dipercaya."]))];
       break;
     case "pijat":
       title = "Memijat orang tua";
-      scene = `${nm} ngeluh pundaknya pegal habis ${pick(R, ["nyuci", "dari sawah", "seharian di pasar", "kerja bakti"])}. Kamu ambil minyak kayu putih dan mulai mijit.`;
-      lines = [D("Aduh, enak... pinter kamu, {nama}."), K(`${me.kamu} jangan kerja terlalu berat.`), D("Namanya orang tua. Lihat kamu sehat saja sudah senang.")];
+      scene = `${nm} mengeluh pundaknya pegal habis ${pick(R, ["mencuci", "dari sawah", "seharian di pasar", "kerja bakti"])}. Kamu ambil minyak kayu putih dan mulai memijat.`;
+      lines = [D("Aduh, enak... Agak ke bawah sedikit."), K("Di sini?"), D("Nah, iya. Pintar kamu, {nama}."), K(`${me.kamu} jangan kerja terlalu berat.`)];
       break;
     case "liburan_bareng":
       title = "Liburan bersama";
-      scene = `Kamu ngajak ${nm} liburan. Tiga hari tanpa notifikasi grup kantor.`;
-      lines = [D(line({ genz: ["Spot fotonya bagus banget, wajib upload.", "Akhirnya healing juga!"], ortu: ["Sudah lama nggak jalan-jalan begini.", "Pemandangannya bagus, kayak di kalender."], umum: ["Seru banget, makasih udah ngajak.", "Kita harus sering-sering kayak gini."] }, them.reg)), K("Kita harus sering-sering begini."), D("Iya. Makasih ya.")];
+      scene = `Kamu mengajak ${nm} liburan tiga hari ke ${(o.msg ?? "").match(/ke ([A-Z][a-z]+)/)?.[1] ?? "luar kota"}.`;
+      lines = parentLike || them.reg === "ortu"
+        ? [D(pick(R, ["Sudah lama nggak jalan-jalan begini.", "Udaranya segar ya. Beda sama di rumah."])), K(`Nanti kita ke sini lagi, ${me.kamu}.`), D("Makasih ya sudah ngajak.")]
+        : [D(pick(R, ["Pemandangannya bagus banget. Fotoin aku dong.", "Akhirnya bisa liburan juga."])), K("Kita harus sering-sering begini."), D("Iya. Makasih ya.")];
       break;
     case "main":
       if (p.role === "anak") {
         title = "Main bareng anak";
-        scene = `Kamu nemenin ${nm} main ${pick(R, ["Roblox bareng", "layangan di lapangan", "lego di ruang tengah", "sepeda keliling kompleks", "petak umpet"])}.`;
-        lines = [D(`${them.nama}, sekali lagi! Sekali lagiii!`), K("Oke, tapi habis ini mandi ya."), D("Yeay!")];
+        scene = `Kamu menemani ${nm} main ${pick(R, ["layangan di lapangan", "lego di ruang tengah", "sepeda keliling kompleks", "petak umpet", "gim di HP"])}.`;
+        lines = [D("{kamu}, sekali lagi! Sekali lagi!"), K("Oke, tapi habis ini mandi ya."), D("Yeay!")];
       } else {
-        title = "Nongkrong bareng";
-        scene = `Kamu dan ${nm} ${pick(R, ["mabar Mobile Legends sampai lupa waktu", "nongkrong di angkringan", "nobar timnas", "keliling naik motor cari jajanan"])}.`;
-        lines = [D(line({ genz: ["Gas sekali lagi, kali ini pasti menang.", "Anjay, seru banget sih.", "Kapan-kapan kita gini lagi ya."], umum: ["Kayak zaman dulu ya.", "Seru juga, udah lama nggak gini."] }, them.reg)), K(line({ genz: ["Gas!", "Real, harus sering-sering."], umum: ["Iya, kangen juga."] }, me.reg))];
+        title = "Main bareng";
+        scene = `Kamu dan ${nm} ${pick(R, s.age < 13 ? ["main sepeda keliling kampung", "main bola di lapangan", "main gim di HP"] : ["mabar sampai lupa waktu", "nongkrong di angkringan", "nobar timnas", "keliling naik motor cari jajanan"])}.`;
+        lines = [D(pick(R, ["Sekali lagi. Kali ini pasti menang.", "Seru juga ya, udah lama nggak gini.", "Kapan-kapan gini lagi ya."])), K(pick(R, ["Gas.", "Iya, harus sering-sering.", "Iya, kangen juga."]))];
       }
       break;
     case "dongeng": {
       const tale = pick(R, ["Malin Kundang", "Timun Mas", "Sangkuriang", "Bawang Merah Bawang Putih", "Si Kancil", "Keong Mas", "Danau Toba", "Roro Jonggrang"]);
       title = "Dongeng sebelum tidur";
-      scene = `Lampu kamar diredupin. Kamu bacain kisah ${tale} buat ${nm}.`;
-      lines = [D(`${them.nama}, terus gimana? Terus gimana?`), K("Sssst, matanya merem dulu."), D("Besok cerita lagi ya..."), K(`Iya. Bobo yang nyenyak, ${nm}.`)];
+      scene = `Lampu kamar diredupkan. Kamu membacakan kisah ${tale} untuk ${nm}.`;
+      lines = [D("{kamu}, terus gimana? Terus gimana?"), K("Sssst, matanya merem dulu."), D("Besok cerita lagi ya..."), K(`Iya. Tidur yang nyenyak, ${nm}.`)];
       break;
     }
     case "ajari":
-      title = "Ngajarin PR";
-      scene = `${nm} nyodorin buku PR ${pick(R, ["matematika", "IPA", "bahasa Inggris", "IPS"])} dengan muka kusut.`;
-      lines = [D(`${them.nama}, ini susah bangeet. Boleh liat jawaban di Google aja nggak?`), K("Jangan, coba pahami dulu. Nah, langkah pertamanya begini."), D("Oooh! Ternyata gitu doang!")];
+      title = "Mengajari PR";
+      scene = `${nm} menyodorkan buku PR ${pick(R, ["matematika", "IPA", "bahasa Inggris", "IPS"])} dengan muka kusut.`;
+      lines = [D("{kamu}, ini susah banget. Boleh lihat jawaban di internet aja nggak?"), K("Coba pahami dulu. Nah, langkah pertamanya begini."), D("Oh! Ternyata gitu doang.")];
       break;
     case "jajan":
       title = "Uang saku";
-      scene = `Kamu ngasih ${nm} uang saku.`;
-      lines = [D(p.age >= 13 ? "Makasih! Bisa buat top up game." : "Makasih! Mau beli es krim!"), K("Jangan dihabisin semua. Sisihin buat nabung.")];
+      scene = `Kamu memberi ${nm} uang saku.`;
+      lines = [D(p.age >= 13 ? "Makasih! Bisa buat beli kuota." : "Makasih! Mau beli es krim!"), K("Jangan dihabiskan semua. Sisihkan buat nabung.")];
       break;
     case "nasihat":
       title = "Nasihat";
-      scene = `Kamu ngajak ${nm} ngobrol serius.`;
-      lines = [K(pick(R, ["Jangan gampang percaya sama yang viral di medsos, cek dulu.", "Jauhin judol sama pinjol, itu jebakan.", "Hormati orang yang lebih tua, ya.", "Sekolah yang bener, itu bekal paling berharga.", "Pilih temen yang bener, mereka nentuin jalanmu."])), D(p.age >= 13 ? pick(R, ["Iya, iya, aku tau.", "Hmm, oke.", "Tumben serius banget."]) : "Iya, aku inget.")];
+      scene = `Kamu mengajak ${nm} ngobrol serius.`;
+      lines = [K(pick(R, ["Jangan gampang percaya sama yang viral di medsos. Cek dulu.", "Jauhi judi online sama pinjol, itu jebakan.", "Hormati orang yang lebih tua, ya.", "Sekolah yang benar. Itu bekal paling berharga.", "Pilih teman yang benar. Mereka ikut menentukan jalanmu."])), D(p.age >= 13 ? pick(R, ["Iya, iya, aku tahu.", "Hmm, oke.", "Tumben serius banget."]) : "Iya, aku ingat.")];
       break;
     case "cari_muka":
-      title = "Dekati atasan";
-      scene = `Kamu ngetok ruangan ${nm} sambil bawa oleh-oleh ${pick(R, ["bakpia Pathok", "dodol Garut", "bika ambon", "pempek Palembang", "lapis legit"])}.`;
-      lines = [K("Ini ada sedikit oleh-oleh, {nama}."), D("Wah, repot-repot. Ngomong-ngomong, kerjaanmu belakangan bagus."), K("Terima kasih, saya akan terus berusaha.")];
+      title = "Mendekati atasan";
+      scene = `Kamu mengetuk ruangan ${nm} sambil membawa oleh-oleh ${pick(R, ["bakpia", "dodol Garut", "bika ambon", "pempek", "lapis legit"])}.`;
+      lines = [K("Ini ada sedikit oleh-oleh, {nama}."), D("Wah, repot-repot. Ngomong-ngomong, kerjaanmu belakangan bagus."), K("Terima kasih, {kamu}. Saya akan terus berusaha.")];
       break;
     case "minta_promosi":
       title = "Minta promosi";
@@ -327,75 +420,75 @@ export function storyFor(s, p, act, o) {
     case "ngopi":
       title = "Ngopi bareng rekan";
       scene = `Sore itu kamu dan ${nm} turun ke warung kopi depan kantor.`;
-      lines = [D(line({ genz: ["Deadline minggu ini gila sih, {aku} mau resign rasanya wkwk.", "Kerjaan numpuk, gaji segitu-gitu aja."], umum: ["Deadline minggu ini berat ya.", "Kayaknya bakal lembur lagi nih."] }, them.reg)), K("Kita bagi tugas aja biar cepet."), D("Setuju. Untung ada {kamu}.")];
+      lines = [D(pick(R, ["Deadline minggu ini berat ya.", "Kayaknya bakal lembur lagi nih.", "Kerjaan numpuk, gaji segitu-gitu aja."])), K("Kita bagi tugas aja biar cepat."), D("Setuju. Untung ada {kamu}.")];
       break;
     case "gosip":
       title = "Gosip kantor";
       scene = `${nm} mendekat dan berbisik ${place}.`;
-      lines = [D(pick(R, ["Udah denger belum? Katanya bakal ada efisiensi.", "Bonus tahun ini katanya dipotong.", "Si itu katanya mau resign, udah dapet offering."])), K("Serius? Tau dari mana?"), D("Rahasia ya. Jangan bilang siapa-siapa.")];
+      lines = [D(pick(R, ["Udah dengar belum? Katanya bakal ada efisiensi.", "Bonus tahun ini katanya dipotong.", "Si itu katanya mau resign, udah dapat tawaran di tempat lain."])), K("Serius? Tahu dari mana?"), D("Rahasia ya. Jangan bilang siapa-siapa.")];
       break;
     case "pdkt": {
       title = "PDKT";
-      scene = `Malam-malam kamu dan ${nm} saling bales chat.`;
-      const pair = line(B.pdkt, regOf(Math.min(s.age, p.age)));
-      lines = [D(pair[0]), K(pair[1]), D(them.reg === "genz" ? "Hehe, oke. Jangan ghosting ya." : "Oke, besok kabarin ya.")];
+      scene = `Malam-malam kamu dan ${nm} saling balas chat.`;
+      const pair = byReg(L.pdkt, youngReg);
+      lines = [D(pair[0]), K(pair[1]), D(pick(R, ["Hehe. Besok chat lagi ya.", "Oke. Tidur sana, udah malam.", "Ya udah, kabari besok ya."]))];
       break;
     }
     case "tembak":
-      title = "Nembak";
-      scene = `Kamu ngajak ${nm} ketemu ${place}. Jantungmu deg-degan parah.`;
-      lines = [K(line(B.tembak_ask, me.reg)), D(o.ok ? line(B.tembak_yes, them.reg) : line(B.tembak_no, them.reg)), K(o.ok ? pick(R, ["Serius? Ya ampun, lega banget.", "Mulai hari ini kita official ya."]) : pick(R, ["Oh... iya, aku ngerti.", "Gapapa, makasih udah jujur."]))];
+      title = "Menyatakan perasaan";
+      scene = `Kamu mengajak ${nm} ketemu ${place}. Jantungmu deg-degan.`;
+      lines = [K(byReg(L.tembak_ask, me.reg)), D(o.ok ? byReg(L.tembak_yes, them.reg) : byReg(L.tembak_no, them.reg)), K(o.ok ? pick(R, ["Serius? Lega banget.", "Makasih ya. Aku senang banget."]) : pick(R, ["Oh... iya, aku ngerti.", "Nggak apa-apa. Makasih udah jujur."]))];
       break;
     case "kencan": {
       title = "Kencan";
-      scene = `Kamu dan ${nm} ${pick(R, ["dinner di kafe rooftop", "nonton bioskop sambil berbagi popcorn", "jalan-jalan di alun-alun", "lihat sunset di pantai", "naik bianglala pasar malam", "nyobain kafe yang lagi viral"])}.`;
-      const pair = line(B.kencan, regOf(Math.min(s.age, p.age)));
+      scene = `Kamu dan ${nm} ${pick(R, ["makan malam di kafe", "nonton bioskop sambil berbagi popcorn", "jalan-jalan di alun-alun", "lihat matahari terbenam di pantai", "naik bianglala di pasar malam", "nyobain kafe baru"])}.`;
+      const pair = byReg(L.kencan, youngReg);
       lines = [D(pair[0]), K(pair[1])];
       break;
     }
     case "bulan_madu":
       title = "Bulan madu";
-      scene = `Kamu dan ${nm} terbang ke pulau impian. Ombak, pasir putih, dan HP dimatikan.`;
-      lines = [D("Aku masih nggak percaya kita udah nikah."), K("Ini baru awal cerita kita."), D("Selamanya ya.")];
+      scene = `Kamu dan ${nm} pergi ke pulau impian. Ombak, pasir putih, dan HP yang jarang disentuh.`;
+      lines = [D("Aku masih nggak percaya kita udah nikah."), K("Aku juga."), D("Makasih ya udah milih aku.")];
       break;
     case "anak":
       title = "Program punya anak";
-      scene = `Kamu dan ${nm} ngobrol serius soal nambah anggota keluarga.`;
-      lines = o.ok ? [D("{nama}... aku telat. Tadi aku cek, garisnya dua."), K("Serius? Ya ampun... kita mau jadi orang tua!")] : [D("Belum rezeki bulan ini."), K("Gapapa. Kita sabar, yang penting sehat dulu.")];
+      scene = `Kamu dan ${nm} ngobrol serius soal menambah anggota keluarga.`;
+      lines = o.ok ? [D("{nama}... aku telat. Tadi aku tes, garisnya dua."), K("Serius? Ya ampun... kita mau jadi orang tua!")] : [D("Belum rezeki bulan ini."), K("Nggak apa-apa. Kita sabar, yang penting sehat dulu.")];
       break;
     case "maaf": {
       title = "Minta maaf";
-      scene = `Kamu nemuin ${nm}. Suasananya masih canggung.`;
-      const pair = line(B.maaf, me.reg);
+      scene = `Kamu menemui ${nm}. Suasananya masih canggung.`;
+      const pair = pick(R, L.maaf);
       lines = [K(pair[0]), D(pair[1])];
       break;
     }
     case "debat": {
       title = "Bertengkar";
-      scene = `Obrolan sama ${nm} memanas gara-gara ${pick(R, ["uang", "hal sepele yang numpuk", "omongan orang", "janji yang nggak ditepati", "HP yang terus dipegang"])}.`;
-      const pair = line(B.debat, regOf(Math.max(s.age, p.age)));
+      scene = `Obrolan dengan ${nm} memanas gara-gara ${pick(R, ["uang", "hal kecil yang menumpuk", "omongan orang", "janji yang nggak ditepati", "HP yang terus dipegang"])}.`;
+      const pair = byReg(L.debat, regOf(Math.max(s.age, p.age)));
       lines = [D(pair[0]), K(pair[1]), D("...")];
       break;
     }
     case "putus":
       title = "Putus";
-      scene = `Kamu ngajak ${nm} ngomong. Kalian sama-sama tahu arah obrolan ini.`;
-      lines = [K(me.reg === "genz" ? "Kayaknya kita udah nggak sefrekuensi. Mending kita udahan." : "Kayaknya kita lebih baik jalan masing-masing."), D(them.reg === "genz" ? "Oke. Semoga kamu nemu yang lebih baik. Jangan chat aku lagi." : "Kalau itu maumu... semoga kamu bahagia.")];
+      scene = `Kamu mengajak ${nm} bicara. Kalian sama-sama tahu arah obrolan ini.`;
+      lines = [K("Kayaknya kita udah nggak sejalan. Mending kita udahan."), D(pick(R, ["Oke. Semoga kamu ketemu yang lebih baik.", "Kalau itu maumu... ya sudah."]))];
       break;
     case "cerai":
       title = "Bercerai";
       scene = `Di ruang sidang pengadilan, kamu dan ${nm} duduk berjauhan.`;
-      lines = [D("Aku harap kita tetap baik demi anak-anak."), K("Iya. Maafin aku.")];
+      lines = [D(hasKids(s) ? "Aku harap kita tetap baik demi anak-anak." : "Aku harap kita bisa pisah baik-baik."), K("Iya. Maafin aku.")];
       break;
     case "lamar":
       title = o.ok ? "Lamaran diterima" : "Lamaran";
-      scene = o.ok ? `Keluargamu datang ke rumah ${nm} bawa seserahan. Setelah basa-basi panjang soal macet dan cuaca, juru bicara keluarga menyampaikan maksud kedatangan.` : `Kamu dan keluarga datang melamar ${nm}.`;
-      lines = o.ok ? [D("Bismillah, aku mau."), K("Makasih udah mau menua bareng aku.")] : [D("Keluarga kami minta waktu buat mikir dulu..."), K("Kami akan menunggu.")];
+      scene = o.ok ? `Keluargamu datang ke rumah ${nm} membawa seserahan. Setelah basa-basi panjang soal macet dan cuaca, juru bicara keluarga menyampaikan maksud kedatangan.` : `Kamu dan keluarga datang melamar ${nm}.`;
+      lines = o.ok ? [D("Iya, aku mau."), K("Makasih udah mau menua bareng aku.")] : [D("Keluarga kami minta waktu untuk berpikir dulu..."), K("Kami akan menunggu.")];
       break;
     case "main_pet": case "makan_pet": case "vet":
       title = act === "vet" ? "Ke dokter hewan" : act === "makan_pet" ? "Makanan spesial" : "Main sama peliharaan";
       scene = act === "vet" ? `${nm} diperiksa dokter hewan. Dia agak gemetar di meja periksa.` : act === "makan_pet" ? `${nm} langsung lari begitu dengar bunyi wadah makanan.` : `Kamu main sama ${nm} sampai dia kecapekan.`;
-      lines = [D(pick(R, ["*ngibas-ngibasin ekor*", "*mendengkur pelan*", "*lompat kegirangan*", "*natap kamu dengan mata berbinar*"]))];
+      lines = [D(pick(R, ["*mengibas-ngibaskan ekor*", "*mendengkur pelan*", "*melompat kegirangan*", "*menatapmu dengan mata berbinar*"]))];
       break;
     default:
       title = "Interaksi";

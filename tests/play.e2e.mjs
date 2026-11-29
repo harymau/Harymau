@@ -50,6 +50,23 @@ await p.locator("[data-person]").first().click();
 await shot("04-person");
 await p.locator("[data-act='close-overlay']").click({ position: { x: 5, y: 5 } });
 
+// lifestyle: hobby, shop sheet, holiday sheet, owned items
+await p.click('[data-tab="gaya"]');
+await p.click('[data-sub="gaya:hobi"]');
+const hob = p.locator('.tile[data-m="practiceHobby"]:not([disabled])').first();
+if (await hob.count()) await hob.click();
+await shot("06-hobi");
+await p.click('[data-sub="gaya:belanja"]');
+const item = p.locator(".tile[data-shop]:not([disabled])").first();
+if (await item.count()) { await item.click(); await shot("07-beli"); await p.click(".sheet [data-act='close']"); }
+await p.click('[data-sub="gaya:liburan"]');
+const trip = p.locator(".tile[data-trip]:not([disabled])").first();
+if (await trip.count()) { await trip.click(); await p.locator("[data-tripopt^='style:']").last().click(); await shot("08-liburan"); await p.click(".sheet [data-act='close']"); }
+await p.click('[data-sub="gaya:punya"]');
+// the menu now opens from the avatar
+await p.click(".top [data-tab='menu']");
+await p.click(".sheet [data-act='close']");
+
 // play until death
 let guard = 0;
 while (!(await p.locator(".tomb").count()) && guard++ < 140) {

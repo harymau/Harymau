@@ -11,9 +11,11 @@ import { flow, LIFESTYLES, pph21, bpjsEmployee, insurancePremium, growPortfolio,
 import * as Biz from "./business.js";
 import { runBusinesses, runStaff } from "./business.js";
 import { storyFor } from "./stories.js";
+import * as Life from "./lifestyle.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
+export { Life };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -30,6 +32,8 @@ export function migrate(s) {
   s.businesses ??= [];
   s.staff ??= [];
   s.records ??= [];
+  s.items ??= [];
+  s.hobbies ??= {};
   if (s.debt > 0) { addDebt(s, { type: "pinjol", label: "Pinjol", amount: s.debt, rate: 0.5 }); s.debt = 0; }
   return s;
 }
@@ -365,6 +369,7 @@ function finances(s, rng) {
   yearIncome += Math.max(0, s.money - before);
   runStaff(s, rng);
   if (!s.prison) vicesYear(s, rng, flow);
+  Life.lifestyleYear(s, rng, flow);
   // cost of living, driven by the chosen lifestyle (none while in prison)
   if (independent(s) && !s.prison) {
     const ls = LIFESTYLES[s.lifestyle ?? "sederhana"];
@@ -971,7 +976,8 @@ export function manage(s, fn, ...args) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
   if (s.prison && !["setLifestyle", "sellBusiness"].includes(fn)) return { ok: false, msg: "Kamu sedang di dalam lapas. Bisnis berjalan tanpa pengawasanmu." };
   migrate(s);
-  const map = { setLifestyle, invest, withdraw, toggleInsurance, ...Biz };
+  const { buyItem, sellItem, takeTrip, practiceHobby, cashHobby } = Life;
+  const map = { setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);

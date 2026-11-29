@@ -1,4 +1,4 @@
-# Urip — Simulasi Hidup Nusantara
+# Hyrup — Simulasi Hidup Nusantara
 
 Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 Tahun** = satu tahun hidup.
 
@@ -19,6 +19,11 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 - Pekerja: rekrut dari pelamar (skill, gaji yang diminta, petunjuk kejujuran), atur gaji, bonus, dan pelatihan. PHK dengan pesangon ala PP 35/2021. Karyawan bisa resign kalau semangatnya rendah, atau menggelapkan kas. Bisa juga punya ART, sopir, pengasuh, dan satpam rumah.
 - Staf pribadi: pembantu, koki, sopir, pengasuh, satpam, pengawal, dan asisten pribadi. Konsultan: perencana keuangan, konsultan pajak dan bisnis, pengacara, dokter, personal trainer, stylist, dan psikolog. Masing-masing punya efek nyata (vonis lebih ringan, pajak lebih kecil, aman dari perampokan, dan lainnya).
 - Kenakalan & godaan: merokok, minuman keras, balapan liar, clubbing, selingkuh, dan jasa PSK. Semuanya non-eksplisit dan punya konsekuensi: kecanduan dengan biaya tahunan, kesehatan, razia, penyakit menular seksual, dan perceraian. Ada pilihan berhenti atau rehabilitasi.
+- Lifestyle:
+  - Belanja: gadget, fashion, perabot, dan alat hobi. Barang bisa rusak dimakan umur, dan ada promo yang berganti tiap tahun. Bisa beli di toko resmi, marketplace (lebih murah tapi berisiko KW atau penipuan), atau PayLater (jadi utang berbunga). Barang bekas bisa dijual lagi, dan barang koleksi harganya naik-turun.
+  - Liburan: 16 tujuan (dekat, Nusantara, dan luar negeri dengan paspor). Bisa pilih gaya hemat, standar, atau mewah, lalu pergi sendiri, berdua, sekeluarga, dengan orang tua, atau patungan bareng teman. Di perjalanan bisa terjadi kejadian kecil seperti delay, kecopetan, atau foto yang ramai di medsos.
+  - Hobi: 16 hobi yang naik level kalau ditekuni. Level 30 membuka komunitas, level 60 lomba, dan level 80 bisa menghasilkan uang. Hobi yang ditinggal akan menurun.
+- Obrolan dengan orang lain berbentuk adegan pendek. Isinya hal sehari-hari yang memang sering terjadi, dan cara bicaranya mengikuti umur, hubungan, dan daerah: sopan ke orang tua dan atasan, santai ke teman, gue–lo di Jabodetabek.
 - Tidak ada batas jumlah kegiatan per tahun. Kegiatan yang diulang di tahun yang sama efeknya berkurang, dan kegiatan yang menghasilkan uang hanya bisa sekali per tahun.
 
 ## Menjalankan
@@ -42,6 +47,8 @@ node tests/play.e2e.mjs         # memainkan satu kehidupan penuh di browser (but
 
 - `js/data.js` — suku, nama, kota, adat pernikahan, pekerjaan, jurusan, aset, weton
 - `js/events.js` — kejadian acak beserta pilihannya
+- `js/lifestyle.js` — belanja, liburan, dan hobi
+- `js/stories.js` — adegan dan dialog interaksi
 - `js/engine.js` — aturan permainan (tanpa DOM, bisa dites di Node)
 - `js/ui.js` — tampilan dan penyimpanan otomatis di `localStorage`
 

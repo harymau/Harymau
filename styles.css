@@ -352,3 +352,13 @@ details.fold > summary { list-style: none; cursor: pointer; display: flex; align
 details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary::after { content: "▾"; font-size: 14px; transition: transform 0.2s; }
 details.fold:not([open]) > summary::after { transform: rotate(-90deg); }
+
+/* Avatar doubles as the menu button */
+button.avatar { position: relative; border: 0; cursor: pointer; font-family: inherit; padding: 0; }
+.avatar .menu-dot { position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; line-height: 1; color: var(--ink); background: var(--glass-strong); border: 1px solid var(--glass-line); }
+/* Lifestyle */
+.card.promo { margin-bottom: 10px; background: linear-gradient(135deg, rgba(255, 143, 208, 0.25), rgba(255, 181, 71, 0.22)); }
+.tile s, .sub s { opacity: 0.6; }
+.moments { margin: 0 0 14px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.moments li { margin-bottom: 4px; }
+.sheet .pills { margin-bottom: 4px; }
