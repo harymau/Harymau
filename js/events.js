@@ -294,6 +294,73 @@ EVENTS.push({
   },
 });
 
+// ---- Things that happen a lot in Indonesia today ----
+EVENTS.push(
+  {
+    id: "war_tiket", minAge: 15, maxAge: 40, weight: 1.5,
+    prepare: (s, rng) => ({ band: pick(rng, ["band K-pop favoritmu", "konser band legendaris", "festival musik tahunan", "penyanyi internasional yang baru pertama ke Indonesia"]), price: rint(rng, 15, 50) * 100000 }),
+    text: (s, c) => `War tiket ${c.band} dibuka jam 12 siang. Harga tiketnya ${fmt(c.price)}. Teman-temanmu sudah siap di depan laptop.`,
+    choices: [
+      { label: "Ikut war tiket", run: (s, rng, c) => { if (s.money >= c.price && chance(rng, 0.35)) { pay(s, c.price); return log(s, `Dapet! Setelah antre virtual 2 jam, tiketmu masuk keranjang. Konsernya pecah parah. ${bump(s, { bahagia: 10 })}`, "good"); } return log(s, `Server down, pas masuk tiketnya sudah sold out. Tiga menit kemudian muncul calo jual dua kali lipat. ${bump(s, { bahagia: -4 })}`, "bad"); } },
+      { label: "Beli dari calo (2× harga)", run: (s, rng, c) => { if (s.money < c.price * 2) return log(s, "Uangmu nggak cukup buat beli dari calo."); pay(s, c.price * 2); if (chance(rng, 0.25)) return log(s, `Ternyata tiketnya palsu. Uang ${fmt(c.price * 2)} hilang, calonya nge-block kamu. ${bump(s, { bahagia: -10 })}`, "bad"); return log(s, `Mahal, tapi kamu bisa nonton. ${bump(s, { bahagia: 7 })}`, "good"); } },
+      { label: "Skip, nonton live di medsos aja", run: (s) => log(s, `Kamu nonton potongan video orang-orang di TikTok. Hemat, tapi FOMO. ${bump(s, { bahagia: -1 })}`) },
+    ],
+  },
+  {
+    id: "checkout", minAge: 15, maxAge: 70, weight: 2,
+    prepare: (s, rng) => ({ item: pick(rng, ["sepatu lari", "skincare viral", "HP baru", "earphone wireless", "outfit buat lebaran", "perabot estetik buat kamar"]), price: rint(rng, 2, 30) * 100000 }),
+    text: (s, c) => `Tanggal kembar! Flash sale besar di aplikasi belanja. ${c.item[0].toUpperCase() + c.item.slice(1)} incaranmu diskon jadi ${fmt(c.price)}. Ada juga opsi bayar nanti (paylater).`,
+    choices: [
+      { label: "Checkout pakai saldo", run: (s, rng, c) => { if (s.money < c.price) return log(s, "Saldo nggak cukup. Keranjangnya cuma jadi wishlist."); pay(s, c.price); return log(s, `Paket datang tiga hari kemudian. Unboxing dulu, upload story. ${bump(s, { bahagia: 4 })}`); } },
+      { label: "Pakai paylater", run: (s, rng, c) => { addDebt(s, { type: "pinjol", label: "Paylater", amount: c.price, rate: 0.35 }); return log(s, `Checkout tanpa mikir. Tagihan paylater menunggu bulan depan, plus bunga. ${bump(s, { bahagia: 3 })}`, "bad"); } },
+      { label: "Tahan, nggak butuh-butuh amat", run: (s) => log(s, `Kamu hapus keranjang. Dompet aman. ${bump(s, { nama: 1 })}`, "good") },
+    ],
+  },
+  {
+    id: "olshop_tipu", minAge: 15, maxAge: 80, weight: 1, when: (s) => s.money > 1e6,
+    auto: (s, rng) => { const n = rint(rng, 3, 20) * 100000; pay(s, n); return log(s, `Kamu beli barang dari akun jualan di medsos yang harganya terlalu murah. Setelah transfer ${fmt(n)}, akunnya hilang. Pelajaran: pakai rekening bersama atau marketplace resmi. ${bump(s, { bahagia: -4 })}`, "bad"); },
+  },
+  {
+    id: "ajak_judol", minAge: 17, maxAge: 50, weight: 1.2,
+    text: () => "Teman tongkrongan pamer screenshot menang slot online jutaan. \"Modal 50 ribu doang, bro. Gacor banget ini situsnya.\"",
+    choices: [
+      { label: "Ikut coba", run: (s, rng) => { const lose = rint(rng, 2, 15) * 100000; pay(s, lose); s.flags.judol = (s.flags.judol ?? 0) + 1; return log(s, `Awalnya menang sedikit, lalu habis ${fmt(lose)} dalam semalam. Kamu jadi ngerti kenapa banyak yang terjerat. ${bump(s, { bahagia: -5, nama: -2 })}`, "bad"); } },
+      { label: "Tolak dan ingatkan dia", run: (s) => log(s, `"Itu bandarnya yang untung, bro. Jangan sampai jual motor." Dia cuma ketawa, tapi kamu tetap tenang. ${bump(s, { nama: 3 })}`, "good") },
+    ],
+  },
+  {
+    id: "ukt", minAge: 17, maxAge: 25, weight: 6, once: true, when: (s) => s.edu.current?.stage === "kuliah" && s.edu.current.campus === "PTN",
+    text: () => "UKT semester ini naik. Banyak mahasiswa ngeluh di media sosial dan ada yang mengajukan banding UKT.",
+    choices: [
+      { label: "Ajukan banding UKT", run: (s, rng) => { if (chance(rng, 0.5)) { s.edu.current.fee = Math.round(s.edu.current.fee * 0.6); return log(s, `Banding dikabulkan, UKT-mu turun golongan. ${bump(s, { bahagia: 5 })}`, "good"); } return log(s, `Banding ditolak, berkas dianggap kurang lengkap. ${bump(s, { bahagia: -3 })}`); } },
+      { label: "Ikut aksi mahasiswa", run: (s) => log(s, `Kamu ikut aksi di depan rektorat. Kampus akhirnya membuka dialog. ${bump(s, { nama: 4, karisma: 2 })}`) },
+      { label: "Bayar saja", run: (s) => log(s, "Kamu bayar tanpa protes. Orang tua harus lebih hemat bulan ini.") },
+    ],
+  },
+  {
+    id: "sandwich", minAge: 23, maxAge: 50, weight: 1.5, when: (s) => !!s.job && parents(s).some((p) => p.age >= 55),
+    prepare: (s, rng) => ({ n: rint(rng, 5, 20) * 100000 }),
+    text: (s, c) => `Orang tuamu sudah tidak bekerja dan mulai sering sakit. Saudara-saudara sepakat patungan kiriman bulanan. Bagianmu ${fmt(c.n)} per bulan.`,
+    choices: [
+      { label: "Setuju, ini bakti", run: (s, rng, c) => { pay(s, c.n * 12); parents(s).forEach((p) => (p.rel = Math.min(100, p.rel + 12))); return log(s, `Kamu rutin transfer tiap gajian. Berat, tapi orang tua tersenyum lega. ${bump(s, { nama: 4, bahagia: 2 })}`, "good"); } },
+      { label: "Bantu semampunya", run: (s, rng, c) => { pay(s, c.n * 6); return log(s, `Kamu kirim separuh dulu dan jujur soal kondisi keuanganmu. ${bump(s, { nama: 1 })}`); } },
+      { label: "Belum sanggup", run: (s) => { parents(s).forEach((p) => (p.rel = Math.max(0, p.rel - 10))); return log(s, `Saudara-saudaramu kecewa. Grup WA keluarga jadi sepi. ${bump(s, { bahagia: -4, nama: -3 })}`, "bad"); } },
+    ],
+  },
+  {
+    id: "phk_massal", minAge: 20, maxAge: 58, weight: 0.8, when: (s) => !!s.job && ["pabrik", "staf", "admin_gudang", "kasir", "sales", "bank", "programmer", "humas"].includes(s.job.id),
+    auto: (s) => { const t = s.job.title; const pes = Math.round(s.job.salary * Math.min(9, 1 + s.job.years)); earn(s, pes); s.job = null; return log(s, `Perusahaanmu melakukan efisiensi besar-besaran. Namamu ada di daftar PHK. Kamu kehilangan pekerjaan sebagai ${t} dan menerima pesangon ${fmt(pes)}. Waktunya update CV. ${bump(s, { bahagia: -12 })}`, "bad"); },
+  },
+  {
+    id: "pinjam_ktp", minAge: 18, maxAge: 60, weight: 1,
+    text: () => "Kenalan minta pinjam foto KTP-mu, katanya buat daftar kerja. Kamu dengar ada orang yang KTP-nya dipakai buat pinjol.",
+    choices: [
+      { label: "Kasih saja, kasihan", run: (s, rng) => { if (chance(rng, 0.5)) { addDebt(s, { type: "pinjol", label: "Pinjol atas nama KTP-mu", amount: rint(rng, 3, 15) * 1e6, rate: 0.5 }); return log(s, `Beberapa bulan kemudian debt collector menagih pinjol atas namamu. KTP-mu disalahgunakan. ${bump(s, { bahagia: -10, nama: -5 })}`, "bad"); } return log(s, "Untungnya kali ini aman."); } },
+      { label: "Tolak dengan halus", run: (s) => log(s, `Data pribadi itu mahal. Kamu menolak dengan sopan. ${bump(s, { nama: 1 })}`, "good") },
+    ],
+  },
+);
+
 export function avgWealth(s) {
   const ps = parents(s);
   return ps.length ? ps.reduce((t, p) => t + (p.wealth ?? 1), 0) / ps.length : 0.6;
