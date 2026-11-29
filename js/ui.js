@@ -83,7 +83,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => $toast.classList.remove("show"), 3600);
 }
 const roleOf = (p) => relLabel(S, p) ?? Social.socialLabel(p) ?? ROLE[p.role] ?? p.role;
-const ROLE = { kakek: "Kakek", nenek: "Nenek", paman: "Paman", bibi: "Bibi", sepupu: "Sepupu", ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
+const ROLE = { mertua: "Mertua", ipar: "Ipar", cucu: "Cucu", musuh: "Musuh", kakek: "Kakek", nenek: "Nenek", paman: "Paman", bibi: "Bibi", sepupu: "Sepupu", ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
 const EVENT_IC = {
   lomba_17an: "🇮🇩", dbd: "🦟", sunat: "✂️", dibully: "😠", ekskul: "🏕️", tawuran: "🪨", naksir: "💌", minta_hp: "📱", kkn: "🏡",
   mama_minta_pulsa: "📩", pinjol: "💸", kondangan: "💐", kapan_nikah: "👵", viral: "📹", mlm: "🧴", pinjam_uang: "🤲", reuni: "🎓",
@@ -296,12 +296,14 @@ function tabRelasi() {
   const groups = [
     ["Keluarga inti", ["ayah", "ibu", "saudara"]],
     ["Keluarga besar", ["kakek", "nenek", "paman", "bibi", "sepupu"]],
+    ["Keluarga pasangan", ["mertua", "ipar"]],
     ["Asmara & pasangan", ["pasangan", "pacar", "selingkuhan", "gebetan", "kenalan"]],
-    ["Anak", ["anak"]],
+    ["Anak & cucu", ["anak", "cucu"]],
     ["Teman", ["teman"]],
     [S.edu.current?.stage === "kuliah" ? "Kampus" : "Sekolah", ["guru", "sekelas"], (p) => !p.alumni],
     ["Kantor", ["atasan", "rekan"]],
     ["Jaringan & alumni", ["sekelas", "guru", "mantan_rekan"], (p) => p.alumni || p.role === "mantan_rekan"],
+    ["Musuh", ["musuh"]],
     ["Peliharaan", ["peliharaan"]],
   ];
   const html = groups.map(([t, roles, keep]) => {
@@ -534,7 +536,9 @@ function renderModal() {
     const acts = p.alive ? personActions(S, p) : [];
     inner = `<div class="row" style="padding-top:0"><div class="face ${p.gender}" style="width:54px;height:54px;font-size:18px">${esc(initials(p.name))}</div>
       <div class="grow"><h2 class="serif">${esc(p.name)}</h2><div class="sub">${roleOf(p)} · ${p.alive ? `${p.age} th` : "almarhum"} · ${ETHNIC[p.ethnic]?.label ?? ""}${p.job ? ` · ${esc(p.job)}` : ""}</div>${(() => { const c = callOf(S, p) ?? (["ayah", "ibu"].includes(p.role) ? parentCall(S.ethnic, p.role) : null); return c ? `<div class="sub">Kamu memanggilnya <b>${esc(c)}</b></div>` : ""; })()}</div></div>
-      ${p.alive ? `<div class="small muted">Kedekatan ${p.rel}/100</div><div class="meter relbar" style="margin-bottom:16px"><i style="width:${p.rel}%"></i></div>` : ""}
+      ${p.alive ? `<div class="small muted">Kedekatan ${p.rel}/100</div><div class="meter relbar" style="margin-bottom:8px"><i style="width:${p.rel}%"></i></div>` : ""}
+      ${p.alive && ["gebetan", "pacar", "pasangan", "kenalan", "selingkuhan"].includes(p.role) && p.compat != null ? `<div class="small muted" style="margin-bottom:12px">Kecocokan ${p.compat}% · kepercayaan ${p.trust ?? 70}/100${p.rich ? " · 💎 orang berada" : ""}${p.celeb ? " · ⭐ selebritas" : ""}${p.city && p.city !== S.place ? ` · 📍 tinggal di ${esc(p.city)} (LDR)` : ""}${p.open ? " · hubungan terbuka" : ""}${p.abroadMarriage ? " · menikah di luar negeri" : ""}</div>` : ""}
+      ${p.estranged ? `<div class="small" style="color:var(--bad);margin-bottom:12px">Hubungan sudah diputus.</div>` : ""}
       ${energyDots()}
       <div class="choices" style="margin-top:12px">${acts.map((a) => `<button class="choice" data-interact="${a.id}" data-pid="${p.id}">${esc(a.label)}</button>`).join("") || `<p class="muted">Semoga tenang di sisi-Nya.</p>`}</div>`;
   } else if (sheet.kind === "story") {

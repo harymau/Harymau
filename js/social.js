@@ -3,7 +3,7 @@
 // recommendation and club achievements help university admission and scholarships, alumni and
 // ex-colleagues refer you to jobs ("orang dalam"), and a wide network helps elections and businesses.
 import { chance, clamp, pick, rint, rupiah } from "./util.js";
-import { addPerson, bump, log, people, uniqueName } from "./core.js";
+import { loveGender, addPerson, bump, log, people, uniqueName } from "./core.js";
 import { makeName } from "./data.js";
 
 const fmt = rupiah;
@@ -118,7 +118,7 @@ export function schoolYear(s, rng) {
   if (sc.pop >= 70) bump(s, { bahagia: 2 });
   if (sc.pop < 20 && chance(rng, 0.5)) log(s, `Di sekolah kamu sering merasa sendirian. ${bump(s, { bahagia: -2 })}`);
   if (sc.pop >= 65 && s.age >= 13 && chance(rng, 0.3) && !people(s, "pacar", "pasangan", "gebetan").length) {
-    const p = addPerson(s, rng, { role: "gebetan", gender: s.gender === "L" ? "P" : "L", age: s.age + rint(rng, -1, 1), rel: 55 });
+    const p = addPerson(s, rng, { role: "gebetan", gender: loveGender(s, rng), age: s.age + rint(rng, -1, 1), rel: 55 });
     log(s, `Karena kamu cukup populer, ${p.name} dari kelas sebelah terang-terangan mencari perhatianmu.`, "good");
   }
 }

@@ -1,5 +1,6 @@
 // State helpers shared by the engine and the event library.
 import { clamp, rint, uid } from "./util.js";
+const pick = (arr, rng) => arr[Math.floor(rng() * arr.length)];
 import { ETHNIC, makeName, familyNameOf } from "./data.js";
 
 export const STAT_KEYS = ["sehat", "bahagia", "ilmu", "penampilan", "karisma", "nama"];
@@ -88,6 +89,14 @@ export function uniqueName(s, gen) {
   return n;
 }
 
+/** Gender of a love interest, following the player's orientation. */
+export function loveGender(s, rng = Math.random) {
+  const other = s.gender === "L" ? "P" : "L";
+  return s.orient === "sesama" ? s.gender : s.orient === "keduanya" ? (rng() < 0.5 ? other : s.gender) : other;
+}
+const ROMANCE = ["gebetan", "pacar", "selingkuhan", "kenalan"];
+const CITIES = ["Jakarta", "Surabaya", "Bandung", "Medan", "Makassar", "Yogyakarta", "Denpasar", "Balikpapan", "Batam"];
+
 export function addPerson(s, rng, { role, gender, age, ethnic = s.ethnic, rel = 60, name, extra = {} }) {
   const g = gender ?? (rng() < 0.5 ? "L" : "P");
   const p = {
@@ -102,6 +111,14 @@ export function addPerson(s, rng, { role, gender, age, ethnic = s.ethnic, rel = 
     neptu: rint(rng, 7, 18),
     ...extra,
   };
+  if (ROMANCE.includes(role) && p.compat == null) {
+    // what makes a match: chemistry, trust and loyalty (hidden), and who they are
+    p.compat = rint(rng, 25, 95);
+    p.trust = 70;
+    p.loyal = rint(rng, 25, 95);
+    if (rng() < 0.08) { p.rich = true; p.job = pick(["anak pengusaha", "pengusaha muda", "pewaris usaha keluarga", "direktur perusahaan"], rng); p.salary = rint(rng, 40, 200) * 1e6; }
+    if (rng() < 0.15 && s.place) p.city = pick(CITIES.filter((c) => c !== s.place), rng);
+  }
   s.people.push(p);
   return p;
 }

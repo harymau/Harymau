@@ -54,6 +54,14 @@ function voice(s, p, side) {
     const call = parentCall(s.ethnic, role);
     if (playerSpeaks) Object.assign(v, { kamu: call, nama: call, sopan: true });
     else Object.assign(v, { aku: call, nama: s.age < 14 || chance(0.5) ? "Nak" : listenerName });
+  } else if (role === "mertua") {
+    const call = p.gender === "L" ? "Bapak" : "Ibu";
+    if (playerSpeaks) Object.assign(v, { aku: "saya", kamu: call, nama: call, sopan: true });
+    else Object.assign(v, { reg: "ortu", aku: call, nama: listenerName });
+  } else if (role === "cucu") {
+    const call = grandCall(s.ethnic, s.gender);
+    if (playerSpeaks) Object.assign(v, { reg: "ortu", aku: call, nama: pick(R, ["Cu", listenerName]) });
+    else Object.assign(v, { kamu: call, nama: call, sopan: true });
   } else if (["kakek", "nenek"].includes(role)) {
     const call = grandCall(s.ethnic, p.gender);
     if (playerSpeaks) Object.assign(v, { kamu: call, nama: call, sopan: true });
@@ -229,6 +237,16 @@ const CHAT = {
     S_([d("{aku} lihat di story, {kamu} lagi di {kota}?"), k("Iya, lagi ada urusan."), d("Kabarin kalau ke sini lagi, nanti {aku} ajak makan.")], (s, p) => s.age >= 18 && p.age >= 18),
     S_([d("Ortu {aku} nanyain kabar ortu {kamu} terus."), k("Baik kok. Nanti {aku} sampaikan.")], (s, p) => s.age >= 15 && p.age >= 15),
   ],
+  mertua: [
+    S_([d("Sehat, {nama}? Anak {aku} merepotkan nggak?"), k("Sehat, {kamu}. Nggak kok, malah saya yang sering merepotkan."), d("Syukurlah. Yang rukun ya.")]),
+    S_([d("Kapan kalian mau kasih {aku} cucu?"), k("Doakan saja, {kamu}."), d("Tiap hari {aku} doakan.")], (s) => !hasKids(s)),
+    S_([d("Cucu {aku} sudah bisa apa sekarang?"), k("Sudah lancar baca, {kamu}."), d("Pintar. Turun dari siapa itu.")], hasKids),
+    S_([d("Lebaran nanti kumpul di sini dulu atau di rumah orang tuamu?"), k("Gantian saja, {kamu}. Tahun ini di sini dulu."), d("Nah, gitu baru adil.")]),
+  ],
+  musuh: [
+    S_([d("Ngapain kamu ke sini?"), k("Cuma lewat."), d("Ya udah, lewat aja.")]),
+    S_([d("Masih berani nyapa aku?"), k("Aku cuma mau ngomong baik-baik."), d("Telat.")]),
+  ],
   guru: [
     S_([d("{nama}, nilai ulanganmu kemarin naik. Pertahankan ya."), k("Iya, {kamu}. Terima kasih.")], (s) => s.age < 18),
     S_([d("Kamu sudah mikir mau lanjut ke mana setelah lulus?"), k("Masih bingung, {kamu}."), d("Coba pikirkan dari sekarang. Kalau perlu, nanti {aku} bantu carikan info.")], (s) => s.age >= 15 && s.age < 18),
@@ -284,7 +302,7 @@ const CHAT = {
     S_([d("Pensiun nanti mau ngapain?"), k("Mungkin berkebun. Atau buka warung kecil."), d("Yang penting badan tetap gerak.")], (s) => s.age >= 45 && s.age < 65),
   ],
 };
-const chatGroup = (p) => (p.role === "guru" ? "guru" : p.role === "mantan_rekan" || (p.role === "sekelas" && p.alumni) ? "alumni" : ["kakek", "nenek"].includes(p.role) ? "eyang" : ["paman", "bibi"].includes(p.role) ? "om" : p.role === "sepupu" ? "sepupu" : ["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
+const chatGroup = (p) => (p.role === "mertua" ? "mertua" : p.role === "cucu" ? "anak" : p.role === "ipar" ? "saudara" : p.role === "musuh" ? "musuh" : p.role === "guru" ? "guru" : p.role === "mantan_rekan" || (p.role === "sekelas" && p.alumni) ? "alumni" : ["kakek", "nenek"].includes(p.role) ? "eyang" : ["paman", "bibi"].includes(p.role) ? "om" : p.role === "sepupu" ? "sepupu" : ["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
   : p.role === "saudara" ? "saudara" : p.role === "rekan" ? "rekan" : p.role === "atasan" ? "atasan" : ["gebetan", "kenalan"].includes(p.role) ? "kenal" : "teman");
 
 // ---------------------------------------------------------------------------------------------
@@ -383,6 +401,51 @@ export function storyFor(s, p, act, o) {
   const youngReg = regOf(Math.min(s.age, p.age));
   let title = "", scene = "", lines = [];
   switch (act) {
+    case "puji":
+      title = "Memuji";
+      scene = `Kamu menyampaikan pujian ke ${nm}.`;
+      lines = [K(pick(R, ["Kamu kelihatan beda hari ini. Cocok banget.", "Kerjaanmu kemarin rapi banget, lho.", "Masakanmu enak, serius.", "Aku salut sama caramu ngadepin masalah kemarin."])), D(o.relDelta > 0 ? pick(R, ["Ah, bisa aja. Makasih ya.", "Serius? Makasih, jadi semangat."]) : "Oh. Iya, makasih.")];
+      break;
+    case "hina":
+      title = p.role === "musuh" ? "Saling sindir" : "Menyindir";
+      scene = `Kata-katamu ke ${nm} keluar lebih tajam dari yang kamu niatkan.`;
+      lines = [K(pick(R, ["Gitu doang bangga.", "Pantes aja nggak maju-maju.", "Kamu tuh dari dulu nggak berubah, ya."])), D(pick(R, ["Maksudmu apa ngomong gitu?", "Oke. Aku catat.", "Nggak nyangka kamu sekasar itu."]))];
+      break;
+    case "kunjungi":
+      title = "Berkunjung";
+      scene = o.msg ?? "";
+      lines = [D(parentLike || ["mertua", "paman", "bibi"].includes(p.role) ? pick(R, ["Wah, tumben datang. Ayo masuk, sudah makan?", "Kok nggak bilang-bilang mau datang? Sini, sini."]) : pick(R, ["Akhirnya datang juga!", "Kangen tahu."])), K(pick(R, ["Iya, kebetulan lagi sempat.", "Kangen juga."]))];
+      break;
+    case "sahabat":
+      title = "Sahabat";
+      scene = `Kamu dan ${nm} sudah melewati banyak hal bersama.`;
+      lines = [K("Kamu tuh udah kayak saudara sendiri, tahu nggak."), D("Sama. Apa pun yang terjadi, kabarin aku ya.")];
+      break;
+    case "damai":
+      title = "Ajakan berdamai";
+      scene = `Kamu menghampiri ${nm} dan mengulurkan tangan.`;
+      lines = [K("Udah lah, capek musuhan terus."), D(o.relDelta > 0 ? "Ya udah. Kita mulai dari nol." : "Nggak semudah itu.")];
+      break;
+    case "putus_keluarga":
+      title = "Putus hubungan";
+      scene = `Setelah pertengkaran terakhir, kamu memutuskan untuk menjauh dari ${nm}.`;
+      lines = [K("Aku nggak sanggup lagi. Mulai sekarang kita jalan masing-masing."), D("Kalau itu maumu.")];
+      break;
+    case "rekonsiliasi":
+      title = "Rekonsiliasi";
+      scene = `Kamu datang ke rumah ${nm} setelah bertahun-tahun tidak bertegur sapa.`;
+      lines = o.relDelta > 0 ? [K("Aku minta maaf untuk semuanya."), D("Aku juga. Ayo masuk, kita mulai lagi.")] : [K("Aku cuma mau minta maaf."), D("Aku belum siap.")];
+      break;
+    case "video_call":
+      title = "Video call";
+      scene = `Malam-malam kamu dan ${nm} video call, beda kota.`;
+      lines = [D("Di sini hujan terus. Di sana?"), K("Panas. Kangen."), D("Sabar ya. Sebentar lagi ketemu.")];
+      break;
+    case "buka_hubungan":
+      title = "Obrolan serius";
+      scene = `Kamu mengajak ${nm} bicara tentang hubungan kalian.`;
+      lines = [K("Gimana kalau hubungan kita lebih... longgar?"), D(o.relDelta > -5 ? "Asal kita tetap jujur satu sama lain." : "Kamu serius ngomong gitu?")];
+      break;
     case "belajar_bareng":
       title = "Belajar bareng";
       scene = `Kamu dan ${nm} belajar bareng ${pick(R, ["di perpustakaan sekolah", "lewat video call", "di teras rumahnya sambil makan gorengan", "di kafe dekat kampus"])}.`;

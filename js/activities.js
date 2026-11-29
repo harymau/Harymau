@@ -1,7 +1,7 @@
 // Activities (by category), side gigs, social media and pets.
 import { chance, clamp, pick, rint, rupiah } from "./util.js";
 import { ETHNIC, PETS, SKILLS } from "./data.js";
-import { addPerson, bump, earn, hasAsset, inSchool, log, parents, partner, pay, people, sweetheart } from "./core.js";
+import { loveGender, addPerson, bump, earn, hasAsset, inSchool, log, parents, partner, pay, people, sweetheart } from "./core.js";
 
 const fmt = rupiah;
 
@@ -15,7 +15,7 @@ export function train(s, key, rng, lo = 4, hi = 9) {
 }
 
 const crush = (s, rng, extra = {}, ethnicMix = 0.6) =>
-  addPerson(s, rng, { role: "gebetan", gender: s.gender === "L" ? "P" : "L", age: Math.max(17, s.age + rint(rng, -4, 4)), rel: rint(rng, 30, 50), ethnic: rng() < ethnicMix ? s.ethnic : pick(rng, Object.keys(ETHNIC)), extra });
+  addPerson(s, rng, { role: "gebetan", gender: loveGender(s, rng), age: Math.max(17, s.age + rint(rng, -4, 4)), rel: rint(rng, 30, 50), ethnic: rng() < ethnicMix ? s.ethnic : pick(rng, Object.keys(ETHNIC)), extra });
 const single = (s) => !partner(s) && !sweetheart(s);
 const followers = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(".", ",")} jt` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace(".", ",")} rb` : `${n}`);
 
@@ -111,6 +111,8 @@ export const ACTIONS = [
   // ---------------- Cinta & keluarga ----------------
   { id: "jodoh", cat: "cinta", label: "Kenalan lewat teman", icon: "💘", minAge: 17, when: single, run: (s, rng) => { const p = crush(s, rng); return `Lewat teman, kamu kenalan dengan ${p.name} (${p.age} th, ${ETHNIC[p.ethnic].label}). Lihat di tab Relasi.`; } },
   { id: "aplikasi", cat: "cinta", label: "Coba aplikasi kencan", icon: "📲", minAge: 18, when: single, run: (s, rng) => { if (chance(rng, 0.2)) return `Match-mu ternyata akun palsu. ${bump(s, { bahagia: -3 })}`; const p = crush(s, rng, {}, 0.35); p.rel = rint(rng, 35, 60); return `Kamu match dengan ${p.name} (${p.age} th) dan langsung nyambung ngobrol. ${bump(s, { bahagia: 3 })}`; } },
+  { id: "gala", cat: "cinta", label: "Datang ke pesta selebritas", icon: "🥂", minAge: 20, cost: 3e6, when: (s) => single(s) && ((s.traits?.ketenaran ?? 0) >= 35 || s.stats.penampilan >= 80), run: (s, rng) => { if (chance(rng, 0.45)) { const p = crush(s, rng, { celeb: true, job: pick(rng, ["aktor sinetron", "penyanyi", "selebgram", "presenter TV", "atlet nasional"]), salary: rint(rng, 50, 300) * 1e6 }, 0.4); p.rel = rint(rng, 35, 55); return `Di pesta itu kamu berkenalan dengan ${p.name}, ${p.job} yang sering muncul di TV. Kalian bertukar nomor. ${bump(s, { bahagia: 4 })}`; } return `Kamu cuma foto-foto di photobooth dan pulang tanpa kenalan siapa-siapa. ${bump(s, { bahagia: 1 })}`; } },
+  { id: "mapan", cat: "cinta", label: "Nongkrong di tempat elite", icon: "🍸", minAge: 20, cost: 1.5e6, when: single, run: (s, rng) => { if (chance(rng, 0.3 + (s.stats.penampilan - 50) / 200)) { const p = crush(s, rng, { rich: true, job: pick(rng, ["pengusaha muda", "anak konglomerat", "direktur startup"]), salary: rint(rng, 60, 250) * 1e6 }, 0.4); return `Di lounge hotel bintang lima kamu berkenalan dengan ${p.name}, ${p.job}. ${bump(s, { bahagia: 3 })}`; } return `Harga minumannya bikin kaget, dan yang kamu temui cuma orang-orang yang sibuk dengan HP. ${bump(s, { bahagia: -1 })}`; } },
   { id: "taaruf", cat: "cinta", label: "Dikenalkan keluarga (ta'aruf)", icon: "🫱", minAge: 20, when: single, run: (s, rng) => { const p = crush(s, rng, { taaruf: true }, 0.8); p.rel = 55; return `Keluarga memperkenalkanmu dengan ${p.name}. Kalau cocok, kalian bisa langsung ke lamaran.`; } },
   { id: "adopsi", cat: "cinta", label: "Adopsi anak", icon: "👶", minAge: 25, cost: 10e6, when: (s) => people(s, "anak").length < 6, run: (s, rng) => { const g = rng() < 0.5 ? "L" : "P"; const k = addPerson(s, rng, { role: "anak", gender: g, age: rint(rng, 0, 6), rel: 70, extra: { adopted: true, ilmu: 50 } }); return `Setelah proses panjang di dinas sosial, kamu mengadopsi ${k.name} (${k.age} th). ${bump(s, { bahagia: 12, nama: 4 })}`; } },
 
@@ -134,7 +136,7 @@ export const ACTIONS = [
     return `Kamu menang taruhan balapan. Teman-teman bersorak. ${bump(s, { bahagia: 6, karisma: 2, nama: -2 })}`;
   } },
   { id: "clubbing", cat: "nakal", label: "Clubbing / dugem", icon: "🪩", minAge: 18, cost: 750000, run: (s, rng) => { hab(s, "miras", rng, 3, 7); let t = `Malam panjang di klub dengan musik keras. ${bump(s, { bahagia: 6, sehat: -2 })}`; if (single(s) && chance(rng, 0.25)) { const p = crush(s, rng, {}, 0.4); t += ` Kamu berkenalan dengan ${p.name}.`; } return t; } },
-  { id: "selingkuh", cat: "nakal", label: "Selingkuh", icon: "💔", minAge: 18, when: (s) => !single(s) && !people(s, "selingkuhan").length, run: (s, rng) => { const p = addPerson(s, rng, { role: "selingkuhan", gender: s.gender === "L" ? "P" : "L", age: Math.max(18, s.age + rint(rng, -8, 3)), rel: 55 }); return `Kamu diam-diam menjalin hubungan dengan ${p.name}. Sekali ketahuan, rumah tanggamu bisa hancur. ${bump(s, { bahagia: 3 })}`; } },
+  { id: "selingkuh", cat: "nakal", label: "Selingkuh", icon: "💔", minAge: 18, when: (s) => !single(s) && !people(s, "selingkuhan").length, run: (s, rng) => { const p = addPerson(s, rng, { role: "selingkuhan", gender: loveGender(s, rng), age: Math.max(18, s.age + rint(rng, -8, 3)), rel: 55 }); return `Kamu diam-diam menjalin hubungan dengan ${p.name}. Sekali ketahuan, rumah tanggamu bisa hancur. ${bump(s, { bahagia: 3 })}`; } },
   { id: "psk", cat: "nakal", label: "Pakai jasa PSK", icon: "🏨", minAge: 18, cost: 1.5e6, run: (s, rng) => {
     const r = rng();
     let t = "Kamu menyewa jasa PSK. Uangnya habis, dan setelahnya yang tersisa rasa bersalah.";
@@ -172,11 +174,12 @@ export function vicesYear(s, rng, flowFn) {
   if (affair) {
     const sp = partner(s) ?? sweetheart(s);
     if (!sp) affair.role = "pacar";
-    else if (chance(rng, 0.35)) {
+    else if (!sp.open && chance(rng, 0.35)) {
+      sp.trust = clamp((sp.trust ?? 70) - 40);
       log(s, `${sp.name} memergoki perselingkuhanmu dengan ${affair.name}. ${bump(s, { bahagia: -12, nama: -10 })}`, "bad");
       sp.rel = clamp(sp.rel - 45);
       affair.role = "mantan";
-      if (sp.role === "pasangan" && chance(rng, 0.55)) { sp.role = "mantan"; log(s, `${sp.name} menggugat cerai. Anak-anak ikut terluka.`, "bad"); people(s, "anak").forEach((k) => (k.rel = clamp(k.rel - 15))); }
+      if (sp.role === "pasangan" && chance(rng, 0.55)) { sp.role = "mantan"; s.flags.divorced = true; log(s, `${sp.name} menggugat cerai. Anak-anak ikut terluka.`, "bad"); people(s, "anak").forEach((k) => (k.rel = clamp(k.rel - 15))); }
       else if (sp.role === "pacar") sp.role = "mantan";
     }
   }

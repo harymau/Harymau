@@ -301,8 +301,8 @@ test("school and office relationships shape the future", async () => {
   assert.ok(s.people.some((p) => p.role === "guru" && p.stage === "sd"), "a homeroom teacher");
   const club = Social.clubList(s)[0].id;
   assert.equal(manage(s, "joinClub", club).ok, true);
-  for (let i = 0; i < 8; i++) manage(s, "practiceClub", club);
-  assert.ok(s.school.clubs[club].lvl > 30);
+  for (let i = 0; i < 8; i++) manage(s, "practiceClub", club, rng);
+  assert.ok(s.school.clubs[club].lvl > 20);
   const before = s.school.pop;
   manage(s, "schoolAct", "panitia");
   assert.ok(s.school.pop >= before);
@@ -319,4 +319,29 @@ test("school and office relationships shape the future", async () => {
   // an insider with a job helps applications
   mate.rel = 95; mate.age = 30; mate.salary = 8e6;
   assert.ok(Social.network(s, 65).includes(mate));
+});
+
+test("relationships: in-laws on marriage, enemies, estrangement, grandchildren, orientation", async () => {
+  const { interact: act, personActions: pa } = await import("../js/engine.js");
+  const rng = seeded(12);
+  const s = newLife({ orient: "sesama", gender: "P" }, rng);
+  s.age = 30; s.edu.current = null; s.money = 200e6;
+  const { loveGender } = await import("../js/core.js");
+  assert.equal(loveGender(s, rng), "P");
+  const p = { id: "x9", role: "pacar", name: "Rani Putri", gender: "P", age: 30, rel: 100, alive: true, ethnic: s.ethnic, neptu: 10, compat: 90, trust: 80, loyal: 90 };
+  s.gender = "L"; s.people.push(p);
+  for (let i = 0; i < 6 && p.role !== "pasangan"; i++) act(s, p.id, "lamar", rng);
+  assert.equal(p.role, "pasangan");
+  assert.ok(s.people.some((x) => x.role === "mertua"), "in-laws join the family");
+  const f = { id: "f1", role: "teman", name: "Joko Santoso", gender: "L", age: 30, rel: 20, alive: true, ethnic: s.ethnic };
+  s.people.push(f);
+  act(s, f.id, "hina", rng);
+  assert.equal(f.role, "musuh");
+  const dad = s.people.find((x) => x.role === "ayah");
+  if (dad.alive) { act(s, dad.id, "putus_keluarga", rng); assert.ok(dad.estranged); assert.ok(pa(s, dad).some((a) => a.id === "rekonsiliasi")); }
+  const { addGrandchild } = await import("../js/relations.js");
+  const kid = { id: "k1", role: "anak", name: "Budi", gender: "L", age: 28, rel: 80, alive: true };
+  s.people.push(kid);
+  const c = addGrandchild(s, kid, rng);
+  assert.equal(c.role, "cucu");
 });

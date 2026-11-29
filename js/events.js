@@ -4,7 +4,8 @@ import { chance, pick, rint, rupiah } from "./util.js";
 import { ETHNIC, jodohWeton } from "./data.js";
 import { MORE_EVENTS } from "./events_life.js";
 import { joinClub } from "./social.js";
-import { addDebt, addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, person, sweetheart } from "./core.js";
+import { addGrandchild } from "./relations.js";
+import { loveGender, addDebt, addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, person, sweetheart } from "./core.js";
 
 const salaryMonth = (s) => (s.job ? s.job.salary : 0);
 const fmt = (n) => rupiah(n);
@@ -102,8 +103,7 @@ export const EVENTS = [
   {
     id: "naksir", minAge: 13, maxAge: 24, weight: 2.5, when: (s) => !sweetheart(s) && !partner(s),
     prepare: (s, rng) => {
-      const g = s.gender === "L" ? "P" : "L";
-      const p = addPerson(s, rng, { role: "gebetan", gender: g, age: s.age + rint(rng, -1, 2), rel: rint(rng, 30, 55), ethnic: rng() < 0.65 ? s.ethnic : pick(rng, Object.keys(ETHNIC)) });
+      const p = addPerson(s, rng, { role: "gebetan", gender: loveGender(s, rng), age: s.age + rint(rng, -1, 2), rel: rint(rng, 30, 55), ethnic: rng() < 0.65 ? s.ethnic : pick(rng, Object.keys(ETHNIC)) });
       return { pid: p.id, name: p.name };
     },
     text: (s, c) => `Kamu naksir ${c.name}. Senyumnya bikin kamu salah tingkah. Apa yang kamu lakukan?`,
@@ -136,7 +136,7 @@ export const EVENTS = [
     choices: [
       { label: "Bikin program air bersih", run: (s) => log(s, `Warga desa sangat terbantu. Kepala desa menangis saat perpisahan. ${bump(s, { nama: 8, bahagia: 5, sehat: -2 })}`, "good") },
       { label: "Ngajar anak-anak SD", run: (s) => log(s, `Kamu jadi "kakak KKN" favorit anak-anak. ${bump(s, { nama: 5, bahagia: 6 })}`, "good") },
-      { label: "Cinta lokasi", run: (s, rng) => { if (!sweetheart(s) && !partner(s) && chance(rng, 0.6)) { const p = addPerson(s, rng, { role: "pacar", gender: s.gender === "L" ? "P" : "L", age: s.age, rel: 70, ethnic: pick(rng, Object.keys(ETHNIC)) }); return log(s, `Kamu jadian dengan ${p.name}, teman satu posko. ${bump(s, { bahagia: 8 })}`, "big"); } return log(s, `Cintamu bertepuk sebelah tangan, tapi programmu tetap jalan. ${bump(s, { bahagia: -2, nama: 2 })}`); } },
+      { label: "Cinta lokasi", run: (s, rng) => { if (!sweetheart(s) && !partner(s) && chance(rng, 0.6)) { const p = addPerson(s, rng, { role: "pacar", gender: loveGender(s, rng), age: s.age, rel: 70, ethnic: pick(rng, Object.keys(ETHNIC)) }); return log(s, `Kamu jadian dengan ${p.name}, teman satu posko. ${bump(s, { bahagia: 8 })}`, "big"); } return log(s, `Cintamu bertepuk sebelah tangan, tapi programmu tetap jalan. ${bump(s, { bahagia: -2, nama: 2 })}`); } },
     ],
   },
   // ---------------- Adult ----------------
@@ -232,7 +232,7 @@ export const EVENTS = [
     id: "reuni", minAge: 25, maxAge: 70, weight: 1.5,
     text: () => "Grup WhatsApp alumni ramai: ada reuni akbar di hotel.",
     choices: [
-      { label: "Datang", run: (s, rng) => { pay(s, 350000); if (!partner(s) && !sweetheart(s) && chance(rng, 0.3)) { const p = addPerson(s, rng, { role: "gebetan", gender: s.gender === "L" ? "P" : "L", age: s.age, rel: 55 }); return log(s, `Kamu bertemu lagi dengan ${p.name}. Ternyata masih sendiri juga... ${bump(s, { bahagia: 5 })}`, "good"); } return log(s, `Seru melihat teman lama, walau banyak yang pamer. ${bump(s, { bahagia: 3 })}`); } },
+      { label: "Datang", run: (s, rng) => { pay(s, 350000); if (!partner(s) && !sweetheart(s) && chance(rng, 0.3)) { const p = addPerson(s, rng, { role: "gebetan", gender: loveGender(s, rng), age: s.age, rel: 55 }); return log(s, `Kamu bertemu lagi dengan ${p.name}. Ternyata masih sendiri juga... ${bump(s, { bahagia: 5 })}`, "good"); } return log(s, `Seru melihat teman lama, walau banyak yang pamer. ${bump(s, { bahagia: 3 })}`); } },
       { label: "Tidak datang", run: (s) => log(s, "Kamu cukup melihat fotonya di grup.") },
     ],
   },
@@ -264,7 +264,7 @@ export const EVENTS = [
   },
   {
     id: "cucu", minAge: 45, maxAge: 110, weight: 2, when: (s) => people(s, "anak").some((k) => k.age >= 24) && (s.flags.cucu ?? 0) < 6,
-    auto: (s, rng) => { const k = pick(rng, people(s, "anak").filter((x) => x.age >= 24)); s.flags.cucu = (s.flags.cucu ?? 0) + 1; return log(s, `${k.name} punya anak! Kamu resmi jadi ${s.gender === "L" ? "kakek" : "nenek"} (cucu ke-${s.flags.cucu}). ${bump(s, { bahagia: 10 })}`, "big"); },
+    auto: (s, rng) => { const k = pick(rng, people(s, "anak").filter((x) => x.age >= 24)); s.flags.cucu = (s.flags.cucu ?? 0) + 1; const c = addGrandchild(s, k, rng); return log(s, `${k.name} punya anak, ${c.name}! Kamu resmi jadi ${s.gender === "L" ? "kakek" : "nenek"} (cucu ke-${s.flags.cucu}). ${bump(s, { bahagia: 10 })}`, "big"); },
   },
   {
     id: "pensiun", minAge: 56, maxAge: 70, weight: 25, once: true, when: (s) => !!s.job,

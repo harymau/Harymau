@@ -47,6 +47,12 @@ export function relLabel(s, p) {
     case "kakek": case "nenek": return `${p.role === "kakek" ? "Kakek" : "Nenek"} · orang tua ${sideTxt(p.side)}`;
     case "paman": case "bibi": return `${p.role === "paman" ? "Paman" : "Bibi"} · ${p.older ? "kakak" : "adik"} ${sideTxt(p.side)}`;
     case "sepupu": return `Sepupu · anak ${p.parentCall ?? `saudara ${sideTxt(p.side)}`}`;
+    case "anak": return p.step ? "Anak tiri" : p.adopted ? "Anak angkat" : "Anak kandung";
+    case "cucu": return `Cucu · anak ${p.parentName ? p.parentName.split(" ")[0] : "anakmu"}`;
+    case "mertua": return g ? "Ayah mertua" : "Ibu mertua";
+    case "ipar": return g ? "Saudara ipar (laki-laki)" : "Saudara ipar (perempuan)";
+    case "musuh": return "Musuh";
+    case "teman": return p.bestie ? "Sahabat" : null;
     default: return null;
   }
 }
@@ -55,6 +61,8 @@ export function relLabel(s, p) {
 export function callOf(s, p) {
   switch (p.role) {
     case "kakek": case "nenek": return grandCall(s.ethnic, p.gender);
+    case "mertua": return p.gender === "L" ? "Bapak" : "Ibu";
+    case "ipar": return p.age > s.age ? `${(ELDER[s.ethnic] ?? ["Kak", "Kak"])[p.gender === "L" ? 0 : 1]} ${shortName(p.name)}` : shortName(p.name);
     case "paman": case "bibi": return `${uncleCall(s.ethnic, p.gender, p.side, p.older)} ${shortName(p.name)}`;
     case "saudara": case "sepupu": return p.age > s.age ? `${(ELDER[s.ethnic] ?? ["Kak", "Kak"])[p.gender === "L" ? 0 : 1]} ${shortName(p.name)}` : shortName(p.name);
     default: return null;

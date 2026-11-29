@@ -15,6 +15,7 @@ import * as Life from "./lifestyle.js";
 import { addExtendedFamily, KIN_ROLES, relLabel } from "./kin.js";
 import * as Social from "./social.js";
 import * as Legacy from "./legacy.js";
+import * as Rel from "./relations.js";
 import { trait, stat } from "./core.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
@@ -170,7 +171,7 @@ const BUILTIN = [
   },
 ];
 
-const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? (id === TRIAL.id ? TRIAL : getEvent(id));
+const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? (id === "dikhianati" ? Rel.DIKHIANATI : null) ?? (id === TRIAL.id ? TRIAL : getEvent(id));
 
 function makeItem(s, def, ctx, rng) {
   return { id: def.id, icon: def.icon, ctx, text: def.text(s, ctx), choices: def.choices.map((c) => c.label) };
@@ -187,6 +188,7 @@ export function ageUp(s, rng = Math.random) {
   agePeople(s, rng);
   Social.networkYear(s);
   yearlyTraits(s, rng);
+  Rel.relationsYear(s, rng);
   if (s.pregnant) birthOfChild(s, rng);
   const wasInPrison = !!s.prison;
   if (wasInPrison) prisonYear(s, rng);
@@ -270,7 +272,7 @@ function personDies(s, p, rng) {
   const roleTxt = kinTxt ? `${kinTxt.split(" · ")[0]}mu` : { ayah: "Ayahmu", ibu: "Ibumu", saudara: "Saudaramu", pasangan: "Pasanganmu", anak: "Anakmu", teman: "Temanmu", pacar: "Kekasihmu", atasan: "Atasanmu", rekan: "Rekan kerjamu" }[p.role] ?? "Kenalanmu";
   const hit = { ayah: -15, ibu: -15, pasangan: -22, anak: -28, saudara: -10, pacar: -12, kakek: -7, nenek: -7, paman: -4, bibi: -4, sepupu: -4 }[p.role] ?? -3;
   log(s, `${roleTxt} ${p.name} meninggal dunia di usia ${p.age} tahun. Tahlilan/doa bersama diadakan dan tetangga datang melayat. ${bump(s, { bahagia: hit })}`, "bad");
-  if ((p.role === "ayah" || p.role === "ibu") && (p.wealth ?? 0) >= 1 && s.age >= 15) {
+  if ((p.role === "ayah" || p.role === "ibu") && (p.wealth ?? 0) >= 1 && s.age >= 15 && !p.estranged) {
     const heirs = 1 + people(s, "saudara").length;
     const amt = Math.round((rint(rng, 15, 120) * 1e6 * p.wealth) / heirs);
     earn(s, amt);
@@ -714,6 +716,20 @@ export function personActions(s, p) {
     if (!s.pregnant) add("anak", "Program punya anak");
   }
   if (p.rel < 40 && !["atasan"].includes(p.role)) add("maaf", "Minta maaf");
+  // everyday relationship moves
+  if (s.age >= 6 && p.age >= 5 && p.role !== "musuh") add("puji", "Puji");
+  if (s.age >= 8 && p.age >= 5) add("hina", p.role === "musuh" ? "Balas sindir" : "Sindir / hina");
+  const FAMILY = ["ayah", "ibu", "kakek", "nenek", "paman", "bibi", "saudara", "sepupu", "mertua", "ipar", "anak", "cucu"];
+  if (FAMILY.includes(p.role) && s.age >= 18 && !(["anak", "cucu"].includes(p.role) && p.age < 18)) add("kunjungi", `Kunjungi${p.city ? ` di ${p.city}` : ""} (Rp 500 rb)`);
+  if (["teman", "sekelas"].includes(p.role) && p.rel >= 80 && !p.bestie && s.people.filter((x) => x.bestie && x.alive).length < 2) add("sahabat", "Jadikan sahabat");
+  if (["teman", "sekelas", "kenalan"].includes(p.role)) add("unfriend", "Akhiri pertemanan");
+  if (p.role === "musuh") add("damai", "Ajak berdamai");
+  if (FAMILY.includes(p.role) && s.age >= 18 && !p.estranged) add("putus_keluarga", "Putus hubungan");
+  if (p.estranged) add("rekonsiliasi", "Coba berdamai (rekonsiliasi)");
+  if (["pacar", "pasangan"].includes(p.role) && p.city && p.city !== s.place) { add("video_call", "Video call (LDR)"); add("kunjungi", `Terbang ke ${p.city} (Rp 2 jt)`); }
+  if (["pacar", "pasangan"].includes(p.role) && !p.open && s.age >= 20) add("buka_hubungan", "Usulkan hubungan terbuka");
+  if (p.role === "anak" && p.age >= 3 && p.age < 18) add("pola_asuh", `Pola asuh: ${{ otoriter: "tegas", demokratis: "demokratis", permisif: "bebas" }[s.parenting ?? "demokratis"]} (ubah)`);
+  if (p.role === "cucu") { if (p.age < 2) add("timang", "Gendong & ajak bercanda"); else add("main", "Ajak main"); if (p.age >= 2 && p.age < 9) add("dongeng", "Bacakan dongeng"); if (p.age >= 6 && p.age <= 22) add("jajan", "Kasih uang jajan (Rp 1 jt)"); }
   if (p.role === "pacar") add("putus", "Putus");
   if (p.role === "pasangan") add("cerai", "Cerai");
   add("debat", "Bertengkar");
@@ -751,6 +767,43 @@ function interactCore(s, pid, act, rng = Math.random) {
   const up = (n) => { const v = n > 0 ? Math.round(n * (s._scale ?? 1)) : n; p.rel = clamp(p.rel + v); s.touched[p.id] = true; };
   if (times > 4 && ["ngobrol", "curhat", "nasihat", "gosip", "pdkt"].includes(act)) { delete s._scale; return { ok: true, msg: `${p.name} mulai bosan karena kamu terus-terusan mengajaknya bicara tahun ini.` }; }
   switch (act) {
+    case "puji": {
+      const ok = chance(rng, 0.65 + (s.stats.karisma - 50) / 200);
+      if (ok) { up(rint(rng, 3, 8)); msg = `Kamu memuji ${p.name} ${pick(rng, ["soal penampilannya", "soal kerja kerasnya", "soal masakannya", "soal caranya mendidik anak", "soal selera musiknya"])}. Dia tersipu. ${bump(s, { karisma: 1 })}`; }
+      else { up(-2); msg = `Pujianmu ke ${p.name} terdengar seperti basa-basi. Dia cuma tersenyum tipis.`; }
+      break;
+    }
+    case "hina": {
+      up(-rint(rng, 10, 25));
+      trait(s, "karma", -2);
+      if (p.role === "musuh") { msg = `Kamu membalas sindiran ${p.name} di depan banyak orang. ${chance(rng, 0.5) ? `Dia malu dan pergi. ${bump(s, { bahagia: 3 })}` : `Dia balik menyerang dan kamu yang jadi bahan omongan. ${bump(s, { nama: -3 })}`}`; break; }
+      msg = `Kamu menyindir ${p.name} soal ${pick(rng, ["penampilannya", "pekerjaannya", "keluarganya", "kebiasaannya"])}. Suasana langsung dingin. ${bump(s, { nama: -1 })}`;
+      if (p.rel < 15 && ["teman", "sekelas", "rekan", "kenalan", "ipar", "sepupu"].includes(p.role)) { p.prevRole = p.role; p.role = "musuh"; p.rel = 10; msg += ` ${p.name} sekarang menganggapmu musuh.`; }
+      break;
+    }
+    case "kunjungi": {
+      const cost = ["pacar", "pasangan"].includes(p.role) ? 2e6 : 500000;
+      const e = need(cost); if (e) return e;
+      pay(s, cost); up(rint(rng, 8, 14));
+      msg = ["pacar", "pasangan"].includes(p.role) ? `Kamu terbang ke ${p.city} untuk menemui ${p.name}. Rindunya terbayar. ${bump(s, { bahagia: 6 })}` : `Kamu berkunjung ke rumah ${p.name} membawa ${pick(rng, ["buah tangan", "martabak", "kue lapis", "sekotak bakpia"])}. ${p.age >= 60 ? "Dia senang sekali dikunjungi." : "Kalian ngobrol sampai sore."} ${bump(s, { bahagia: 4 })}`;
+      break;
+    }
+    case "sahabat": p.bestie = true; up(5); msg = `Kamu dan ${p.name} resmi jadi sahabat. Tempat cerita apa saja, kapan saja. ${bump(s, { bahagia: 5 })}`; break;
+    case "unfriend": p.gone = true; s.people = s.people.filter((x) => !x.gone); trait(s, "karma", -1); return { ok: true, msg: log(s, `Kamu memutuskan pertemanan dengan ${p.name} dan berhenti mengikuti media sosialnya.`) };
+    case "damai": if (chance(rng, 0.3 + s.stats.karisma / 250)) { p.role = p.prevRole ?? "kenalan"; p.rel = 40; trait(s, "karma", 3); msg = `Kamu dan ${p.name} akhirnya berdamai. Tidak jadi sahabat, tapi tidak lagi saling sindir. ${bump(s, { bahagia: 3 })}`; } else { up(-3); msg = `${p.name} menolak berdamai. "Telat," katanya.`; } break;
+    case "putus_keluarga": p.estranged = true; p.rel = 0; msg = `Kamu memutuskan hubungan dengan ${p.name}. Nomornya kamu blokir, dan kamu tidak datang lagi ke acara keluarga. ${bump(s, { bahagia: -4, nama: -2 })}`; break;
+    case "rekonsiliasi": if (chance(rng, 0.35 + s.stats.karisma / 300 + (s.traits?.karma ?? 50) / 400)) { delete p.estranged; p.rel = 40; trait(s, "karma", 4); msg = `Setelah bertahun-tahun, kamu dan ${p.name} duduk bersama dan saling memaafkan. ${bump(s, { bahagia: 8 })}`; } else msg = `${p.name} belum mau bicara denganmu. Mungkin butuh waktu lebih lama.`; break;
+    case "video_call": up(rint(rng, 3, 7)); msg = `Kamu dan ${p.name} video call sampai tertidur. Jarak memang berat, tapi masih bisa dijalani. ${bump(s, { bahagia: 2 })}`; break;
+    case "buka_hubungan": {
+      if (chance(rng, 0.12)) { p.open = true; msg = `${p.name} setuju menjalani hubungan terbuka, dengan aturan yang kalian sepakati berdua.`; }
+      else { up(-20); p.trust = clamp((p.trust ?? 70) - 25); msg = `${p.name} tersinggung berat: "Kamu pikir aku apa?" Kepercayaannya padamu turun. ${bump(s, { bahagia: -4 })}`; }
+      break;
+    }
+    case "pola_asuh": {
+      const order = ["demokratis", "otoriter", "permisif"];
+      s.parenting = order[(order.indexOf(s.parenting ?? "demokratis") + 1) % 3];
+      return { ok: true, msg: log(s, `Kamu mengubah pola asuh jadi ${{ otoriter: "tegas: aturan ketat, nilai harus bagus", demokratis: "demokratis: aturan dibicarakan bersama", permisif: "bebas: anak boleh melakukan hampir apa saja" }[s.parenting]}.`) };
+    }
     case "belajar_bareng": up(rint(rng, 6, 10)); msg = `Kamu belajar bareng ${p.name} sampai materi yang susah akhirnya masuk. ${bump(s, { ilmu: rint(rng, 2, 3) })}`; break;
     case "tanya_guru": up(rint(rng, 5, 9)); msg = `Kamu bertanya ke ${p.name} soal materi yang belum kamu pahami. ${bump(s, { ilmu: rint(rng, 1, 3) })}`; break;
     case "rekomendasi": {
@@ -827,7 +880,7 @@ function interactCore(s, pid, act, rng = Math.random) {
     case "bulan_madu": { const e = need(10e6); if (e) return e; pay(s, 10e6); s.flags.bulanMadu = true; up(20); msg = `Kamu dan ${p.name} berbulan madu di ${pick(rng, ["Bali", "Lombok", "Labuan Bajo", "Raja Ampat"])}. ${bump(s, { bahagia: 12 })}`; break; }
     case "maaf": up(rint(rng, 8, 16)); msg = `Kamu meminta maaf dengan tulus kepada ${p.name}. Hubungan kalian membaik.`; break;
     case "tembak": {
-      if (chance(rng, (p.rel - 20) / 70 + s.stats.nama / 500 + (s.stats.penampilan - 50) / 250 + (s.stats.karisma - 50) / 300)) { p.role = "pacar"; up(10); msg = `${p.name} menerima perasaanmu. Kalian resmi bersama! ${bump(s, { bahagia: 10 })}`; }
+      if (chance(rng, (p.rel - 20) / 70 + s.stats.nama / 500 + (s.stats.penampilan - 50) / 250 + (s.stats.karisma - 50) / 300 + ((p.compat ?? 60) - 60) / 200 - (p.rich ? 0.1 : 0) + (p.rich ? (netWorth(s) > 1e9 ? 0.15 : 0) : 0))) { p.role = "pacar"; up(10); msg = `${p.name} menerima perasaanmu. Kalian resmi bersama! ${bump(s, { bahagia: 10 })}`; }
       else { up(-15); msg = `${p.name} belum bisa menerima. Dekati lagi pelan-pelan. ${bump(s, { bahagia: -6 })}`; }
       break;
     }
@@ -845,7 +898,7 @@ function interactCore(s, pid, act, rng = Math.random) {
     case "vet": { const e = need(300000); if (e) return e; pay(s, 300000); p.lifespan += 1; up(5); msg = `Dokter hewan memeriksa ${p.name}. Sehat dan lincah!`; break; }
     case "lepas": p.alive = false; p.role = "mantan peliharaan"; msg = `Kamu menyerahkan ${p.name} ke penampungan hewan. ${bump(s, { bahagia: -4 })}`; break;
     case "putus": p.role = "mantan"; msg = `Kamu putus dengan ${p.name}. ${bump(s, { bahagia: -6 })}`; break;
-    case "cerai": p.role = "mantan"; msg = `Kamu bercerai dengan ${p.name}. Keluarga besar ramai membicarakannya. ${bump(s, { bahagia: -12, nama: -5 })}`; break;
+    case "cerai": p.role = "mantan"; s.flags.divorced = true; msg = `Kamu bercerai dengan ${p.name}. Keluarga besar ramai membicarakannya. ${bump(s, { bahagia: -12, nama: -5 })}`; break;
     case "debat": up(-rint(rng, 8, 18)); msg = `Kamu bertengkar hebat dengan ${p.name}. ${bump(s, { bahagia: -3 })}`; break;
     default: return { ok: false, msg: "Tidak dikenal." };
   }
@@ -856,6 +909,16 @@ function interactCore(s, pid, act, rng = Math.random) {
 }
 
 function propose(s, p, rng) {
+  if (p.gender === s.gender) {
+    // not recognised in Indonesia: the only route is a wedding abroad
+    if (!s.docs?.paspor) return { ok: false, msg: `Pernikahan sesama jenis belum diakui hukum Indonesia. Kalau ingin menikah, kalian harus melangsungkannya di luar negeri, dan kamu butuh paspor dulu.` };
+    if (s.money < 40e6) return { ok: false, msg: "Menikah di luar negeri butuh sekitar Rp 40 juta untuk perjalanan dan pengurusan dokumen." };
+    if (!chance(rng, (p.rel - 30) / 50)) { p.rel = clamp(p.rel - 8); return { ok: true, msg: log(s, `${p.name} belum siap mengambil langkah sebesar itu.`, "bad") }; }
+    pay(s, 40e6);
+    p.role = "pasangan"; p.abroadMarriage = true; p.rel = clamp(p.rel + 15);
+    Rel.addInLaws(s, p, rng);
+    return { ok: true, msg: log(s, `Kamu dan ${p.name} menikah di luar negeri dalam upacara kecil. Di Indonesia pernikahan kalian tidak tercatat, dan tidak semua keluarga datang, tapi kalian bahagia. ${bump(s, { bahagia: 15 })}`, "big") };
+  }
   const custom = ETHNIC[p.ethnic].wedding;
   const own = ETHNIC[s.ethnic].wedding;
   const cost = Math.round(Math.max(custom.cost, own.cost) * (0.8 + rng() * 0.4));
@@ -875,6 +938,9 @@ function propose(s, p, rng) {
   const jobs = JOBS.filter((j) => j.salary < 9e6 && !j.abroad && !j.viral);
   if (chance(rng, 0.6)) { const j = pick(rng, jobs); p.job = j.title; p.salary = j.salary; }
   const mixed = p.ethnic !== s.ethnic ? ` Pernikahan dua budaya: ${own.name} bertemu ${custom.name}.` : "";
+  const fam = Rel.addInLaws(s, p, rng);
+  const step = fam.filter((x) => x.step);
+  if (step.length) log(s, `${p.name} membawa ${step.length === 1 ? "seorang anak" : `${step.length} anak`} dari pernikahan sebelumnya: ${step.map((x) => x.name).join(", ")}. Sekarang mereka juga anakmu.`);
   if (simple) return { ok: true, msg: log(s, `Kamu menikah dengan ${p.name} secara sederhana, hanya dihadiri keluarga inti (${fmt(simpleCost)}). Tetangga sedikit berbisik, tapi kalian bahagia. ${bump(s, { bahagia: 14, nama: -1 })}`, "big") };
   return { ok: true, msg: log(s, `Kamu menikah dengan ${p.name}! Acara ${custom.name} digelar meriah, ${custom.note}.${mixed} Total biaya ${fmt(cost)}, kamu menanggung ${fmt(yours)}. ${bump(s, { bahagia: 18, nama: 5 })}`, "big") };
 }
