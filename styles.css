@@ -44,6 +44,23 @@
     color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+    --bg-1: #0b0d2e;
+    --bg-2: #140c35;
+    --aurora-a: #5b3cff;
+    --aurora-b: #1e7bff;
+    --aurora-c: #c83ad6;
+    --glass: rgba(255, 255, 255, 0.09);
+    --glass-strong: rgba(28, 24, 78, 0.84);
+    --glass-soft: rgba(255, 255, 255, 0.06);
+    --glass-line: rgba(255, 255, 255, 0.22);
+    --glass-edge: rgba(255, 255, 255, 0.08);
+    --ink: #f3f2ff;
+    --ink-2: #c9c7f0;
+    --muted: #9593c8;
+    --shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    color-scheme: dark;
+  }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; }
@@ -288,3 +305,4 @@ nav.tabs {
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 700; }
 footer.credit { text-align: center; font-size: 11px; color: var(--muted); padding: 0 16px 24px; }
+:root[data-theme="dark"] .hero h1 { background-image: linear-gradient(120deg, #fff, #c9c3ff 45%, #ff9fd6); }
