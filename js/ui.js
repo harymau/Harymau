@@ -53,6 +53,17 @@ const EVENT_IC = {
   ortu_sakit: "🏥", pensiun: "🪑", jodoh_weton: "📜", lulus_sma: "🎓", pilih_jurusan: "🏛️",
 };
 
+const ICONS = {
+  hidup: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+  kegiatan: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 3v4M17 5h4"/>',
+  kerja: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  relasi: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  harta: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16.5" cy="13.5" r="1.3"/>',
+  menu: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+};
+const icon = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+const bubbles = (list) => list.map(([x, y, d, delay]) => `<span class="bubble" style="left:${x};top:${y};width:${d}px;height:${d}px;animation-delay:${delay}s" aria-hidden="true"></span>`).join("");
+
 // ---------- start screen ----------
 function renderStart() {
   const e = startForm.ethnic;
@@ -60,13 +71,13 @@ function renderStart() {
   const g = graves();
   $app.innerHTML = `
     <section class="hero">
-      <div class="kawung"></div>
-      <p class="small" style="letter-spacing:.2em;text-transform:uppercase;opacity:.75;margin:0 0 6px">Simulasi hidup Nusantara</p>
+      ${bubbles([["72%", "38px", 92, 0], ["86%", "150px", 40, 1.5], ["60%", "190px", 24, 3]])}
+      <p class="eyebrow glass">✦ Simulasi hidup Nusantara</p>
       <h1 class="serif">Urip<span>.</span></h1>
       <p>Lahir dengan weton, sekolah, ikut lomba 17-an, merantau, kondangan, menikah dengan adat, mudik, sampai jadi kakek-nenek. Satu ketukan = satu tahun hidup.</p>
       ${cont ? `<button class="btn gold block" data-act="continue" style="margin-top:8px">Lanjutkan hidup ${esc(S.name)} (${S.age} th)</button>` : ""}
     </section>
-    <form class="form" id="start">
+    <form class="form glass" id="start">
       <div class="section-title">Hidup baru</div>
       <div class="field"><label for="f-name">Nama (kosongkan untuk nama acak sesuai suku)</label><input id="f-name" maxlength="40" value="${esc(startForm.name)}" placeholder="Acak" /></div>
       <div class="field"><label>Jenis kelamin</label>
@@ -93,6 +104,7 @@ function header() {
     <div class="who">
       <div class="avatar">${esc(initials(S.name))}</div>
       <div style="min-width:0">
+        <p style="margin:0 0 1px">${S.alive ? "Halo," : "Mengenang"}</p>
         <h1 class="serif">${esc(S.name)}</h1>
         <p>${S.age} th · ${lifeStage(S.age)} · ${S.weton.name} · ${ETHNIC[S.ethnic].label} · ${esc(S.place)} · ${currentYear(S)}</p>
       </div>
@@ -109,7 +121,7 @@ function tabHidup() {
 }
 
 function energyDots() {
-  return `<div class="energy">Waktu luang tahun ini <span class="dots">${Array.from({ length: ENERGY }, (_, i) => `<i class="dot ${i < S.energy ? "on" : ""}"></i>`).join("")}</span></div>`;
+  return `<div class="energy glass">Waktu luang tahun ini <span class="dots">${Array.from({ length: ENERGY }, (_, i) => `<i class="dot ${i < S.energy ? "on" : ""}"></i>`).join("")}</span></div>`;
 }
 
 function tabKegiatan() {
@@ -178,12 +190,12 @@ function tabHarta() {
 }
 
 function statsDock() {
-  const tabs = [["hidup", "📖", "Hidup"], ["kegiatan", "🌾", "Kegiatan"], ["kerja", "💼", "Kerja"], null, ["relasi", "👨‍👩‍👧", "Relasi"], ["harta", "🏠", "Harta"], ["menu", "☰", "Menu"]];
+  const tabs = [["hidup", "Hidup"], ["kegiatan", "Kegiatan"], ["kerja", "Kerja"], null, ["relasi", "Relasi"], ["harta", "Harta"], ["menu", "Menu"]];
   return `<div class="dock">
     <div class="stats">${STAT_KEYS.map((k) => `<div class="stat ${k} ${S.stats[k] < 25 ? "low" : ""}"><label><span>${STAT_LABEL[k]}</span><span>${S.stats[k]}</span></label><div class="meter"><i style="width:${S.stats[k]}%"></i></div></div>`).join("")}</div>
     <nav class="tabs">${tabs.map((t) => t === null
       ? `<button class="ageup" data-act="ageup" aria-label="Tambah satu tahun"><big>+1</big>Tahun</button>`
-      : `<button class="tab ${tab === t[0] ? "on" : ""}" data-tab="${t[0]}"><span class="ic">${t[1]}</span>${t[2]}</button>`).join("")}</nav>
+      : `<button class="tab ${tab === t[0] ? "on" : ""}" data-tab="${t[0]}"><span class="ic">${icon(t[0])}</span>${t[1]}</button>`).join("")}</nav>
   </div>`;
 }
 
@@ -218,6 +230,7 @@ function renderDeath() {
 function renderModal() {
   if (S && S.alive && S.queue.length) {
     const q = S.queue[0];
+    $toast.classList.remove("show"); // never cover a new question with the previous result
     $modal.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true">
       <div class="event-ic">${EVENT_IC[q.id] ?? "✨"}</div>
       <p class="small muted" style="margin:0 0 4px">Usia ${S.age} · ${currentYear(S)}</p>
