@@ -75,9 +75,13 @@ for (const k of ["sekolah", "kantor"]) {
   if (await act.count()) await act.click();
   await shot(`09-${k}`);
 }
-// the menu now opens from the avatar
-await p.click(".top [data-tab='menu']");
-await p.click(".sheet [data-act='close']");
+// every menu page opens
+for (const page of ["profil", "silsilah", "statistik", "wasiat", "tantangan", "pencapaian", "mesin", "sutradara", "graves"]) {
+  await p.click(".top [data-tab='menu']");
+  await p.click(`.sheet [data-act='${page}']`);
+  await shot(`10-${page}`);
+  await p.locator(".overlay").click({ position: { x: 5, y: 5 } });
+}
 
 // play until death
 let guard = 0;

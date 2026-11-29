@@ -9,6 +9,7 @@ export function flow(s, cat, amount) {
   const n = Math.round(amount);
   if (!n) return 0;
   s.money = Math.round(s.money + n);
+  if (n > 0) { s.lifeStats ??= {}; s.lifeStats.earned = (s.lifeStats.earned ?? 0) + n; }
   s.ledgerNow ??= {};
   s.ledgerNow[cat] = (s.ledgerNow[cat] ?? 0) + n;
   return n;

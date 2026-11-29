@@ -48,6 +48,28 @@ export function pay(s, amount) {
 }
 export function earn(s, amount) {
   s.money = Math.round(s.money + amount);
+  if (amount > 0) stat(s, "earned", amount);
+}
+
+// ---- hidden & extra attributes ------------------------------------------------------------
+export const TRAIT_KEYS = ["karma", "kesuburan", "tekad", "disiplin", "ketenaran", "reputasiJalanan"];
+export const TRAIT_LABEL = { karma: "Karma", kesuburan: "Kesuburan", tekad: "Tekad", disiplin: "Disiplin", ketenaran: "Ketenaran", reputasiJalanan: "Reputasi jalanan" };
+/** Changes a trait (0–100) and returns a short "+2 Karma" text, or "" when hidden. */
+export function trait(s, k, d, show = false) {
+  s.traits ??= {};
+  const before = s.traits[k] ?? 50;
+  s.traits[k] = clamp(Math.round(before + d));
+  const v = s.traits[k] - before;
+  return show && v ? `${v > 0 ? "+" : ""}${v} ${TRAIT_LABEL[k]}` : "";
+}
+/** Lifetime counters for the life statistics page. */
+export function stat(s, k, n = 1) {
+  s.lifeStats ??= {};
+  s.lifeStats[k] = (s.lifeStats[k] ?? 0) + n;
+}
+export function statMax(s, k, v) {
+  s.lifeStats ??= {};
+  s.lifeStats[k] = Math.max(s.lifeStats[k] ?? 0, v);
 }
 
 export const people = (s, ...roles) => s.people.filter((p) => p.alive && (!roles.length || roles.includes(p.role)));

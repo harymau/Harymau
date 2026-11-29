@@ -8,7 +8,7 @@ import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
-  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social,
+  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs,
 } from "./engine.js";
 
 const SAVE = "hyrup.save.v1";
@@ -26,7 +26,27 @@ if (S) migrate(S);
 let tab = "hidup";
 let sub = { harta: "keuangan", kegiatan: "sehat", kerja: "karier", lowongan: "bisa", gaya: "belanja", toko: "gadget", trip: "lokal" };
 let sheet = null; // { kind: "person", id } | { kind: "menu" } | { kind: "graves" }
-let startForm = { name: "", gender: "", ethnic: "", place: "" };
+let startForm = { name: "", gender: "", ethnic: "", place: "", orient: "lawan", challenge: "" };
+const ACHV = "hyrup.achv.v1";
+const JULUKAN = "hyrup.julukan.v1";
+const SNAP = "hyrup.snap.v1";
+const CHAL = "hyrup.tantangan.v1";
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } } };
+/** Unlocks achievements this life has earned; returns the new ones. */
+function unlockAchievements() {
+  if (!S) return [];
+  const have = store.get(ACHV, {});
+  const fresh = Legacy.checkAchievements(S).filter((id) => !have[id]);
+  for (const id of fresh) have[id] = { by: S.name, at: Date.now() };
+  if (fresh.length) store.set(ACHV, have);
+  return fresh.map((id) => Legacy.ACHIEVEMENTS.find((a) => a.id === id));
+}
+function snapshot() {
+  if (!S || !S.alive) return;
+  const snaps = store.get(SNAP, []).filter((x) => x.name === S.name);
+  snaps.push({ name: S.name, age: S.age, data: JSON.stringify(S) });
+  store.set(SNAP, snaps.slice(-6));
+}
 
 // ---------- storage ----------
 function load() {
@@ -39,6 +59,12 @@ function graves() {
   try { return JSON.parse(localStorage.getItem(GRAVE)) ?? []; } catch { return []; }
 }
 function bury(o) {
+  o.julukan = Legacy.epithet(S);
+  o.generation = S.dynasty?.generation ?? 1;
+  const col = store.get(JULUKAN, {});
+  col[o.julukan.id] = (col[o.julukan.id] ?? 0) + 1;
+  store.set(JULUKAN, col);
+  if (S.challenge?.done) { const done = store.get(CHAL, {}); done[S.challenge.id] = (done[S.challenge.id] ?? 0) + 1; store.set(CHAL, done); }
   try { localStorage.setItem(GRAVE, JSON.stringify([o, ...graves()].slice(0, 30))); } catch { /* ignore */ }
 }
 
@@ -102,6 +128,14 @@ function renderStart() {
       </div>
       <div class="field"><label for="f-place">Kota kelahiran</label>
         <select id="f-place" ${e ? "" : "disabled"}><option value="">Acak</option>${e ? ETHNIC[e].places.map((p) => `<option ${p === startForm.place ? "selected" : ""}>${p}</option>`).join("") : ""}</select>
+      </div>
+      <div class="field"><label>Tertarik pada</label>
+        <div class="seg" style="grid-template-columns:repeat(3,1fr)">
+          ${[["lawan", "Lawan jenis"], ["sesama", "Sesama jenis"], ["keduanya", "Keduanya"]].map(([v, l]) => `<button type="button" data-orient="${v}" class="${startForm.orient === v ? "on" : ""}">${l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="field"><label for="f-chal">Tantangan (opsional)</label>
+        <select id="f-chal"><option value="">Tanpa tantangan</option>${(() => { const w = Legacy.weeklyChallenge(); return [`<option value="${w.id}" ${startForm.challenge === w.id ? "selected" : ""}>⭐ Minggu ini: ${w.label}</option>`, ...Legacy.CHALLENGES.filter((c) => c.id !== w.id).map((c) => `<option value="${c.id}" ${startForm.challenge === c.id ? "selected" : ""}>${c.label}</option>`)].join(""); })()}</select>
       </div>
       <button class="btn block" type="submit">Mulai hidup</button>
       ${g.length ? `<button class="btn ghost block" type="button" data-act="graves">🪦 Riwayat ${g.length} kehidupan sebelumnya</button>` : ""}
@@ -468,9 +502,13 @@ function renderDeath() {
       <dt>Pasangan</dt><dd>${o.spouse ? esc(o.spouse) : "—"}</dd>
       <dt>Anak</dt><dd>${o.kids.length ? esc(o.kids.join(", ")) : "—"}</dd>
       <dt>Warisan</dt><dd>${rupiah(o.worth)}</dd>
+      <dt>Julukan</dt><dd>"${esc(Legacy.epithet(S).label)}"</dd>
+      ${S.dynasty?.generation > 1 ? `<dt>Generasi</dt><dd>ke-${S.dynasty.generation} keluarga ${esc(S.dynasty.name)}</dd>` : ""}
     </dl></div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-      <button class="btn block" data-act="new">Mulai hidup baru</button>
+      ${(() => { const h = heirs(S); return h.length ? `<div class="section-title" style="text-align:left">Lanjutkan sebagai anak</div>${h.map((k) => `<button class="btn block" data-heir="${k.id}">👪 ${esc(k.name)} (${k.age} th)</button>`).join("")}` : ""; })()}
+      ${store.get(SNAP, []).some((x) => x.name === S.name) ? `<button class="btn ghost block" data-act="mesin">⏳ Mesin waktu: kembali ke tahun sebelumnya</button>` : ""}
+      <button class="btn ${heirs(S).length ? "ghost" : ""} block" data-act="new">Mulai hidup baru</button>
       <button class="btn ghost block" data-act="readlife">📖 Baca kisah hidupnya</button>
     </div></section></div>`;
 }
@@ -544,15 +582,87 @@ function renderModal() {
   } else if (sheet.kind === "menu") {
     inner = `<h2 class="serif">Menu</h2>
       <div class="choices" style="margin-top:12px">
-        <button class="choice" data-act="graves">🪦 Riwayat kehidupan</button>
+        <button class="choice" data-act="profil">🪪 Profil & status</button>
+        <button class="choice" data-act="silsilah">🌳 Silsilah keluarga</button>
+        <button class="choice" data-act="statistik">📊 Statistik hidup</button>
+        <button class="choice" data-act="wasiat">📜 Wasiat</button>
+        <button class="choice" data-act="tantangan">🎯 Tantangan</button>
+        <button class="choice" data-act="pencapaian">🏅 Pencapaian & julukan</button>
+        <button class="choice" data-act="mesin">⏳ Mesin waktu</button>
+        <button class="choice" data-act="sutradara">🎬 Mode sutradara</button>
+        <button class="choice" data-act="graves">🏆 Papan peringkat & riwayat</button>
         <button class="choice" data-act="restart">🔁 Akhiri & mulai hidup baru</button>
         <button class="choice" data-act="close">Tutup</button>
       </div>
       <p class="small muted" style="margin-top:14px">Permainan tersimpan otomatis di browser ini.</p>`;
   } else if (sheet.kind === "graves") {
     const g = graves();
-    inner = `<h2 class="serif">Riwayat kehidupan</h2>${g.length ? `<div class="card" style="margin-top:12px">${g.map((o) => `<div class="row"><div class="grow"><div class="title">${esc(o.name)} <span class="muted small">${o.years}</span></div><div class="sub">${esc(o.job)} · ${rupiah(o.worth)} · ${esc(o.cause)}</div></div></div>`).join("")}</div>` : `<p class="muted">Belum ada.</p>`}
+    sheet.sort ??= "baru";
+    const sorted = [...g].sort((a, b) => (sheet.sort === "kaya" ? b.worth - a.worth : sheet.sort === "umur" ? b.age - a.age : 0));
+    inner = `<h2 class="serif">Papan peringkat</h2>
+      <div class="pills" style="margin:10px 0">${[["baru", "Terbaru"], ["kaya", "Terkaya"], ["umur", "Terpanjang umur"]].map(([k, l]) => `<button class="pillbtn ${sheet.sort === k ? "on" : ""}" data-sortg="${k}">${l}</button>`).join("")}</div>
+      ${sorted.length ? `<div class="card">${sorted.map((o, i) => `<div class="row"><b style="width:22px">${sheet.sort === "baru" ? "" : i + 1}</b><div class="grow"><div class="title">${esc(o.name)} <span class="muted small">${o.years}${o.generation > 1 ? ` · gen ${o.generation}` : ""}</span></div><div class="sub">${o.julukan ? `"${esc(o.julukan.label)}" · ` : ""}${esc(o.job)} · ${rupiah(o.worth)} · ${esc(o.cause)}</div></div></div>`).join("")}</div>` : `<p class="muted">Belum ada.</p>`}
       <button class="btn ghost block" style="margin-top:14px" data-act="close">Tutup</button>`;
+  } else if (sheet.kind === "profil") {
+    const b = (l, v, max = 100) => `<div class="stat"><label><span>${l}</span><span>${v}</span></label><div class="meter"><i style="width:${(v / max) * 100}%"></i></div></div>`;
+    inner = `<h2 class="serif">${esc(S.name)}</h2>
+      <p class="small muted">${S.gender === "L" ? "Laki-laki" : "Perempuan"} · lahir ${S.birthDate ?? S.birthYear} (${S.weton.name}) · ${S.age} th · ${esc(S.place)}, ${S.country ?? "Indonesia"} · ${ETHNIC[S.ethnic].label} · tertarik pada ${{ lawan: "lawan jenis", sesama: "sesama jenis", keduanya: "keduanya" }[S.orient ?? "lawan"]}</p>
+      <div class="section-title">Atribut</div>
+      <div class="stats" style="grid-template-columns:repeat(2,1fr)">${STAT_KEYS.map((k) => b(STAT_LABEL[k], S.stats[k])).join("")}${Legacy.traitLines(S).map(([, l, v]) => b(l, v)).join("")}</div>
+      <div class="section-title">Status</div>
+      <div class="card"><dl class="kv small">${Legacy.statusLines(S).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "silsilah") {
+    const t = Legacy.familyTree(S);
+    const chip = (p) => `<span class="pill ${p.gender === "P" ? "" : "gray"}">${esc(p.name)}${p.age != null ? ` · ${p.age}` : ""}</span>`;
+    const lvl = (title, list) => (list.length ? `<div class="tree-row"><div class="small muted">${title}</div><div class="tags" style="justify-content:flex-start;margin:4px 0 10px">${list.map(chip).join("")}</div></div>` : "");
+    inner = `<h2 class="serif">Silsilah keluarga ${esc(S.dynasty?.name ?? "")}</h2>
+      ${t.ancestors.length ? `<div class="card" style="margin:10px 0"><div class="small muted">Leluhur (generasi sebelumnya)</div>${t.ancestors.map((a, i) => `<div class="row" style="padding:6px 0"><b>${i + 1}</b><div class="grow"><div class="title">${esc(a.name)} <span class="muted small">${a.years}</span></div><div class="sub">"${esc(a.julukan)}" · ${esc(a.job)} · ${rupiah(a.worth)}</div></div></div>`).join("")}</div>` : ""}
+      ${lvl("Kakek & nenek", t.grand)}${lvl("Orang tua", t.parents)}${lvl("Paman & bibi", t.uncles)}
+      <div class="tree-row"><div class="small muted">Kamu (generasi ke-${S.dynasty?.generation ?? 1})</div><div class="tags" style="justify-content:flex-start;margin:4px 0 10px"><span class="pill">⭐ ${esc(S.name)} · ${S.age}</span>${t.spouse.map(chip).join("")}</div></div>
+      ${lvl("Saudara kandung", t.siblings)}${lvl("Sepupu", t.cousins)}${lvl("Anak", t.kids)}${lvl("Cucu", t.grandkids)}
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "statistik") {
+    inner = `<h2 class="serif">Statistik hidup</h2><div class="card" style="margin-top:10px"><dl class="kv small">${Legacy.lifeStatLines(S).map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === "number" ? v.toLocaleString("id-ID") : esc(v)}</dd>`).join("")}</dl></div>
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "wasiat") {
+    const kids = heirs(S);
+    const shares = Legacy.estateShares(S);
+    inner = `<h2 class="serif">Wasiat</h2><p class="small muted">Menentukan pembagian harta saat kamu meninggal. Ahli waris utama menerima usaha, properti, kendaraan, dan koleksi. Kamu bisa melanjutkan hidup sebagai salah satu anakmu.</p>
+      <div class="choices">${Legacy.WILL_OPTIONS.map(([k, l]) => `<button class="choice ${S.will?.type === k ? "on" : ""}" data-will="${k}" data-heirid="${S.will?.heir ?? ""}">${S.will?.type === k ? "✅ " : ""}${l}</button>`).join("")}</div>
+      ${kids.length ? `<div class="section-title">Ahli waris utama (usaha & properti)</div><div class="pills">${kids.map((k) => `<button class="pillbtn ${(S.will?.heir ?? kids.sort((a, b) => b.age - a.age)[0].id) === k.id ? "on" : ""}" data-will="${S.will?.type ?? "rata"}" data-heirid="${k.id}">${esc(k.name.split(" ")[0])}</button>`).join("")}</div>` : `<p class="small muted">Kamu belum punya anak.</p>`}
+      ${shares.length ? `<div class="section-title">Perkiraan pembagian saat ini</div><div class="card"><dl class="kv small">${shares.map((x) => `<dt>${esc(x.name)}</dt><dd>${rupiah(x.share)}</dd>`).join("")}</dl></div>` : ""}
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "tantangan") {
+    const done = store.get(CHAL, {});
+    const w = Legacy.weeklyChallenge();
+    const cur = S?.challenge && Legacy.CHALLENGES.find((c) => c.id === S.challenge.id);
+    inner = `<h2 class="serif">Tantangan</h2>
+      ${cur ? `<div class="card" style="margin:10px 0"><b>${S.challenge.done ? "✅" : "🎯"} ${esc(cur.label)}</b><div class="sub">${esc(cur.desc)}</div>${cur.goals.map(([g], i) => `<div class="sub">${S.challenge.met?.[i] ? "✔️" : "⬜"} ${esc(g)}</div>`).join("")}</div>` : `<p class="small muted">Hidup ini tidak sedang menjalani tantangan. Pilih tantangan saat memulai hidup baru.</p>`}
+      <div class="section-title">Tantangan minggu ini</div><div class="card"><b>⭐ ${esc(w.label)}</b><div class="sub">${esc(w.desc)}</div></div>
+      <div class="section-title">Arsip tantangan</div>
+      <div class="card">${Legacy.CHALLENGES.map((c) => `<div class="row" style="padding:6px 0"><div class="grow"><div class="title">${done[c.id] ? "🏆" : "🔒"} ${esc(c.label)}</div><div class="sub">${esc(c.desc)}${done[c.id] ? ` · selesai ${done[c.id]}×` : ""}</div></div></div>`).join("")}</div>
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "pencapaian") {
+    const have = store.get(ACHV, {});
+    const col = store.get(JULUKAN, {});
+    const cats = [...new Set(Legacy.ACHIEVEMENTS.map((a) => a.cat))];
+    inner = `<h2 class="serif">Pencapaian</h2><p class="small muted">${Object.keys(have).length}/${Legacy.ACHIEVEMENTS.length} terbuka, dikumpulkan dari semua kehidupan.</p>
+      ${cats.map((c) => `<div class="section-title">${c}</div><div class="card">${Legacy.ACHIEVEMENTS.filter((a) => a.cat === c).map((a) => `<div class="row" style="padding:6px 0"><span style="font-size:20px">${have[a.id] ? "🏅" : "🔒"}</span><div class="grow"><div class="title">${have[a.id] || !a.hidden ? esc(a.label) : "???"}</div><div class="sub">${have[a.id] || !a.hidden ? esc(a.desc) : "Pencapaian tersembunyi"}${have[a.id] ? ` · oleh ${esc(have[a.id].by)}` : ""}</div></div></div>`).join("")}</div>`).join("")}
+      <div class="section-title">Koleksi julukan</div>
+      <div class="card">${Legacy.EPITHET_LIST.map((e) => `<div class="row" style="padding:6px 0"><span style="font-size:20px">${col[e.id] ? "🎗️" : "🔒"}</span><div class="grow"><div class="title">${col[e.id] ? esc(e.label) : "???"}</div><div class="sub">${esc(e.desc)}${col[e.id] ? ` · ${col[e.id]}×` : ""}</div></div></div>`).join("")}</div>
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "mesin") {
+    const snaps = store.get(SNAP, []).filter((x) => x.name === S.name);
+    inner = `<h2 class="serif">Mesin waktu</h2><p class="small muted">Kembali ke awal tahun sebelumnya dan ambil keputusan berbeda. Tersimpan sampai 6 tahun terakhir.</p>
+      <div class="choices">${snaps.map((x, i) => `<button class="choice" data-rewind="${store.get(SNAP, []).indexOf(x)}">⏳ Kembali ke usia ${x.age}</button>`).reverse().join("") || `<p class="muted">Belum ada tahun yang tersimpan.</p>`}</div>
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
+  } else if (sheet.kind === "sutradara") {
+    const keys = [...STAT_KEYS.map((k) => [k, STAT_LABEL[k], S.stats[k]]), ...Legacy.traitLines(S)];
+    inner = `<h2 class="serif">Mode sutradara</h2><p class="small muted">Atur atribut karaktermu sesukamu. Kehidupan yang diubah di sini tidak bisa membuka pencapaian.</p>
+      <div class="card">${keys.map(([k, l, v]) => `<div class="row" style="padding:6px 0"><div class="grow"><div class="sub">${l}</div><input type="range" min="0" max="100" value="${v}" id="god-${k}" style="width:100%"></div><button class="btn ghost" data-god="${k}:set">Pakai</button></div>`).join("")}</div>
+      ${S.flags.sutradara ? `<p class="small" style="color:var(--bad)">Hidup ini sudah diubah lewat mode sutradara.</p>` : ""}
+      <button class="btn ghost block" style="margin-top:14px" data-tab="menu">← Menu</button>`;
   } else if (sheet.kind === "confirm-restart") {
     inner = `<h2 class="serif">Akhiri hidup ini?</h2><p class="lead">Kehidupan ${esc(S.name)} akan dicatat di riwayat dan kamu memulai hidup baru.</p>
       <div class="choices"><button class="choice" data-act="restart-yes">Ya, mulai baru</button><button class="choice" data-act="close">Batal</button></div>`;
@@ -571,16 +681,24 @@ function render() {
 // ---------- events ----------
 function afterChange(msg) {
   save();
+  const got = unlockAchievements();
+  if (got.length) msg = `🏅 Pencapaian baru: ${got.map((a) => a.label).join(", ")}${msg ? `. ${msg}` : ""}`;
   if (msg) toast(msg);
   if (S && !S.alive && !S.buried) { S.buried = true; bury(obituary(S)); save(); }
   render();
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-orient],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
+  if (d.sortg) { sheet.sort = d.sortg; renderModal(); return; }
+  if (d.orient) { startForm.orient = d.orient; renderStart(); return; }
+  if (d.heir) { const n = continueAs(S, d.heir); if (n) { S = n; store.set(SNAP, []); tab = "hidup"; sheet = null; afterChange(""); } return; }
+  if (d.rewind !== undefined) { const snap = store.get(SNAP, [])[Number(d.rewind)]; if (snap) { S = JSON.parse(snap.data); S.flags.mesinWaktu = (S.flags.mesinWaktu ?? 0) + 1; store.set(SNAP, store.get(SNAP, []).slice(0, Number(d.rewind))); sheet = null; tab = "hidup"; afterChange(`⏳ Kembali ke usia ${S.age}.`); } return; }
+  if (d.will) { const r = manage(S, "setWill", d.will, d.heirid || null); afterChange(r.msg); return; }
+  if (d.god) { const [k, v] = d.god.split(":"); const val = Number(document.getElementById(`god-${k}`).value); if (S.stats[k] !== undefined) S.stats[k] = val; else S.traits[k] = val; S.flags.sutradara = true; void v; save(); renderModal(); return; }
   if (d.tab) {
     if (d.tab === "menu") { sheet = { kind: "menu" }; renderModal(); return; }
     tab = d.tab; render(); const c = document.getElementById("content"); if (c && tab !== "hidup") c.scrollTop = 0; return;
@@ -620,6 +738,7 @@ document.addEventListener("click", (ev) => {
   switch (d.act) {
     case "ageup": {
       if (!S.alive || S.queue.length) return;
+      snapshot();
       ageUp(S);
       tab = "hidup";
       afterChange("");
@@ -629,6 +748,7 @@ document.addEventListener("click", (ev) => {
     case "new": S = null; save(); render(); return;
     case "readlife": S.readingDead = true; tab = "hidup"; render(); return;
     case "graves": sheet = { kind: "graves" }; renderModal(); return;
+    case "profil": case "silsilah": case "statistik": case "wasiat": case "tantangan": case "pencapaian": case "mesin": case "sutradara": sheet = { kind: d.act }; renderModal(); return;
     case "restart": sheet = { kind: "confirm-restart" }; renderModal(); return;
     case "restart-yes": {
       if (S.alive) { S.alive = false; S.cause = "mengakhiri cerita lebih awal"; bury(obituary(S)); }
@@ -642,6 +762,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("change", (ev) => {
   if (ev.target.id === "f-eth") { startForm.ethnic = ev.target.value; startForm.place = ""; renderStart(); }
   if (ev.target.id === "f-place") startForm.place = ev.target.value;
+  if (ev.target.id === "f-chal") startForm.challenge = ev.target.value;
 });
 document.addEventListener("input", (ev) => { if (ev.target.id === "f-name") startForm.name = ev.target.value; });
 document.addEventListener("submit", (ev) => {
@@ -652,6 +773,9 @@ document.addEventListener("submit", (ev) => {
   if (startForm.gender) opts.gender = startForm.gender;
   if (startForm.ethnic) opts.ethnic = startForm.ethnic;
   if (startForm.place) opts.place = startForm.place;
+  opts.orient = startForm.orient;
+  if (startForm.challenge) opts.challenge = startForm.challenge;
+  store.set(SNAP, []);
   S = newLife(opts);
   tab = "hidup";
   sheet = null;

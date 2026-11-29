@@ -14,10 +14,12 @@ import { storyFor } from "./stories.js";
 import * as Life from "./lifestyle.js";
 import { addExtendedFamily, KIN_ROLES, relLabel } from "./kin.js";
 import * as Social from "./social.js";
+import * as Legacy from "./legacy.js";
+import { trait, stat } from "./core.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
-export { Life, Social };
+export { Life, Social, Legacy };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -36,6 +38,12 @@ export function migrate(s) {
   s.records ??= [];
   s.items ??= [];
   s.hobbies ??= {};
+  s.traits ??= { karma: 50, kesuburan: 60, tekad: 50, disiplin: 50, ketenaran: 0, reputasiJalanan: 0 };
+  s.lifeStats ??= {};
+  s.orient ??= "lawan";
+  s.country ??= "Indonesia";
+  s.citizenship ??= "WNI";
+  s.dynasty ??= { name: s.name.split(" ").slice(-1)[0], generation: 1, lineage: [] };
   Social.ensureSchool(s);
   if (s.alive && (s.edu.current?.stage ?? null) !== s.school.stage) Social.syncSchool(s);
   if (!s.flags.kin && s.people.some((p) => p.role === "ayah")) {
@@ -110,6 +118,14 @@ export function newLife(opts = {}, rng = Math.random) {
 
   const [ay, ib] = parents(s);
   const kin = addExtendedFamily(s, rng, [ay.age, ib.age]);
+  s.traits = { karma: 50, kesuburan: rint(rng, 35, 95), tekad: rint(rng, 25, 75), disiplin: rint(rng, 25, 75), ketenaran: 0, reputasiJalanan: 0 };
+  s.orient = opts.orient ?? "lawan";
+  s.country = "Indonesia";
+  s.citizenship = "WNI";
+  s.lifeStats = {};
+  s.flags.poorStart = avgWealth(s) < 0.85;
+  s.dynasty = opts.dynasty ?? { name: s.name.split(" ").slice(-1)[0], generation: 1, lineage: [] };
+  if (opts.challenge) s.challenge = { id: opts.challenge, met: [] };
   log(s, `Kamu lahir di ${place} sebagai anak ${gender === "L" ? "laki-laki" : "perempuan"} keluarga ${e.label}, pada hari ${w.name} (neptu ${w.neptu}). Namamu ${s.name}.`, "big");
   log(s, `Ayahmu ${ay.name} (${ay.age} th) bekerja sebagai ${ay.job}; ibumu ${ib.name} (${ib.age} th) ${ib.job === "ibu rumah tangga" ? "ibu rumah tangga" : `bekerja sebagai ${ib.job}`}.${older ? ` Kamu anak ke-${older + 1} dari ${older + 1} bersaudara.` : " Kamu anak pertama."}`);
   const gp = kin.filter((p) => ["kakek", "nenek"].includes(p.role));
@@ -170,6 +186,7 @@ export function ageUp(s, rng = Math.random) {
 
   agePeople(s, rng);
   Social.networkYear(s);
+  yearlyTraits(s, rng);
   if (s.pregnant) birthOfChild(s, rng);
   const wasInPrison = !!s.prison;
   if (wasInPrison) prisonYear(s, rng);
@@ -184,6 +201,20 @@ export function ageUp(s, rng = Math.random) {
   cleanupPeople(s);
   checkDeath(s, rng);
   return s;
+}
+
+function yearlyTraits(s, rng) {
+  // fame fades unless kept up; followers keep a floor under it
+  const f = s.social?.followers ?? 0;
+  const floor = f >= 1e6 ? 70 : f >= 1e5 ? 45 : f >= 1e4 ? 20 : 0;
+  s.traits.ketenaran = Math.max(floor, Math.round((s.traits.ketenaran ?? 0) * 0.92));
+  if (s.prison && !s.prison.counted) { s.prison.counted = true; stat(s, "jailed"); trait(s, "reputasiJalanan", 8); }
+  if (s.job) s.flags.lastJob = s.job.title;
+  Legacy.yearlyLegacy(s);
+  if (Legacy.trackChallenge(s)) {
+    const c = Legacy.CHALLENGES.find((x) => x.id === s.challenge.id);
+    log(s, `🏆 Tantangan "${c.label}" selesai!`, "big");
+  }
 }
 
 function agePeople(s, rng) {
@@ -263,7 +294,7 @@ function schooling(s, rng) {
   }
   if (!cur) return;
   cur.yearsLeft -= 1;
-  bump(s, { ilmu: rint(rng, 1, 4) });
+  bump(s, { ilmu: rint(rng, 1, 4) + ((s.traits?.disiplin ?? 50) >= 65 ? 1 : 0) });
   if (cur.stage === "s2") {
     pay(s, cur.fee);
     if (cur.fee) log(s, `Biaya kuliah S2 ${fmt(cur.fee)} tahun ini.`);
@@ -557,6 +588,14 @@ export function availableActions(s) {
   return ACTIONS.filter((a) => s.age >= a.minAge && (!a.maxAge || s.age <= a.maxAge) && (!a.when || a.when(s)));
 }
 
+/** How everyday choices shape character: karma, willpower, discipline, fame. */
+const ACTION_TRAITS = {
+  berbagi: { karma: 4 }, donor: { karma: 3 }, relawan: { karma: 5 }, ibadah: { karma: 1, tekad: 1 }, kerja_bakti: { karma: 2 }, ronda: { disiplin: 1 },
+  belajar: { disiplin: 2 }, perpus: { disiplin: 1 }, bolos: { disiplin: -3, karma: -1 }, begadang: { disiplin: -2 }, yoga: { tekad: 2 }, gym: { disiplin: 1, tekad: 1 },
+  olahraga: { disiplin: 1 }, diet: { tekad: 2 }, rehab: { tekad: 5 }, selingkuh: { karma: -8 }, psk: { karma: -3 }, balap: { reputasiJalanan: 3 }, miras: { tekad: -1 }, rokok: { tekad: -1 },
+  posting: { ketenaran: 1 }, live: { ketenaran: 2 }, endorse: { ketenaran: 2 }, mengaji: { karma: 1, disiplin: 1 }, calistung: { disiplin: 1 },
+};
+
 export function doAction(s, id, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
   const a = availableActions(s).find((x) => x.id === id);
@@ -567,6 +606,8 @@ export function doAction(s, id, rng = Math.random) {
   const n = repeat(s, a.id);
   let msg = a.run(s, rng);
   delete s._scale;
+  const tr = ACTION_TRAITS[a.id];
+  if (tr && n <= 3) { const t = Object.entries(tr).map(([k, v]) => trait(s, k, v, k !== "karma")).filter(Boolean); if (t.length) msg += ` ${t.join(", ")}`; }
   if (n === 3) msg += " (Efeknya makin kecil kalau diulang terus tahun ini.)";
   log(s, msg, "neutral");
   return { ok: true, msg };
@@ -692,6 +733,9 @@ export function interact(s, pid, act, rng = Math.random) {
   if (!r.ok || !p || ["weton", "minta_promosi", "lepas"].includes(act)) return r;
   const ok = ["rekomendasi", "minta_referensi"].includes(act) ? !!r.success : act === "ngambek" ? /menyerah/.test(r.msg) : ["minta_uang", "pinjam"].includes(act) ? s.money > before.money : act === "tembak" ? p.role === "pacar" : act === "anak" ? s.pregnant && !before.preg : act === "lamar" ? p.role === "pasangan" : true;
   r.story = storyFor(s, p, act, { ok, msg: r.msg, relDelta: p.rel - before.rel });
+  if (ok && act === "tembak") stat(s, "partners");
+  if (ok && act === "lamar") stat(s, "marriages");
+  if (act === "kasih_uang" || act === "hadiah") trait(s, "karma", 1);
   return r;
 }
 
@@ -792,7 +836,7 @@ function interactCore(s, pid, act, rng = Math.random) {
     case "anak": {
       const fem = s.gender === "P" ? s : p;
       const fertile = fem.age <= 44;
-      if (fertile && chance(rng, 0.55)) { s.pregnant = true; msg = `Kabar bahagia: ${s.gender === "P" ? "kamu" : p.name} hamil! ${bump(s, { bahagia: 8 })}`; } else msg = "Belum diberi rezeki momongan tahun ini.";
+      if (fertile && chance(rng, 0.25 + (s.traits?.kesuburan ?? 60) / 200 + (p.fertility ?? 0) / 400 - Math.max(0, fem.age - 35) / 30)) { s.pregnant = true; msg = `Kabar bahagia: ${s.gender === "P" ? "kamu" : p.name} hamil! ${bump(s, { bahagia: 8 })}`; } else msg = "Belum diberi rezeki momongan tahun ini.";
       up(3);
       break;
     }
@@ -898,6 +942,7 @@ export function applyJob(s, id, rng = Math.random) {
     void boss;
   }
   delete s.flags.ref;
+  stat(s, "jobs");
   return { ok: true, hired: true, msg: log(s, `Kamu diterima sebagai ${j.title} dengan gaji ${fmt(s.job.salary)}/bulan!${helped.length ? ` ${helped.join("; ")}.` : ""} ${bump(s, { bahagia: 8, nama: 2 })}`, "big") };
 }
 
@@ -928,14 +973,14 @@ export function work(s, act, rng = Math.random) {
   repeat(s, `work:${act}`);
   let msg;
   if (act === "lembur") { const n = Math.round(s.job.salary * 0.4); earn(s, n); s.job.perf = clamp(s.job.perf + 4); msg = `Lembur berminggu-minggu menghasilkan ${fmt(n)}. ${bump(s, { sehat: -3, bahagia: -2 })}`; }
-  else if (act === "rajin") { s.job.perf = clamp(s.job.perf + rint(rng, 6, 12)); msg = `Atasanmu mulai memperhatikan kinerjamu. ${bump(s, { bahagia: -1 })}`; }
+  else if (act === "rajin") { trait(s, "disiplin", 1); s.job.perf = clamp(s.job.perf + rint(rng, 6, 12) + Math.round(((s.traits?.disiplin ?? 50) - 50) / 12)); msg = `Atasanmu mulai memperhatikan kinerjamu. ${bump(s, { bahagia: -1 })}`; }
   else if (act === "pelatihan") { s.job.perf = clamp(s.job.perf + rint(rng, 3, 6)); msg = `Kamu ikut pelatihan dan sertifikasi dari kantor. ${bump(s, { ilmu: rint(rng, 2, 4) })}`; }
   else if (act === "cuti") { s.job.perf = clamp(s.job.perf - 2); msg = `Kamu mengambil cuti seminggu untuk istirahat. ${bump(s, { bahagia: 5, sehat: 2 })}`; }
-  else if (act === "santai") { s.job.perf = clamp(s.job.perf - rint(rng, 5, 10)); msg = `Kamu kerja seadanya dan pulang tepat waktu. ${bump(s, { bahagia: 3 })}`; }
+  else if (act === "santai") { trait(s, "disiplin", -1); s.job.perf = clamp(s.job.perf - rint(rng, 5, 10)); msg = `Kamu kerja seadanya dan pulang tepat waktu. ${bump(s, { bahagia: 3 })}`; }
   else if (act === "promosi") {
     const j = JOBS.find((x) => x.id === s.job.id);
     if (j.noPromo || j.term || s.job.rank >= RANKS.length - 1) msg = "Tidak ada jenjang promosi lagi di posisimu.";
-    else if (chance(rng, (s.job.perf - 55) / 50 + s.job.years / 40 + (s.stats.karisma - 50) / 200 + officeStanding(s))) { s.job.rank += 1; s.job.salary = Math.round(s.job.salary * 1.3); s.job.title = j.title + RANKS[s.job.rank]; s.job.perf = 55; msg = `Promosi disetujui! Kamu kini ${s.job.title}, gaji ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 8, nama: 4 })}`; }
+    else if (chance(rng, (s.job.perf - 55) / 50 + s.job.years / 40 + (s.stats.karisma - 50) / 200 + officeStanding(s))) { s.job.rank += 1; stat(s, "promotions"); s.job.salary = Math.round(s.job.salary * 1.3); s.job.title = j.title + RANKS[s.job.rank]; s.job.perf = 55; msg = `Promosi disetujui! Kamu kini ${s.job.title}, gaji ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 8, nama: 4 })}`; }
     else { s.job.perf = clamp(s.job.perf - 5); msg = `"Belum saatnya," kata atasanmu. Tunjukkan kinerja lebih baik dulu. ${bump(s, { bahagia: -3 })}`; }
   }
   else if (act === "naik_gaji") {
@@ -1054,6 +1099,7 @@ export { totalDebt };
 export function crime(s, id, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
   const r = commitCrime(s, id, rng);
+  if (r.ok) { stat(s, "crimes"); trait(s, "karma", -rint(rng, 4, 12)); if (!s.queue.length) trait(s, "reputasiJalanan", rint(rng, 2, 6)); }
   return r;
 }
 
@@ -1067,10 +1113,12 @@ export function manage(s, fn, ...args) {
   if (fn === "startBusiness") {
     const r = Biz.startBusiness(s, ...args);
     const net = Social.network(s, 65).length;
+    if (r.ok) stat(s, "businesses");
     if (r.ok && net >= 2) { const b = s.businesses.at(-1); b.rep = clamp(b.rep + Math.min(20, net * 2)); log(s, `${net} teman dan kenalan lama ikut mempromosikan ${b.name} dan jadi pelanggan pertama. Reputasi awal usahamu lebih baik.`, "good"); }
     return r;
   }
-  const map = { joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
+  if (["buyItem", "takeTrip"].includes(fn)) { const f = fn === "buyItem" ? Life.buyItem : Life.takeTrip; const r = f(s, ...args); if (r.ok) stat(s, fn === "buyItem" ? "items" : "trips"); return r; }
+  const map = { setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);
@@ -1109,3 +1157,70 @@ export function obituary(s) {
 }
 
 export { netWorth };
+
+// ============================ Generations ============================
+/** Living children you can continue the story as, once this life has ended. */
+export const heirs = (s) => s.people.filter((p) => p.role === "anak" && p.alive);
+
+export function setWill(s, type, heir = null) {
+  if (!Legacy.WILL_OPTIONS.some(([k]) => k === type)) return { ok: false, msg: "Pilihan wasiat tidak dikenal." };
+  s.will = { type, heir };
+  return { ok: true, msg: log(s, `Kamu menulis wasiat di hadapan notaris: ${Legacy.WILL_OPTIONS.find(([k]) => k === type)[1].toLowerCase()}${heir ? `; usaha dan properti untuk ${person(s, heir)?.name}` : ""}.`) };
+}
+
+/**
+ * Starts a new life as one of the children of a finished life: same family, the estate split
+ * according to the will, businesses and properties passed to the chosen heir.
+ */
+export function continueAs(old, childId, rng = Math.random) {
+  const kid = old.people.find((p) => p.id === childId && p.role === "anak" && p.alive);
+  if (!kid) return null;
+  const kids = heirs(old).sort((a, b) => b.age - a.age);
+  const heirId = old.will?.heir ?? kids[0]?.id;
+  const isHeir = kid.id === heirId;
+  const sum = (arr) => (arr ?? []).reduce((t, x) => t + (x.value ?? 0), 0);
+  const handed = sum(old.assets) + sum(old.businesses) + sum(old.properties) + sum(old.vehicles) + sum(old.collection);
+  const shares = Legacy.estateShares(old);
+  const total = shares.reduce((t, x) => t + x.share, 0) || 1;
+  const liquid = Math.max(0, netWorth(old) - handed);
+  const cash = Math.round((liquid * (shares.find((x) => x.id === kid.id)?.share ?? 0)) / total);
+  const charity = old.will?.type === "amal";
+
+  const s = newLife({ ethnic: kid.ethnic ?? old.ethnic, gender: kid.gender, place: old.place, birthYear: old.birthYear + old.age - kid.age, name: kid.name, orient: old.orient }, rng);
+  // rebuild the family from the old life
+  s.people = [];
+  const parentRole = (g) => (g === "L" ? "ayah" : "ibu");
+  s.people.push({ id: "p_prev", role: parentRole(old.gender), name: old.name, gender: old.gender, age: old.age, ethnic: old.ethnic, rel: Math.max(40, kid.rel), alive: false, neptu: old.weton?.neptu ?? 10, job: old.job?.title ?? old.flags?.lastJob ?? "", wealth: 1.2 });
+  const sp = old.people.find((p) => ["pasangan"].includes(p.role)) ?? old.people.filter((p) => p.role === "mantan")[0];
+  if (sp) s.people.push({ ...sp, role: sp.gender !== old.gender ? parentRole(sp.gender) : old.gender === "L" ? "ibu" : "ayah", rel: 70, wealth: 1 });
+  for (const k of kids.filter((k) => k.id !== kid.id)) s.people.push({ ...k, role: "saudara", rel: 60 });
+  const side = old.gender === "L" ? "ayah" : "ibu";
+  for (const p of old.people.filter((x) => ["ayah", "ibu"].includes(x.role))) s.people.push({ ...p, role: p.role === "ayah" ? "kakek" : "nenek", side, rel: 65 });
+  for (const p of old.people.filter((x) => x.role === "saudara")) s.people.push({ ...p, role: p.gender === "L" ? "paman" : "bibi", side, older: p.age > old.age, rel: 55 });
+  for (const p of old.people.filter((x) => x.role === "cucu" && x.parentId === kid.id)) s.people.push({ ...p, role: "anak", rel: 80 });
+  for (const p of old.people.filter((x) => ["teman", "sekelas", "mantan_rekan"].includes(x.role) && x.alive && x.rel >= 75)) s.people.push({ ...p, role: "teman", rel: 50, name: p.name, note: `teman ${old.gender === "L" ? "ayahmu" : "ibumu"}` });
+  s.flags.kin = true;
+  // who the child already was
+  s.age = kid.age;
+  s.stats.ilmu = clamp(kid.ilmu ?? 50);
+  s.stats.nama = clamp(50 + (old.stats.nama - 50) / 3);
+  s.traits.karma = clamp(50 + ((old.traits?.karma ?? 50) - 50) / 4);
+  const a = kid.age;
+  if (a >= 7 && a <= 12) s.edu = { level: "none", current: { stage: "sd", yearsLeft: 13 - a }, major: null };
+  else if (a >= 13 && a <= 15) s.edu = { level: "sd", current: { stage: "smp", yearsLeft: 16 - a }, major: null };
+  else if (a >= 16 && a <= 18) s.edu = { level: "smp", current: { stage: "sma", yearsLeft: 19 - a }, major: null };
+  else if (a >= 19) s.edu = { level: s.stats.ilmu >= 65 && a >= 23 ? "s1" : "sma", current: null, major: s.stats.ilmu >= 65 && a >= 23 ? pick(rng, MAJORS).id : null };
+  if (kid.salary && kid.age >= 18) { const j = JOBS.find((x) => x.title === kid.job); s.job = { id: j?.id ?? "staf", title: kid.job, salary: kid.salary, years: 2, perf: 55, rank: 0 }; }
+  s.money = cash;
+  if (isHeir && !charity) {
+    for (const k of ["assets", "businesses", "properties", "vehicles", "collection"]) s[k] = old[k] ?? [];
+    for (const b of s.businesses) b.name = b.name.replace(old.name.split(" ").slice(-1)[0], s.name.split(" ").slice(-1)[0]);
+  }
+  const ep = Legacy.epithet(old);
+  s.dynasty = { name: old.dynasty?.name ?? old.name.split(" ").slice(-1)[0], generation: (old.dynasty?.generation ?? 1) + 1, lineage: [...(old.dynasty?.lineage ?? []), { name: old.name, years: `${old.birthYear}–${old.birthYear + old.age}`, worth: netWorth(old), job: old.job?.title ?? old.flags?.lastJob ?? "—", julukan: ep.label, gender: old.gender }] };
+  if (old.challenge && !old.challenge.done) s.challenge = old.challenge;
+  s.log = [];
+  log(s, `Kisah keluarga ${s.dynasty.name} berlanjut. Kamu adalah ${s.name}, ${s.age} tahun, anak dari almarhum${old.gender === "P" ? "ah" : ""} ${old.name} "${ep.label}". Generasi ke-${s.dynasty.generation}.`, "big");
+  log(s, `Warisan untukmu: ${fmt(cash)} tunai${isHeir && !charity && handed > 0 ? `, ditambah ${[(s.assets ?? []).length && "aset", (s.businesses ?? []).length && "usaha keluarga", (s.properties ?? []).length && "properti", (s.vehicles ?? []).length && "kendaraan", (s.collection ?? []).length && "koleksi"].filter(Boolean).join(", ")} sebagai ahli waris utama` : ""}.${charity ? " Sebagian harta disumbangkan sesuai wasiat." : ""}`, "good");
+  return migrate(s);
+}
