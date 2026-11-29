@@ -323,15 +323,15 @@ test("school and office relationships shape the future", async () => {
   assert.ok(Social.network(s, 65).includes(mate));
 });
 
-test("relationships: in-laws on marriage, enemies, estrangement, grandchildren, orientation", async () => {
+test("relationships: in-laws on marriage, enemies, estrangement, grandchildren", async () => {
   const { interact: act, personActions: pa } = await import("../js/engine.js");
   const rng = seeded(12);
-  const s = newLife({ orient: "sesama", gender: "P" }, rng);
+  const s = newLife({ gender: "L" }, rng);
   s.age = 30; s.edu.current = null; s.money = 200e6;
   const { loveGender } = await import("../js/core.js");
-  assert.equal(loveGender(s, rng), "P");
+  assert.equal(loveGender(s), "P", "love interests are always the opposite gender");
   const p = { id: "x9", role: "pacar", name: "Rani Putri", gender: "P", age: 30, rel: 100, alive: true, ethnic: s.ethnic, neptu: 10, compat: 90, trust: 80, loyal: 90 };
-  s.gender = "L"; s.people.push(p);
+  s.people.push(p);
   for (let i = 0; i < 6 && p.role !== "pasangan"; i++) act(s, p.id, "lamar", rng);
   assert.equal(p.role, "pasangan");
   assert.ok(s.people.some((x) => x.role === "mertua"), "in-laws join the family");

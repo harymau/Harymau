@@ -39,11 +39,11 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 
 ## Fitur lengkap (ringkas per sistem)
 
-- **Karakter:** nama, jenis kelamin, tanggal lahir & weton, suku, kota, orientasi, kewarganegaraan. Ada 6 statistik utama (Sehat, Bahagia, Ilmu, Penampilan, Karisma, Nama Baik) dan 6 atribut (Karma, Kesuburan, Tekad, Disiplin, Ketenaran, Reputasi jalanan). Halaman profil menampilkan status kesehatan, mental, kecanduan, hukum, kelas sosial, ekonomi, pekerjaan, hubungan, dan keluarga.
+- **Karakter:** nama, jenis kelamin, tanggal lahir & weton, suku, kota, kewarganegaraan. Ada 6 statistik utama (Sehat, Bahagia, Ilmu, Penampilan, Karisma, Nama Baik) dan 6 atribut (Karma, Kesuburan, Tekad, Disiplin, Ketenaran, Reputasi jalanan). Halaman profil menampilkan status kesehatan, mental, kecanduan, hukum, kelas sosial, ekonomi, pekerjaan, hubungan, dan keluarga.
 - **Keluarga & relasi:**
   - Kakak, adik, kakek, nenek, paman, bibi, sepupu, mertua, ipar, anak kandung, anak angkat, anak tiri, dan cucu.
   - Sahabat, musuh, puji, hina, kunjungi, putus hubungan, dan rekonsiliasi.
-  - Kecocokan, kepercayaan, dan loyalitas pasangan; LDR; hubungan terbuka; pasangan kaya atau selebritas; dikhianati pasangan; pernikahan sesama jenis di luar negeri; pola asuh anak.
+  - Kecocokan, kepercayaan, dan loyalitas pasangan; LDR; hubungan terbuka; pasangan kaya atau selebritas; dikhianati pasangan; pola asuh anak.
 - **Generasi & warisan:** wasiat, melanjutkan hidup sebagai anak, silsilah dan leluhur, dinasti, dan statistik hidup.
 - **Pencapaian, tantangan & julukan:** 40 pencapaian (ada yang tersembunyi), 12 tantangan multi-objektif dengan tantangan mingguan dan arsip, koleksi julukan, dan papan peringkat lokal.
 - **Mode khusus:** mesin waktu (mundur sampai 6 tahun) dan mode sutradara (atur atribut sesukamu).

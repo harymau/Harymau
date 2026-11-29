@@ -47,7 +47,9 @@ export function migrate(s) {
   s.hobbies ??= {};
   s.traits ??= { karma: 50, kesuburan: 60, tekad: 50, disiplin: 50, ketenaran: 0, reputasiJalanan: 0 };
   s.lifeStats ??= {};
-  s.orient ??= "lawan";
+  delete s.orient;
+  // romance is only between a man and a woman; older saves are tidied up accordingly
+  for (const p of s.people) if (["gebetan", "kenalan", "pacar", "selingkuhan", "pasangan"].includes(p.role) && p.gender === s.gender) { p.role = "teman"; delete p.abroadMarriage; }
   s.country ??= "Indonesia";
   s.citizenship ??= "WNI";
   s.dynasty ??= { name: s.name.split(" ").slice(-1)[0], generation: 1, lineage: [] };
@@ -126,7 +128,6 @@ export function newLife(opts = {}, rng = Math.random) {
   const [ay, ib] = parents(s);
   const kin = addExtendedFamily(s, rng, [ay.age, ib.age]);
   s.traits = { karma: 50, kesuburan: rint(rng, 35, 95), tekad: rint(rng, 25, 75), disiplin: rint(rng, 25, 75), ketenaran: 0, reputasiJalanan: 0 };
-  s.orient = opts.orient ?? "lawan";
   s.country = "Indonesia";
   s.citizenship = "WNI";
   s.lifeStats = {};
@@ -933,16 +934,6 @@ function interactCore(s, pid, act, rng = Math.random) {
 }
 
 function propose(s, p, rng) {
-  if (p.gender === s.gender) {
-    // not recognised in Indonesia: the only route is a wedding abroad
-    if (!s.docs?.paspor) return { ok: false, msg: `Pernikahan sesama jenis belum diakui hukum Indonesia. Kalau ingin menikah, kalian harus melangsungkannya di luar negeri, dan kamu butuh paspor dulu.` };
-    if (s.money < 40e6) return { ok: false, msg: "Menikah di luar negeri butuh sekitar Rp 40 juta untuk perjalanan dan pengurusan dokumen." };
-    if (!chance(rng, (p.rel - 30) / 50)) { p.rel = clamp(p.rel - 8); return { ok: true, msg: log(s, `${p.name} belum siap mengambil langkah sebesar itu.`, "bad") }; }
-    pay(s, 40e6);
-    p.role = "pasangan"; p.abroadMarriage = true; p.rel = clamp(p.rel + 15);
-    Rel.addInLaws(s, p, rng);
-    return { ok: true, msg: log(s, `Kamu dan ${p.name} menikah di luar negeri dalam upacara kecil. Di Indonesia pernikahan kalian tidak tercatat, dan tidak semua keluarga datang, tapi kalian bahagia. ${bump(s, { bahagia: 15 })}`, "big") };
-  }
   const custom = ETHNIC[p.ethnic].wedding;
   const own = ETHNIC[s.ethnic].wedding;
   const cost = Math.round(Math.max(custom.cost, own.cost) * (0.8 + rng() * 0.4));
@@ -1322,7 +1313,7 @@ export function continueAs(old, childId, rng = Math.random) {
   const cash = Math.round((liquid * (shares.find((x) => x.id === kid.id)?.share ?? 0)) / total);
   const charity = old.will?.type === "amal";
 
-  const s = newLife({ ethnic: kid.ethnic ?? old.ethnic, gender: kid.gender, place: old.place, birthYear: old.birthYear + old.age - kid.age, name: kid.name, orient: old.orient }, rng);
+  const s = newLife({ ethnic: kid.ethnic ?? old.ethnic, gender: kid.gender, place: old.place, birthYear: old.birthYear + old.age - kid.age, name: kid.name }, rng);
   // rebuild the family from the old life
   s.people = [];
   const parentRole = (g) => (g === "L" ? "ayah" : "ibu");

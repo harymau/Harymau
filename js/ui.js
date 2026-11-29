@@ -26,7 +26,7 @@ if (S) migrate(S);
 let tab = "hidup";
 let sub = { harta: "keuangan", kegiatan: "sehat", kerja: "karier", lowongan: "bisa", gaya: "belanja", toko: "gadget", trip: "lokal" };
 let sheet = null; // { kind: "person", id } | { kind: "menu" } | { kind: "graves" }
-let startForm = { name: "", gender: "", ethnic: "", place: "", orient: "lawan", challenge: "" };
+let startForm = { name: "", gender: "", ethnic: "", place: "", challenge: "" };
 const ACHV = "hyrup.achv.v1";
 const JULUKAN = "hyrup.julukan.v1";
 const SNAP = "hyrup.snap.v1";
@@ -128,11 +128,6 @@ function renderStart() {
       </div>
       <div class="field"><label for="f-place">Kota kelahiran</label>
         <select id="f-place" ${e ? "" : "disabled"}><option value="">Acak</option>${e ? ETHNIC[e].places.map((p) => `<option ${p === startForm.place ? "selected" : ""}>${p}</option>`).join("") : ""}</select>
-      </div>
-      <div class="field"><label>Tertarik pada</label>
-        <div class="seg" style="grid-template-columns:repeat(3,1fr)">
-          ${[["lawan", "Lawan jenis"], ["sesama", "Sesama jenis"], ["keduanya", "Keduanya"]].map(([v, l]) => `<button type="button" data-orient="${v}" class="${startForm.orient === v ? "on" : ""}">${l}</button>`).join("")}
-        </div>
       </div>
       <div class="field"><label for="f-chal">Tantangan (opsional)</label>
         <select id="f-chal"><option value="">Tanpa tantangan</option>${(() => { const w = Legacy.weeklyChallenge(); return [`<option value="${w.id}" ${startForm.challenge === w.id ? "selected" : ""}>⭐ Minggu ini: ${w.label}</option>`, ...Legacy.CHALLENGES.filter((c) => c.id !== w.id).map((c) => `<option value="${c.id}" ${startForm.challenge === c.id ? "selected" : ""}>${c.label}</option>`)].join(""); })()}</select>
@@ -612,7 +607,7 @@ function renderModal() {
     inner = `<div class="row" style="padding-top:0"><div class="face ${p.gender}" style="width:54px;height:54px;font-size:18px">${esc(initials(p.name))}</div>
       <div class="grow"><h2 class="serif">${esc(p.name)}</h2><div class="sub">${roleOf(p)} · ${p.alive ? `${p.age} th` : "almarhum"} · ${ETHNIC[p.ethnic]?.label ?? ""}${p.job ? ` · ${esc(p.job)}` : ""}</div>${(() => { const c = callOf(S, p) ?? (["ayah", "ibu"].includes(p.role) ? parentCall(S.ethnic, p.role) : null); return c ? `<div class="sub">Kamu memanggilnya <b>${esc(c)}</b></div>` : ""; })()}</div></div>
       ${p.alive ? `<div class="small muted">Kedekatan ${p.rel}/100</div><div class="meter relbar" style="margin-bottom:8px"><i style="width:${p.rel}%"></i></div>` : ""}
-      ${p.alive && ["gebetan", "pacar", "pasangan", "kenalan", "selingkuhan"].includes(p.role) && p.compat != null ? `<div class="small muted" style="margin-bottom:12px">Kecocokan ${p.compat}% · kepercayaan ${p.trust ?? 70}/100${p.rich ? " · 💎 orang berada" : ""}${p.celeb ? " · ⭐ selebritas" : ""}${p.city && p.city !== S.place ? ` · 📍 tinggal di ${esc(p.city)} (LDR)` : ""}${p.open ? " · hubungan terbuka" : ""}${p.abroadMarriage ? " · menikah di luar negeri" : ""}</div>` : ""}
+      ${p.alive && ["gebetan", "pacar", "pasangan", "kenalan", "selingkuhan"].includes(p.role) && p.compat != null ? `<div class="small muted" style="margin-bottom:12px">Kecocokan ${p.compat}% · kepercayaan ${p.trust ?? 70}/100${p.rich ? " · 💎 orang berada" : ""}${p.celeb ? " · ⭐ selebritas" : ""}${p.city && p.city !== S.place ? ` · 📍 tinggal di ${esc(p.city)} (LDR)` : ""}${p.open ? " · hubungan terbuka" : ""}</div>` : ""}
       ${p.estranged ? `<div class="small" style="color:var(--bad);margin-bottom:12px">Hubungan sudah diputus.</div>` : ""}
       ${energyDots()}
       <div class="choices" style="margin-top:12px">${acts.map((a) => `<button class="choice" data-interact="${a.id}" data-pid="${p.id}">${esc(a.label)}</button>`).join("") || `<p class="muted">Semoga tenang di sisi-Nya.</p>`}</div>`;
@@ -696,7 +691,7 @@ function renderModal() {
   } else if (sheet.kind === "profil") {
     const b = (l, v, max = 100) => `<div class="stat"><label><span>${l}</span><span>${v}</span></label><div class="meter"><i style="width:${(v / max) * 100}%"></i></div></div>`;
     inner = `<h2 class="serif">${esc(S.name)}</h2>
-      <p class="small muted">${S.gender === "L" ? "Laki-laki" : "Perempuan"} · lahir ${S.birthDate ?? S.birthYear} (${S.weton.name}) · ${S.age} th · ${esc(S.place)}, ${S.country ?? "Indonesia"} · ${ETHNIC[S.ethnic].label} · tertarik pada ${{ lawan: "lawan jenis", sesama: "sesama jenis", keduanya: "keduanya" }[S.orient ?? "lawan"]}</p>
+      <p class="small muted">${S.gender === "L" ? "Laki-laki" : "Perempuan"} · lahir ${S.birthDate ?? S.birthYear} (${S.weton.name}) · ${S.age} th · ${esc(S.place)}, ${S.country ?? "Indonesia"} · ${ETHNIC[S.ethnic].label}</p>
       <div class="section-title">Atribut</div>
       <div class="stats" style="grid-template-columns:repeat(2,1fr)">${STAT_KEYS.map((k) => b(STAT_LABEL[k], S.stats[k])).join("")}${Legacy.traitLines(S).map(([, l, v]) => b(l, v)).join("")}</div>
       <div class="section-title">Status</div>
@@ -779,7 +774,7 @@ function afterChange(msg) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-orient],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-rename],[data-campaign],[data-camp],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-rename],[data-campaign],[data-camp],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
@@ -787,7 +782,6 @@ document.addEventListener("click", (ev) => {
   if (d.camp) { const [k, v] = d.camp.split(":"); if (k === "budget") sheet.budget = Number(v); else { sheet.promises = sheet.promises.includes(v) ? sheet.promises.filter((x) => x !== v) : [...sheet.promises, v].slice(-3); } renderModal(); return; }
   if (d.rename) { const r = manage(S, "renameBusiness", d.rename, document.getElementById(`rename-${d.rename}`)?.value ?? ""); afterChange(r.msg); return; }
   if (d.sortg) { sheet.sort = d.sortg; renderModal(); return; }
-  if (d.orient) { startForm.orient = d.orient; renderStart(); return; }
   if (d.heir) { const n = continueAs(S, d.heir); if (n) { S = n; store.set(SNAP, []); tab = "hidup"; sheet = null; afterChange(""); } return; }
   if (d.rewind !== undefined) { const snap = store.get(SNAP, [])[Number(d.rewind)]; if (snap) { S = JSON.parse(snap.data); S.flags.mesinWaktu = (S.flags.mesinWaktu ?? 0) + 1; store.set(SNAP, store.get(SNAP, []).slice(0, Number(d.rewind))); sheet = null; tab = "hidup"; afterChange(`⏳ Kembali ke usia ${S.age}.`); } return; }
   if (d.will) { const r = manage(S, "setWill", d.will, d.heirid || null); afterChange(r.msg); return; }
@@ -866,7 +860,6 @@ document.addEventListener("submit", (ev) => {
   if (startForm.gender) opts.gender = startForm.gender;
   if (startForm.ethnic) opts.ethnic = startForm.ethnic;
   if (startForm.place) opts.place = startForm.place;
-  opts.orient = startForm.orient;
   if (startForm.challenge) opts.challenge = startForm.challenge;
   store.set(SNAP, []);
   S = newLife(opts);

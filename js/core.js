@@ -89,10 +89,9 @@ export function uniqueName(s, gen) {
   return n;
 }
 
-/** Gender of a love interest, following the player's orientation. */
-export function loveGender(s, rng = Math.random) {
-  const other = s.gender === "L" ? "P" : "L";
-  return s.orient === "sesama" ? s.gender : s.orient === "keduanya" ? (rng() < 0.5 ? other : s.gender) : other;
+/** Gender of a love interest: always the opposite gender. */
+export function loveGender(s) {
+  return s.gender === "L" ? "P" : "L";
 }
 const ROMANCE = ["gebetan", "pacar", "selingkuhan", "kenalan"];
 const CITIES = ["Jakarta", "Surabaya", "Bandung", "Medan", "Makassar", "Yogyakarta", "Denpasar", "Balikpapan", "Batam"];
