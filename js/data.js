@@ -199,7 +199,12 @@ export const JOBS = [
   { id: "arsitek", title: "Arsitek", salary: 11e6, edu: "s1", minAge: 22, ilmu: 62, major: "sipil" },
   { id: "dosen", title: "Dosen", salary: 9.5e6, edu: "s2", minAge: 24, ilmu: 70, test: true, nama: 5 },
   { id: "peneliti", title: "Peneliti lembaga riset", salary: 11e6, edu: "s2", minAge: 24, ilmu: 78, test: true, nama: 4 },
-  { id: "dprd", title: "Anggota DPRD", salary: 25e6, edu: "sma", minAge: 25, ilmu: 40, minNama: 75, campaign: 250e6, nama: 6, term: 5 },
+  { id: "dprd", title: "Anggota DPRD", salary: 25e6, edu: "sma", minAge: 25, ilmu: 40, minNama: 75, minStat: { karisma: 60 }, campaign: 250e6, nama: 6, term: 5 },
+  // Looks & charisma careers
+  { id: "sales", title: "Sales / marketing lapangan", salary: 4.4e6, edu: "sma", minAge: 18, ilmu: 20, minStat: { karisma: 55 }, volatile: 0.5 },
+  { id: "pramugari", title: "Pramugari / pramugara", salary: 9e6, edu: "sma", minAge: 18, maxAge: 27, ilmu: 40, minStat: { penampilan: 65, karisma: 45 }, minSehat: 70, test: true },
+  { id: "model", title: "Model & talent iklan", salary: 6e6, edu: "none", minAge: 16, maxAge: 35, ilmu: 0, minStat: { penampilan: 78 }, volatile: 0.8, nama: 2 },
+  { id: "presenter", title: "Presenter TV", salary: 14e6, edu: "s1", minAge: 21, ilmu: 50, minStat: { karisma: 72, penampilan: 60 }, test: true, nama: 4 },
   { id: "kreator", title: "Kreator konten", salary: 1.5e6, edu: "none", minAge: 17, ilmu: 0, volatile: 1.0, viral: true },
 ];
 

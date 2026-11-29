@@ -4,7 +4,7 @@ import { ETHNIC, EDU_LABEL, MAJORS, SCHOOL } from "./data.js";
 import { STAT_KEYS, STAT_LABEL, lifeStage, netWorth, currentYear } from "./core.js";
 import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
-  jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary,
+  jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
 } from "./engine.js";
 
@@ -72,7 +72,7 @@ function renderStart() {
   const cont = S && S.alive;
   const g = graves();
   $app.innerHTML = `
-    <section class="hero">
+    <div class="scroll" id="content"><section class="hero">
       ${bubbles([["72%", "38px", 92, 0], ["86%", "150px", 40, 1.5], ["60%", "190px", 24, 3]])}
       <p class="eyebrow glass">Simulasi hidup Nusantara</p>
       <h1 class="serif">Urip<span>.</span></h1>
@@ -96,7 +96,7 @@ function renderStart() {
       <button class="btn block" type="submit">Mulai hidup</button>
       ${g.length ? `<button class="btn ghost block" type="button" data-act="graves">🪦 Riwayat ${g.length} kehidupan sebelumnya</button>` : ""}
     </form>
-    <footer class="credit">Semua tokoh dan kejadian fiktif. Weton & adat ditampilkan sebagai tradisi budaya, bukan kepastian.</footer>`;
+    <footer class="credit">Semua tokoh dan kejadian fiktif. Weton & adat ditampilkan sebagai tradisi budaya, bukan kepastian.</footer></div>`;
 }
 
 // ---------- game screen ----------
@@ -193,9 +193,16 @@ function tabHarta() {
   return `<div class="card"><div class="kv">
       <dt>Uang tunai</dt><dd>${rupiah(S.money)}</dd>
       <dt>Total kekayaan</dt><dd>${rupiah(netWorth(S))}</dd>
-      ${S.loan ? `<dt>Sisa kredit</dt><dd>${rupiah(S.loan)}</dd>` : ""}
-      ${S.debt ? `<dt>Utang pinjol</dt><dd style="color:var(--rose)">${rupiah(S.debt)}</dd>` : ""}
+      ${S.loan ? `<dt>Sisa kredit aset</dt><dd>${rupiah(S.loan)}</dd>` : ""}
+      <dt>Total utang</dt><dd style="${totalDebt(S) ? "color:var(--bad)" : ""}">${rupiah(totalDebt(S))}</dd>
     </div></div>
+    ${S.debts.length ? `<div class="section-title">Utangmu</div><div class="card">${S.debts.map((d) => `
+      <div class="row"><div class="grow"><div class="title">${esc(d.label)}</div><div class="sub">Sisa ${rupiah(d.amount)}${d.rate ? ` · bunga ${Math.round(d.rate * 100)}%/th` : " · tanpa bunga"} · sejak usia ${d.since}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${d.amount > 1e6 ? `<button class="btn ghost" data-repay="${d.id}" data-amt="${Math.round(d.amount / 4)}">Cicil ${rupiah(Math.round(d.amount / 4))}</button>` : ""}<button class="btn" data-repay="${d.id}" data-amt="all" ${S.money >= d.amount ? "" : "disabled"}>Lunasi</button></div></div>`).join("")}</div>` : ""}
+    ${S.age >= 10 ? `<div class="section-title">Pinjam uang</div><div class="card">${loanOptions(S).map((l) => `
+      <div class="row" style="align-items:flex-start"><span style="font-size:22px">${l.icon}</span><div class="grow"><div class="title">${l.label}</div><div class="sub">${l.ok ? l.note : `<span style="color:var(--bad)">${l.reason}</span>`}</div>
+        ${l.ok ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${l.amounts.map((a) => `<button class="btn ghost" data-borrow="${l.id}" data-amount="${a}">${rupiah(a)}</button>`).join("")}</div>` : ""}</div></div>`).join("")}
+      <div class="sub" style="margin-top:6px">Bisa juga pinjam atau minta uang ke keluarga dan teman yang sudah berpenghasilan lewat tab Relasi.</div></div>` : ""}
     ${S.assets.length ? `<div class="section-title">Milikmu</div><div class="card">${S.assets.map((a) => `
       <div class="row"><div class="grow"><div class="title">${a.label}</div><div class="sub">Nilai sekarang ${rupiah(a.value)} · dibeli usia ${a.boughtAge}</div></div><button class="btn ghost" data-sell="${a.uid}">Jual</button></div>`).join("")}</div>` : ""}
     <div class="section-title">Beli</div>
@@ -222,13 +229,13 @@ function renderGame() {
   const body = { hidup: tabHidup, kegiatan: tabKegiatan, kerja: tabKerja, relasi: tabRelasi, harta: tabHarta }[tab]();
   $app.innerHTML = `${header()}<main class="content" id="content">${body}</main>${statsDock()}`;
   if (!S.alive) document.querySelector(".dock").innerHTML = `<div style="padding:12px 16px"><button class="btn block" data-act="back-obit">← Kembali ke kenang-kenangan</button></div>`;
-  if (tab === "hidup") requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight }));
+  if (tab === "hidup") requestAnimationFrame(() => { const c = document.getElementById("content"); if (c) c.scrollTop = c.scrollHeight; });
 }
 
 // ---------- obituary ----------
 function renderDeath() {
   const o = obituary(S);
-  $app.innerHTML = `${header()}<section class="tomb">
+  $app.innerHTML = `${header()}<div class="scroll" id="content"><section class="tomb">
     <div class="stone"><div class="small">Telah berpulang</div><b>${esc(o.name)}</b><div class="small">${o.years}</div></div>
     <p class="lead muted" style="margin:0 0 8px">Meninggal di usia ${o.age} tahun karena ${esc(o.cause)}.</p>
     <div class="tags">${o.tags.map((t) => `<span class="pill">${t}</span>`).join("") || `<span class="pill gray">Hidup yang sederhana</span>`}</div>
@@ -242,7 +249,7 @@ function renderDeath() {
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
       <button class="btn block" data-act="new">Mulai hidup baru</button>
       <button class="btn ghost block" data-act="readlife">📖 Baca kisah hidupnya</button>
-    </div></section>`;
+    </div></section></div>`;
 }
 
 // ---------- sheets ----------
@@ -305,13 +312,13 @@ function afterChange(msg) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-gig],[data-adopt]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-gig],[data-adopt],[data-borrow],[data-repay]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
   if (d.tab) {
     if (d.tab === "menu") { sheet = { kind: "menu" }; renderModal(); return; }
-    tab = d.tab; window.scrollTo({ top: 0 }); render(); return;
+    tab = d.tab; render(); const c = document.getElementById("content"); if (c && tab !== "hidup") c.scrollTop = 0; return;
   }
   if (d.choose !== undefined) { const out = choose(S, Number(d.choose)); afterChange(out); return; }
   if (d.do) { const r = doAction(S, d.do); afterChange(r.msg); return; }
@@ -323,6 +330,8 @@ document.addEventListener("click", (ev) => {
   if (d.sell) { const r = sell(S, d.sell); afterChange(r.msg); return; }
   if (d.gig) { const r = gig(S, d.gig); afterChange(r.msg); return; }
   if (d.adopt) { const r = adopt(S, d.adopt); afterChange(r.msg); return; }
+  if (d.borrow) { const r = borrow(S, d.borrow, Number(d.amount)); afterChange(r.msg); return; }
+  if (d.repay) { const r = repay(S, d.repay, d.amt === "all" ? "all" : Number(d.amt)); afterChange(r.msg); return; }
   switch (d.act) {
     case "ageup": {
       if (!S.alive || S.queue.length) return;

@@ -19,6 +19,7 @@ await shot("01-start");
 await p.selectOption("#f-eth", "sunda");
 await p.click("text=Mulai hidup");
 await p.waitForSelector(".ageup");
+const topBefore = await p.locator(".top").boundingBox();
 
 const resolve = async () => {
   for (let i = 0; i < 5 && (await p.locator(".choice[data-choose]").count()); i++) await p.locator(".choice[data-choose]").first().click();
@@ -28,6 +29,11 @@ for (let year = 0; year < 22; year++) {
   if (await p.locator(".tomb").count()) break; // died young — still a valid run
   await p.click(".ageup");
   await resolve();
+}
+if (!(await p.locator(".tomb").count())) {
+  await p.locator("#content").evaluate((el) => (el.scrollTop = 0));
+  const topAfter = await p.locator(".top").boundingBox();
+  if (Math.abs(topAfter.y - topBefore.y) > 1) errors.push(`character card moved while scrolling (${topBefore.y} -> ${topAfter.y})`);
 }
 if (await p.locator(".tomb").count()) { await p.click("text=Mulai hidup baru"); await p.click("text=Mulai hidup"); for (let y = 0; y < 18; y++) { await resolve(); if (!(await p.locator(".ageup").count())) break; await p.click(".ageup"); } await resolve(); }
 await shot("02-diary");

@@ -32,7 +32,11 @@ export const CATEGORIES = [
 export const ACTIONS = [
   // ---------------- Kesehatan ----------------
   { id: "olahraga", cat: "sehat", label: "Olahraga pagi", icon: "🏃", minAge: 7, run: (s, rng) => `Kamu ${pick(rng, ["jogging keliling kompleks", "senam pagi di lapangan", "main badminton", "bersepeda ke alun-alun"])}. ${bump(s, { sehat: rint(rng, 2, 5), bahagia: 1 })}` },
-  { id: "gym", cat: "sehat", label: "Nge-gym sebulan", icon: "🏋️", minAge: 15, cost: 300000, run: (s, rng) => `Kamu rutin angkat beban sebulan penuh. ${bump(s, { sehat: rint(rng, 4, 7), bahagia: 2 })}` },
+  { id: "gym", cat: "sehat", label: "Nge-gym sebulan", icon: "🏋️", minAge: 15, cost: 300000, run: (s, rng) => `Kamu rutin angkat beban sebulan penuh. ${bump(s, { sehat: rint(rng, 4, 7), bahagia: 2, penampilan: rint(rng, 1, 3) })}` },
+  { id: "pangkas", cat: "sehat", label: "Potong rambut di barbershop / salon", icon: "💇", minAge: 6, cost: 75000, run: (s, rng) => `Gaya rambut baru bikin kamu makin pede. ${bump(s, { penampilan: rint(rng, 1, 3), bahagia: 1 })}` },
+  { id: "skincare", cat: "sehat", label: "Rutin skincare", icon: "🧴", minAge: 13, cost: 300000, run: (s, rng) => `Cuci muka, toner, pelembap, sunscreen. Wajah lebih segar. ${bump(s, { penampilan: rint(rng, 2, 4) })}` },
+  { id: "klinik", cat: "sehat", label: "Perawatan klinik kecantikan", icon: "💆", minAge: 18, cost: 3e6, run: (s, rng) => chance(rng, 0.1) ? `Kulitmu malah iritasi karena cocok-cocokan. ${bump(s, { penampilan: -3, bahagia: -3 })}` : `Facial dan perawatan kulit di klinik. Hasilnya terlihat! ${bump(s, { penampilan: rint(rng, 5, 9), bahagia: 2 })}` },
+  { id: "ootd", cat: "sehat", label: "Beli baju & gaya baru", icon: "👗", minAge: 12, cost: 500000, run: (s, rng) => `Kamu belanja batik modern dan sneakers lokal. ${bump(s, { penampilan: rint(rng, 2, 4), bahagia: 2 })}` },
   { id: "yoga", cat: "sehat", label: "Yoga & meditasi", icon: "🧘", minAge: 12, run: (s) => `Napas teratur, pikiran lebih jernih. ${bump(s, { bahagia: 4, sehat: 1 })}` },
   { id: "diet", cat: "sehat", label: "Pola makan sehat", icon: "🥗", minAge: 13, run: (s) => `Kamu mengurangi gorengan dan es teh manis. ${bump(s, { sehat: 3, bahagia: -1 })}` },
   { id: "jamu", cat: "sehat", label: "Jamu & pijat tradisional", icon: "🌿", minAge: 14, cost: 75000, run: (s) => `Beras kencur dan pijat urut bikin badan enteng. ${bump(s, { sehat: 2, bahagia: 1 })}` },
@@ -53,7 +57,9 @@ export const ACTIONS = [
   { id: "belajar", cat: "pikiran", label: "Belajar giat", icon: "📚", minAge: 5, run: (s, rng) => `Kamu belajar sampai larut malam. ${bump(s, { ilmu: rint(rng, 2, 5), bahagia: -1 })}` },
   { id: "perpus", cat: "pikiran", label: "Ke perpustakaan daerah", icon: "🏛️", minAge: 7, run: (s, rng) => `Kamu membaca ${pick(rng, ["novel Laskar Pelangi", "buku sejarah Majapahit", "ensiklopedia satwa Nusantara", "buku cerita rakyat", "komik sains"])}. ${bump(s, { ilmu: rint(rng, 2, 4), bahagia: 1 })}` },
   { id: "bolos", cat: "pikiran", label: "Bolos sekolah", icon: "🏃‍♂️", minAge: 10, when: (s) => inSchool(s), run: (s, rng) => chance(rng, 0.35) ? `Ketahuan guru BK waktu nongkrong di warnet! Orang tuamu dipanggil. ${bump(s, { nama: -5, bahagia: -3, ilmu: -2 })}` : `Kamu bolos ke ${pick(rng, ["warnet", "sungai", "rumah teman"])}. Seru, tapi ketinggalan pelajaran. ${bump(s, { bahagia: 4, ilmu: -3 })}` },
-  { id: "osis", cat: "pikiran", label: "Ikut OSIS / BEM", icon: "🎤", minAge: 13, maxAge: 24, when: (s) => inSchool(s), run: (s) => `Kamu sibuk rapat dan mengurus acara pensi. ${bump(s, { nama: 5, ilmu: 1, bahagia: -1 })}` },
+  { id: "osis", cat: "pikiran", label: "Ikut OSIS / BEM", icon: "🎤", minAge: 13, maxAge: 24, when: (s) => inSchool(s), run: (s, rng) => `Kamu sibuk rapat dan mengurus acara pensi. ${bump(s, { nama: 5, karisma: rint(rng, 2, 4), bahagia: -1 })}` },
+  { id: "public_speaking", cat: "pikiran", label: "Kursus public speaking", icon: "🎙️", minAge: 13, cost: 1.5e6, run: (s, rng) => `Kamu berlatih bicara di depan umum tanpa gemetar. ${bump(s, { karisma: rint(rng, 4, 8) })}` },
+  { id: "teater", cat: "pikiran", label: "Ikut teater / drama", icon: "🎭", minAge: 10, run: (s, rng) => `Kamu tampil di pentas teater sekolah/kampung. ${train(s, "seni", rng, 2, 5)}, ${bump(s, { karisma: rint(rng, 2, 5), bahagia: 2 })}` },
   { id: "lomba", cat: "pikiran", label: "Ikut lomba / olimpiade", icon: "🏆", minAge: 9, when: (s) => inSchool(s), run: (s, rng) => { const win = chance(rng, s.stats.ilmu / 160); return win ? `Kamu juara ${pick(rng, ["olimpiade sains kabupaten", "lomba cerdas cermat", "lomba pidato", "lomba debat"])}! ${bump(s, { nama: 8, bahagia: 6, ilmu: 2 })}` : `Belum juara, tapi pengalaman berharga. ${bump(s, { ilmu: 2 })}`; } },
   { id: "kursus", cat: "pikiran", label: "Kursus bahasa Inggris", icon: "🗣️", minAge: 10, cost: 2.5e6, run: (s, rng) => `Kamu ikut kursus selama tiga bulan. ${bump(s, { ilmu: rint(rng, 4, 8) })}` },
   { id: "coding", cat: "pikiran", label: "Belajar coding", icon: "💻", minAge: 11, cost: 500000, run: (s, rng) => `Kamu ikut bootcamp online dan bikin aplikasi pertamamu. ${train(s, "kode", rng)}, ${bump(s, { ilmu: 2 })}` },
@@ -90,7 +96,7 @@ export const ACTIONS = [
   { id: "ibadah", cat: "sosial", label: "Ibadah & berdoa", icon: "🙏", minAge: 6, run: (s) => `Hatimu terasa lebih tenang. ${bump(s, { bahagia: 3, nama: 1 })}` },
   { id: "kerja_bakti", cat: "sosial", label: "Kerja bakti kampung", icon: "🧹", minAge: 12, run: (s) => `Bersih-bersih selokan bareng warga, ditutup makan gorengan. ${bump(s, { nama: 4, sehat: 1 })}` },
   { id: "ronda", cat: "sosial", label: "Ronda malam", icon: "🔦", minAge: 17, run: (s, rng) => chance(rng, 0.1) ? `Kamu memergoki maling ayam dan jadi pahlawan kampung! ${bump(s, { nama: 9, bahagia: 3 })}` : `Jaga pos ronda sambil main gaple dan pukul kentongan. ${bump(s, { nama: 3, sehat: -1 })}` },
-  { id: "karang_taruna", cat: "sosial", label: "Aktif di karang taruna", icon: "🤝", minAge: 15, maxAge: 35, run: (s, rng) => { let t = `Kamu ikut menyiapkan lomba 17-an dan bazar kampung. ${bump(s, { nama: 4, bahagia: 2 })}`; if (chance(rng, 0.3)) { const f = addPerson(s, rng, { role: "teman", age: s.age + rint(rng, -3, 3), rel: 60 }); t += ` Kamu akrab dengan ${f.name}.`; } return t; } },
+  { id: "karang_taruna", cat: "sosial", label: "Aktif di karang taruna", icon: "🤝", minAge: 15, maxAge: 35, run: (s, rng) => { let t = `Kamu ikut menyiapkan lomba 17-an dan bazar kampung. ${bump(s, { nama: 4, bahagia: 2, karisma: rint(rng, 1, 3) })}`; if (chance(rng, 0.3)) { const f = addPerson(s, rng, { role: "teman", age: s.age + rint(rng, -3, 3), rel: 60 }); t += ` Kamu akrab dengan ${f.name}.`; } return t; } },
   { id: "arisan", cat: "sosial", label: "Ikut arisan", icon: "🫖", minAge: 20, cost: 1.2e6, run: (s, rng) => { if (chance(rng, 0.25)) { earn(s, 12e6); return `Namamu keluar di kocokan arisan! Kamu dapat ${fmt(12e6)}. ${bump(s, { bahagia: 6 })}`; } return `Iuran arisan setahun dibayar, sambil gosip hangat. ${bump(s, { nama: 2, bahagia: 1 })}`; } },
   { id: "donor", cat: "sosial", label: "Donor darah PMI", icon: "🩸", minAge: 17, when: (s) => s.stats.sehat >= 60, run: (s) => `Kamu donor darah dan dapat mi instan plus susu. ${bump(s, { nama: 4, sehat: -1, bahagia: 2 })}` },
   { id: "berbagi", cat: "sosial", label: "Berbagi ke panti asuhan", icon: "🎁", minAge: 15, cost: 500000, run: (s) => `Kamu membawa sembako dan main bareng anak-anak panti. ${bump(s, { nama: 5, bahagia: 3 })}` },
@@ -120,7 +126,8 @@ export function postContent(s, rng) {
   s.social ??= { followers: 0 };
   const f = s.social.followers;
   const viral = chance(rng, 0.04 + (s.skills?.musik ?? 0) / 2000 + (s.skills?.seni ?? 0) / 2000);
-  const gain = viral ? Math.round(rint(rng, 5000, 80000) + f * 0.8) : Math.round(rint(rng, 5, 60) * (1 + s.stats.nama / 60) + f * rint(rng, 2, 12) / 100);
+  const appeal = 1 + ((s.stats.penampilan ?? 50) + (s.stats.karisma ?? 50)) / 120;
+  const gain = viral ? Math.round((rint(rng, 5000, 80000) + f * 0.8) * appeal) : Math.round(rint(rng, 5, 60) * (1 + s.stats.nama / 60) * appeal + f * rint(rng, 2, 12) / 100);
   s.social.followers = f + gain;
   s.social.posted = true;
   const what = pick(rng, ["foto makanan", "video joget", "konten review jajanan", "foto liburan", "video tutorial", "konten lucu sehari-hari", "cover lagu"]);
@@ -138,7 +145,8 @@ export const GIGS = [
   { id: "les_privat", label: "Ngajar les privat", icon: "✏️", minAge: 16, minIlmu: 60, pay: [8e5, 3e6] },
   { id: "jualan_online", label: "Jualan online (reseller)", icon: "📦", minAge: 15, pay: [-5e5, 3.5e6], risk: 0.2 },
   { id: "ojol_harian", label: "Narik ojol paruh waktu", icon: "🛵", minAge: 17, needs: "motor", pay: [1e6, 2.5e6], sehat: -1 },
-  { id: "mc", label: "Jadi MC kondangan", icon: "🎤", minAge: 18, minNama: 55, pay: [1e6, 2.5e6] },
+  { id: "mc", label: "Jadi MC kondangan", icon: "🎤", minAge: 18, minStat: ["karisma", 55], pay: [1e6, 2.5e6] },
+  { id: "foto_model", label: "Jadi model foto produk", icon: "📷", minAge: 15, minStat: ["penampilan", 60], pay: [5e5, 3e6] },
   { id: "catering", label: "Terima pesanan katering", icon: "🍱", minAge: 16, skill: ["masak", 35], pay: [1e6, 4e6] },
   { id: "desain", label: "Desain logo / undangan", icon: "🖌️", minAge: 15, skill: ["seni", 35], pay: [5e5, 3e6] },
   { id: "web", label: "Bikin website klien", icon: "🌐", minAge: 16, skill: ["kode", 40], pay: [2e6, 9e6] },
@@ -152,6 +160,7 @@ export function gigBoard(s) {
     else if (g.skill && (s.skills?.[g.skill[0]] ?? 0) < g.skill[1]) reason = `Butuh ${SKILLS[g.skill[0]]} ${g.skill[1]}`;
     else if (g.minIlmu && s.stats.ilmu < g.minIlmu) reason = `Butuh Ilmu ${g.minIlmu}`;
     else if (g.minNama && s.stats.nama < g.minNama) reason = `Butuh Nama Baik ${g.minNama}`;
+    else if (g.minStat && (s.stats[g.minStat[0]] ?? 0) < g.minStat[1]) reason = `Butuh ${g.minStat[0] === "karisma" ? "Karisma" : "Penampilan"} ${g.minStat[1]}`;
     else if (g.needs === "motor" && !hasAsset(s, "motor")) reason = "Butuh motor";
     return { ...g, ok: !reason, reason };
   });

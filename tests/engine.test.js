@@ -117,3 +117,27 @@ test("talent jobs unlock with skills; selection jobs check health", () => {
   s.stats.sehat = 50;
   assert.match(b("polisi").reason, /Sehat/);
 });
+
+test("loans: borrow, interest, repay; requests to earning relatives", async () => {
+  const { loanOptions, borrow, repay, totalDebt } = await import("../js/engine.js");
+  const rng = seeded(11);
+  const s = newLife({}, rng);
+  s.age = 25; s.stats.nama = 60;
+  const warung = loanOptions(s).find((l) => l.id === "warung");
+  assert.equal(warung.ok, true);
+  const before = s.money;
+  borrow(s, "warung", 300000, rng);
+  assert.equal(s.money, before + 300000);
+  assert.equal(totalDebt(s), 300000);
+  const bank = loanOptions(s).find((l) => l.id === "bank");
+  assert.match(bank.reason, /pekerjaan/);
+  const d = s.debts[0];
+  s.money += 1e6;
+  repay(s, d.id, "all");
+  assert.equal(totalDebt(s), 0);
+  // sibling with income can be asked for money and lend money
+  const sib = s.people.find((p) => p.role === "saudara") ?? (s.people.push({ id: "x1", role: "saudara", name: "Kakak", gender: "L", age: 30, rel: 90, alive: true, neptu: 10 }), s.people.at(-1));
+  sib.salary = 8e6; sib.age = 30; sib.rel = 100;
+  assert.ok(personActions(s, sib).some((a) => a.id === "minta_uang"));
+  assert.ok(personActions(s, sib).some((a) => a.id === "pinjam"));
+});

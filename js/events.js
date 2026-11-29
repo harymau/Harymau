@@ -2,7 +2,7 @@
 // player to choose (`choices`). `prepare` builds serialisable context (names etc.).
 import { chance, pick, rint, rupiah } from "./util.js";
 import { ETHNIC, jodohWeton } from "./data.js";
-import { addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, person, sweetheart } from "./core.js";
+import { addDebt, addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, person, sweetheart } from "./core.js";
 
 const salaryMonth = (s) => (s.job ? s.job.salary : 0);
 const fmt = (n) => rupiah(n);
@@ -106,7 +106,7 @@ export const EVENTS = [
     },
     text: (s, c) => `Kamu naksir ${c.name}. Senyumnya bikin kamu salah tingkah. Apa yang kamu lakukan?`,
     choices: [
-      { label: "Ungkapkan perasaan langsung", run: (s, rng, c) => { const p = person(s, c.pid); if (chance(rng, 0.3 + s.stats.bahagia / 400 + s.stats.nama / 400)) { p.role = "pacar"; p.rel = 70; return log(s, `${c.name} menerima! Kalian resmi pacaran. ${bump(s, { bahagia: 10 })}`, "big"); } p.role = "kenalan"; return log(s, `${c.name} bilang "kamu terlalu baik buat aku". ${bump(s, { bahagia: -8 })}`, "bad"); } },
+      { label: "Ungkapkan perasaan langsung", run: (s, rng, c) => { const p = person(s, c.pid); if (chance(rng, 0.25 + s.stats.bahagia / 400 + s.stats.nama / 400 + ((s.stats.penampilan ?? 50) - 50) / 250)) { p.role = "pacar"; p.rel = 70; return log(s, `${c.name} menerima! Kalian resmi pacaran. ${bump(s, { bahagia: 10 })}`, "big"); } p.role = "kenalan"; return log(s, `${c.name} bilang "kamu terlalu baik buat aku". ${bump(s, { bahagia: -8 })}`, "bad"); } },
       { label: "Titip salam lewat teman", run: (s, rng, c) => { const p = person(s, c.pid); p.rel += 10; return log(s, `Salammu sampai. ${c.name} kini sering membalas pesanmu.`); } },
       { label: "Pendam saja", run: (s, rng, c) => { person(s, c.pid).role = "kenalan"; return log(s, `Kamu memendam rasa dan menulis puisi di buku diary. ${bump(s, { bahagia: -2 })}`); } },
     ],
@@ -151,7 +151,7 @@ export const EVENTS = [
     id: "pinjol", minAge: 20, maxAge: 60, weight: 1.2, when: (s) => s.money < 3e6,
     text: () => "Iklan pinjaman online: \"Cair 5 juta dalam 5 menit, tanpa jaminan!\"",
     choices: [
-      { label: "Ambil 5 juta", run: (s) => { earn(s, 5e6); s.debt = (s.debt ?? 0) + 5e6; return log(s, `Dana cair, tapi bunganya mencekik. Utangmu bertambah. ${bump(s, { bahagia: 2 })}`, "bad"); } },
+      { label: "Ambil 5 juta", run: (s) => { earn(s, 5e6); addDebt(s, { type: "pinjol", label: "Pinjol (iklan)", amount: 5e6, rate: 0.5 }); return log(s, `Dana cair, tapi bunganya mencekik. Utangmu bertambah. ${bump(s, { bahagia: 2 })}`, "bad"); } },
       { label: "Tolak", run: (s) => log(s, `Kamu ingat cerita tetangga yang diteror debt collector. ${bump(s, { nama: 1 })}`) },
     ],
   },

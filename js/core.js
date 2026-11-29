@@ -2,8 +2,8 @@
 import { clamp, rint, uid } from "./util.js";
 import { ETHNIC, makeName, familyNameOf } from "./data.js";
 
-export const STAT_KEYS = ["sehat", "bahagia", "ilmu", "nama"];
-export const STAT_LABEL = { sehat: "Sehat", bahagia: "Bahagia", ilmu: "Ilmu", nama: "Nama Baik" };
+export const STAT_KEYS = ["sehat", "bahagia", "ilmu", "penampilan", "karisma", "nama"];
+export const STAT_LABEL = { sehat: "Sehat", bahagia: "Bahagia", ilmu: "Ilmu", penampilan: "Penampilan", karisma: "Karisma", nama: "Nama Baik" };
 
 export const currentYear = (s) => s.birthYear + s.age;
 
@@ -73,8 +73,18 @@ export function childName(s, rng, gender) {
 
 export const ethnicLabel = (e) => ETHNIC[e]?.label ?? e;
 
+/** Every outstanding debt: loans from people, warung, pinjol, bank, koperasi, pegadaian. */
+export const totalDebt = (s) => (s.debts ?? []).reduce((t, d) => t + d.amount, 0) + (s.loan ?? 0);
+
+export function addDebt(s, { type, label, amount, rate = 0, lender = null }) {
+  s.debts ??= [];
+  const d = { id: `d${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}`, type, label, amount: Math.round(amount), rate, lender, since: s.age };
+  s.debts.push(d);
+  return d;
+}
+
 export function netWorth(s) {
-  return s.money + s.assets.reduce((t, a) => t + a.value, 0);
+  return s.money + s.assets.reduce((t, a) => t + a.value, 0) - totalDebt(s);
 }
 
 export function lifeStage(age) {
