@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { handler, ok, ApiError } from "@/lib/security/http";
-import { supabaseServer } from "@/lib/supabase/server";
+import { ensureUserRows, supabaseServer } from "@/lib/supabase/server";
 
 const prefs = z.object({
   language: z.enum(["en", "id"]),
@@ -14,9 +14,10 @@ const prefs = z.object({
 
 async function ctx() {
   const sb = await supabaseServer();
-  if (!sb) throw new ApiError(503, "not_configured", "Supabase is not configured");
+  if (!sb) throw new ApiError(503, "not_configured", "Supabase belum dikonfigurasi");
   const { data } = await sb.auth.getUser();
-  if (!data.user) throw new ApiError(401, "unauthorized", "Sign in required");
+  if (!data.user) throw new ApiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
+  await ensureUserRows(sb, data.user);
   return { sb, user: data.user };
 }
 

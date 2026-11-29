@@ -1,19 +1,20 @@
 import { SectionHeading } from "@/components/ui/misc";
 
-export const metadata = { title: "Privacy" };
+export const metadata = { title: "Privasi" };
 
 export default function Privacy() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-12 text-ink-2 md:px-6">
-      <SectionHeading eyebrow="Privacy" title="Your birth data stays yours" />
-      <ul className="list-disc space-y-3 pl-5">
-        <li>Birth profiles, calculations and reports are private by default and protected by PostgreSQL row-level security: only your account can read them.</li>
-        <li>The free calculator does not store anything.</li>
-        <li>Sensitive attributes are never inferred from your name or birthplace. Sex is optional and used only by methods whose traditional formula requires it.</li>
-        <li>When AI interpretation is enabled, calculated results (not your account details) are sent to the AI provider you select. Search queries contain system names and sign/element terms, not your name.</li>
-        <li>You can edit or delete profiles at any time, and delete your account (including all reports) from Settings.</li>
-        <li>Share images are generated on demand and not stored. Birth date, time and city appear on an image only if you switch that option on.</li>
-        <li>API keys and service credentials are kept server-side and never sent to your browser.</li>
+      <SectionHeading eyebrow="Privasi" title="Data kelahiranmu tetap milikmu" />
+      <ul className="glass list-disc space-y-3 rounded-3xl border p-6 pl-10">
+        <li>Profil kelahiran, perhitungan, dan laporan bersifat privat dan dilindungi row-level security PostgreSQL: hanya akunmu yang bisa membacanya.</li>
+        <li>Kalkulator gratis tidak menyimpan apa pun.</li>
+        <li>Atribut sensitif tidak pernah ditebak dari nama atau tempat lahir. Jenis kelamin opsional dan hanya dipakai metode yang rumus tradisionalnya membutuhkan.</li>
+        <li>Kartu Story hanya memuat gambaran karakter (arketipe, dimensi sifat, kata kunci). Tanggal, jam, tempat lahir, zodiak, shio, weton, dan nama lengkap tidak pernah dicetak, sehingga tanggal lahirmu tidak bisa ditebak dari gambar. Gambar dibuat saat diminta dan tidak disimpan.</li>
+        <li>Bila AI diaktifkan, yang dikirim ke penyedia AI pilihanmu adalah hasil perhitungan — bukan email atau id akunmu.</li>
+        <li>Data aplikasi ini disimpan di schema database tersendiri (<code>birth_intel</code>), terpisah dari aplikasi lain yang memakai proyek Supabase yang sama.</li>
+        <li>Kamu bisa mengubah atau menghapus profil kapan saja, dan menghapus semua data aplikasi ini dari Pengaturan. Akun login bersama tidak ikut terhapus, sehingga aplikasi lain tetap berjalan.</li>
+        <li>Kunci API dan kredensial layanan hanya ada di server dan tidak pernah dikirim ke browser.</li>
       </ul>
     </main>
   );

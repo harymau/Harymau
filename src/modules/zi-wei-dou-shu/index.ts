@@ -1,3 +1,4 @@
+import { eId } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import {
@@ -93,8 +94,8 @@ export const ziWeiDouShu: SystemDefinition<ZiWeiData> = {
     const yp = pillarFromIndex(ld.lunarYear - 4);
     const h = hourBranch(ctx.local.hour, ctx.local.minute);
     const warnings: string[] = [];
-    if (ld.leap) warnings.push("Born in a leap lunar month; treated as the same numbered month. Some schools split at day 15.");
-    if (ctx.local.hour === 23) warnings.push("Born in the late Zi hour (23:00–23:59): some schools advance the lunar day.");
+    if (ld.leap) warnings.push("Lahir di bulan kabisat Imlek; diperlakukan sebagai bulan bernomor sama. Sebagian aliran membaginya di hari ke-15.");
+    if (ctx.local.hour === 23) warnings.push("Lahir di jam Zi akhir (23.00–23.59): sebagian aliran memajukan hari Imlek.");
 
     const m = ld.month;
     const ming = mod(2 + (m - 1) - h, 12);
@@ -163,15 +164,16 @@ export const ziWeiDouShu: SystemDefinition<ZiWeiData> = {
         transformations: trans.map((s, i) => ({ star: s, type: tNames[i] })),
         completeness: ["14 main stars", "7 auxiliary stars", "Four Transformations", direction !== null ? "Decade periods" : "Decade periods need sex"],
       },
-      summary: `Life Palace ${BRANCHES[ming]} with ${stars[ming].join(", ") || "no main star (borrow opposite)"}; ${nayin} ${bureau} Bureau`,
+      summary: `Istana Hidup ${BRANCHES[ming]} dengan ${stars[ming].join(", ") || "tanpa bintang utama (pinjam seberang)"}; Biro ${eId(nayin)} ${bureau}`,
       highlights: {
-        "Life Palace": `${BRANCHES[ming]} — ${stars[ming].join(", ") || "empty"}`,
-        "Body Palace": BRANCHES[shen],
-        Bureau: `${nayin} ${bureau}`,
-        "Lunar birth": `${ld.month}/${ld.day}${ld.leap ? " (leap)" : ""}, ${yp.name}`,
+        "Istana Hidup": `${BRANCHES[ming]} — ${stars[ming].join(", ") || "kosong"}`,
+        "Istana Tubuh": BRANCHES[shen],
+        Biro: `${eId(nayin)} ${bureau}`,
+        "Lahir (Imlek)": `${ld.month}/${ld.day}${ld.leap ? " (kabisat)" : ""}, ${yp.name}`,
       },
+
       warnings,
-      missing: ["Star brightness", "Minor stars", "Annual (流年) chart", ...(direction === null ? ["Decade periods (sex required)"] : [])],
+      missing: ["Kecerahan bintang", "Bintang minor", "Chart tahunan (流年)", ...(direction === null ? ["Periode dekade (butuh jenis kelamin)"] : [])],
     };
   },
 };

@@ -133,12 +133,12 @@ describe("Regression fixture — Nur Haryanto (development only)", () => {
   const run = calculateAll(NUR_HARYANTO, { targetYear: 2026 });
   const r = (id: string) => run.results.find((x) => x.systemId === id)!;
   it("converts to UTC correctly", () => expect(run.context.utcISO).toBe("1998-11-27T18:30:00.000Z"));
-  it("BaZi pillars", () => expect(r("bazi").summary).toBe("戊寅 癸亥 己卯 乙丑 — Day Master Ji Earth"));
-  it("Western big three", () => expect(r("western").summary).toBe("Sun Sagittarius, Moon Pisces, Ascendant Libra"));
+  it("BaZi pillars", () => expect(r("bazi").summary).toBe("戊寅 癸亥 己卯 乙丑 — Day Master Ji Tanah"));
+  it("Western big three", () => expect(r("western").summary).toBe("Matahari Sagitarius, Bulan Pisces, Ascendant Libra"));
   it("Weton", () => expect(r("primbon").summary).toBe("Sabtu Pahing, neptu 18, wuku Langkir"));
   it("Kua", () => expect(r("kua").highlights.Kua).toBe(2));
-  it("Chinese zodiac", () => expect(r("chinese-zodiac").summary).toBe("Earth Tiger (戊寅)"));
-  it("Zi Wei life palace", () => expect(r("zi-wei").summary).toContain("Life Palace Xu"));
+  it("Chinese zodiac", () => expect(r("chinese-zodiac").summary).toBe("Macan Tanah (戊寅)"));
+  it("Zi Wei life palace", () => expect(r("zi-wei").summary).toContain("Istana Hidup Xu"));
   it("Numerology", () => expect(r("numerology").summary).toBe("Life Path 3, Expression 11"));
   it("is deterministic", () => {
     const again = calculateAll(NUR_HARYANTO, { targetYear: 2026 });
@@ -167,6 +167,6 @@ describe("Missing data rules", () => {
   it("completeness score explains itself", () => {
     const c = calculateAll(NUR_HARYANTO).completeness;
     expect(c.score).toBe(100);
-    expect(c.disclaimer).toMatch(/not a measure of accuracy/);
+    expect(c.disclaimer).toMatch(/bukan ukuran akurasi/);
   });
 });

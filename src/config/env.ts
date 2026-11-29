@@ -29,6 +29,8 @@ export const env = {
   researchPrimary: v("RESEARCH_PRIMARY_PROVIDER") ?? "brave",
   googleMapsServerKey: v("GOOGLE_MAPS_SERVER_KEY"),
   cronSecret: v("CRON_SECRET"),
+  /** Comma-separated emails that are promoted to admin on first sign-in. */
+  adminEmails: (v("ADMIN_EMAILS") ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
   isProduction: process.env.NODE_ENV === "production" && v("VERCEL_ENV") !== "preview",
 };
 

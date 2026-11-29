@@ -3,18 +3,18 @@ import Link from "next/link";
 import { cn } from "@/lib/ui/cn";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]",
   {
     variants: {
       variant: {
-        default: "bg-navy text-white hover:bg-navy-2",
-        gold: "bg-gold text-white hover:bg-[#957a3e]",
-        outline: "border border-line bg-white/60 text-ink hover:bg-paper-2",
-        ghost: "text-ink-2 hover:bg-paper-2",
+        default: "bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-500 text-white shadow-[0_8px_30px_-8px_rgba(139,92,246,0.7)] hover:brightness-110",
+        gold: "bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-400 text-white shadow-[0_8px_30px_-8px_rgba(217,70,239,0.7)] hover:brightness-110",
+        outline: "glass border text-ink hover:bg-white/10",
+        ghost: "text-ink-2 hover:bg-white/10 hover:text-white",
         link: "text-calc underline-offset-4 hover:underline px-0",
-        danger: "bg-[#8a2f2f] text-white hover:bg-[#742626]",
+        danger: "bg-rose-500/90 text-white hover:bg-rose-500",
       },
-      size: { sm: "h-8 px-3 text-xs", md: "h-10 px-4", lg: "h-12 px-6 text-base", icon: "h-9 w-9" },
+      size: { sm: "h-8 px-3.5 text-xs", md: "h-10 px-5", lg: "h-12 px-7 text-base", icon: "h-9 w-9" },
     },
     defaultVariants: { variant: "default", size: "md" },
   },

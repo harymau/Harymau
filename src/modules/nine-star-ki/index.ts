@@ -34,7 +34,7 @@ export interface NineStarData {
 export const nineStarKi: SystemDefinition<NineStarData> = {
   id: "nine-star-ki",
   name: "Nine Star Ki",
-  family: "Japanese / Chinese Metaphysics",
+  family: "Metafisika Jepang/Tionghoa",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -67,9 +67,9 @@ export const nineStarKi: SystemDefinition<NineStarData> = {
         monthly: Array.from({ length: 12 }, (_, i) => ({ monthIndex: i, star: monthStar(ann, i) })),
       },
       summary: `${STAR_NAMES[main].name} / ${STAR_NAMES[character].name}`,
-      highlights: { "Main star": STAR_NAMES[main].name, "Character star": STAR_NAMES[character].name, [`Year ${ty}`]: STAR_NAMES[ann].name },
+      highlights: { "Bintang utama": STAR_NAMES[main].name, "Bintang karakter": STAR_NAMES[character].name, [`Tahun ${ty}`]: STAR_NAMES[ann].name },
       warnings: [],
-      missing: ["Energy star (convention not verified)"],
+      missing: ["Bintang energi (konvensi belum terverifikasi)"],
       arithmetic: [`Solar year ${sy}: (11 − ${mod(sy, 9)}) mod 9 = ${main}`, `Solar month index ${mIdx} → character star ${character}`],
     };
   },

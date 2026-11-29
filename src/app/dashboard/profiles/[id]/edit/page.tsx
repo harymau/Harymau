@@ -10,7 +10,7 @@ export default async function EditProfile({ params }: { params: Promise<{ id: st
   if (!profile) notFound();
   return (
     <div className="space-y-8">
-      <SectionHeading eyebrow="Edit profile" title={profile.label} description="Saving creates a new calculation run; previous runs and reports keep the inputs they were made from." />
+      <SectionHeading eyebrow="Ubah profil" title={profile.label} description="Menyimpan akan membuat perhitungan baru; perhitungan dan laporan lama tetap memakai input asalnya." />
       <EditProfileClient id={id} initial={formToValues(profile.form)} demo={ws.mode === "demo"} />
     </div>
   );

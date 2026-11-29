@@ -105,7 +105,7 @@ export function analyseBodygraph(gates: Set<number>) {
 export const humanDesign: SystemDefinition<HumanDesignData> = {
   id: "human-design",
   name: "Human Design",
-  family: "Modern Synthesis",
+  family: "Sintesis Modern",
   version: "0.9.0",
   requires: { time: true, location: false, sex: false },
   methodology: {
@@ -133,12 +133,12 @@ export const humanDesign: SystemDefinition<HumanDesignData> = {
     const dSun = design[0];
     const profile = `${pSun.line}/${dSun.line}`;
     const angle = ["5/1", "5/2", "6/2", "6/3"].includes(profile) ? "Left Angle" : profile === "4/1" ? "Juxtaposition" : "Right Angle";
-    const warnings = ["Human Design results are experimental in this version and have not been validated against a reference BodyGraph program."];
+    const warnings = ["Hasil Human Design masih eksperimental dan belum divalidasi terhadap program BodyGraph referensi."];
     const nearEdge = [...personality, ...design].filter((a) => {
       const off = norm360(a.longitude - START) % (GATE_SPAN / 6);
       return off < 0.02 || GATE_SPAN / 6 - off < 0.02;
     });
-    if (nearEdge.length) warnings.push(`${nearEdge.length} activation(s) lie within 0.02° of a line boundary.`);
+    if (nearEdge.length) warnings.push(`${nearEdge.length} aktivasi berada dalam 0,02° dari batas garis.`);
     return {
       status: "partial",
       data: {
@@ -151,10 +151,10 @@ export const humanDesign: SystemDefinition<HumanDesignData> = {
         incarnationCross: { angle, gates: `${pSun.gate}/${personality[1].gate} | ${dSun.gate}/${design[1].gate}`, name: null },
         validation: "unvalidated",
       },
-      summary: `${bg.type}, ${bg.authority}, profile ${profile}`,
+      summary: `${bg.type}, ${bg.authority}, profil ${profile}`,
       highlights: { Type: bg.type, Strategy: bg.strategy, Authority: bg.authority, Profile: profile, Definition: bg.definition, Cross: `${angle} ${pSun.gate}/${personality[1].gate} | ${dSun.gate}/${design[1].gate}` },
       warnings,
-      missing: ["Incarnation Cross name", "Variables (color/tone/base)"],
+      missing: ["Nama Incarnation Cross", "Variabel (color/tone/base)"],
     };
   },
 };

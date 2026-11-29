@@ -37,11 +37,11 @@ export const SYSTEMS: SystemDefinition[] = [
 
 /** Systems that are catalogued but intentionally not calculated yet. */
 export const FUTURE_SYSTEMS: { id: string; name: string; family: string; status: SystemStatus; reason: string }[] = [
-  { id: "celtic-tree", name: "Celtic Tree Astrology", family: "Modern", status: "research_required", reason: "Widely published date ranges are a 20th-century construction (Robert Graves); historical basis must be documented before inclusion." },
-  { id: "egyptian", name: "Egyptian Astrology", family: "Modern", status: "research_required", reason: "Popular 'Egyptian zodiac' tables lack a traceable ancient source." },
-  { id: "tibetan", name: "Tibetan Astrology (Kalachakra)", family: "Tibetan", status: "research_required", reason: "Requires the Phugpa calendar implementation." },
-  { id: "javanese-lunar", name: "Javanese Lunar Calendar (Sultan Agung)", family: "Javanese Calendar", status: "research_required", reason: "Year/month/Windu cycle (Aboge vs Asapon conventions) not yet implemented." },
-  { id: "birthstone", name: "Birthstones & Birth Flowers", family: "Folk Tradition", status: "not_supported", reason: "Lists differ by country and trade association; no single canonical source." },
+  { id: "celtic-tree", name: "Astrologi Pohon Kelt", family: "Modern", status: "research_required", reason: "Rentang tanggal yang populer adalah konstruksi abad ke-20 (Robert Graves); dasar historisnya perlu didokumentasikan dulu." },
+  { id: "egyptian", name: "Astrologi Mesir", family: "Modern", status: "research_required", reason: "Tabel 'zodiak Mesir' yang populer tidak punya sumber kuno yang bisa ditelusuri." },
+  { id: "tibetan", name: "Astrologi Tibet (Kalachakra)", family: "Tibet", status: "research_required", reason: "Membutuhkan implementasi kalender Phugpa." },
+  { id: "javanese-lunar", name: "Kalender Jawa Sultan Agung", family: "Kalender Jawa", status: "research_required", reason: "Siklus tahun/bulan/windu (konvensi Aboge vs Asapon) belum diimplementasikan." },
+  { id: "birthstone", name: "Batu & Bunga Kelahiran", family: "Tradisi rakyat", status: "not_supported", reason: "Daftarnya berbeda per negara dan asosiasi dagang; tidak ada sumber kanonik tunggal." },
 ];
 
 export const getSystem = (id: string) => SYSTEMS.find((s) => s.id === id);

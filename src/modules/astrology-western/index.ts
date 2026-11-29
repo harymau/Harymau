@@ -1,3 +1,4 @@
+import { sId, eId, aId, pId } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { angDist, fmtDMS, norm360 } from "@/modules/core/math";
 import { degInSign, RULERS, signOf, type SignName } from "@/modules/core/zodiac";
@@ -91,8 +92,8 @@ export function planetaryPositions(date: Date): WesternPoint[] {
 
 export const westernAstrology: SystemDefinition<WesternData> = {
   id: "western",
-  name: "Western Astrology",
-  family: "Astrology",
+  name: "Astrologi Barat",
+  family: "Astrologi",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true, location: true },
@@ -129,16 +130,16 @@ export const westernAstrology: SystemDefinition<WesternData> = {
     const { trueObliquity } = obliquityAndNutation(ctx.utc);
 
     if (!ctx.hasTime) {
-      missing.push("Ascendant", "Midheaven", "Houses", "Chart ruler");
+      missing.push("Ascendant", "Midheaven", "Rumah (houses)", "Penguasa chart");
       // Moon moves ~13°/day: check whether its sign is constant across the day
       const start = new Date(ctx.utc.getTime() - 12 * 3600e3);
       const end = new Date(ctx.utc.getTime() + 12 * 3600e3);
       const s1 = signOf(eclipticLongitude("Moon", start));
       const s2 = signOf(eclipticLongitude("Moon", end));
-      if (s1 !== s2) warnings.push(`Moon changes sign on this date (${s1} → ${s2}); the Moon sign cannot be determined without a birth time.`);
+      if (s1 !== s2) warnings.push(`Bulan berpindah zodiak pada tanggal ini (${sId(s1)} → ${sId(s2)}); zodiak Bulan tidak bisa dipastikan tanpa jam lahir.`);
     }
     for (const p of points) {
-      if (p.degree < 0.034 || p.degree > 29.966) warnings.push(`${p.name} is within 2 arcminutes of a sign boundary; sign assignment is sensitive.`);
+      if (p.degree < 0.034 || p.degree > 29.966) warnings.push(`${pId(p.name)} berada kurang dari 2 menit busur dari batas zodiak; penentuan zodiaknya sensitif.`);
     }
 
     let angles: WesternData["angles"] = null;
@@ -158,7 +159,7 @@ export const westernAstrology: SystemDefinition<WesternData> = {
         cusps = placidusCusps(lst, trueObliquity, lat);
         houseSystem = "placidus";
         if (!cusps) {
-          warnings.push("Placidus is undefined at this latitude; Whole Sign houses were used instead.");
+          warnings.push("Placidus tidak terdefinisi di lintang ini; dipakai sistem Whole Sign.");
           cusps = wholeSignCusps(asc);
           houseSystem = "whole_sign";
         }
@@ -169,7 +170,7 @@ export const westernAstrology: SystemDefinition<WesternData> = {
       for (const p of points) p.house = houseOf(p.longitude, cusps);
       chartRuler = RULERS[angles.ascendant.sign];
     } else if (ctx.hasTime && !ctx.hasLocation) {
-      missing.push("Ascendant", "Midheaven", "Houses (birth coordinates required)");
+      missing.push("Ascendant", "Midheaven", "Rumah (butuh koordinat lahir)");
     }
 
     const aspectPoints = [...points.filter((p) => p.name !== "North Node"), ...(angles ? [angles.ascendant, angles.midheaven] : [])];
@@ -192,12 +193,12 @@ export const westernAstrology: SystemDefinition<WesternData> = {
         obliquity: trueObliquity,
         localSiderealTime: lst,
       },
-      summary: `Sun ${sun.sign}, Moon ${moon.sign}${angles ? `, Ascendant ${angles.ascendant.sign}` : ""}`,
+      summary: `Matahari ${sId(sun.sign)}, Bulan ${sId(moon.sign)}${angles ? `, Ascendant ${sId(angles.ascendant.sign)}` : ""}`,
       highlights: {
-        Sun: sun.formatted,
-        Moon: moon.formatted,
+        Matahari: sun.formatted,
+        Bulan: moon.formatted,
         ...(angles ? { Ascendant: angles.ascendant.formatted, Midheaven: angles.midheaven.formatted } : {}),
-        ...(chartRuler ? { "Chart ruler": chartRuler.traditional } : {}),
+        ...(chartRuler ? { "Penguasa chart": chartRuler.traditional } : {}),
       },
       warnings,
       missing,

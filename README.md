@@ -1,5 +1,10 @@
 # Birth Intelligence
 
+> **Bahasa Indonesia:** platform analisis kelahiran berbasis riset — 14 sistem dihitung presisi,
+> **Kesimpulan & Gambaran Karakter**, kartu **Story** yang aman dibagikan (tanpa data pribadi),
+> tampilan glassmorphism gelap, dan **panel admin** di `/admin`. Aman dipasang di proyek Supabase
+> yang sudah dipakai aplikasi lain (schema terpisah `birth_intel`). Lihat `docs/deployment.md`.
+
 **Your Birth Data. Multiple Traditions. One Intelligent Profile.**
 
 A research-oriented personal birth analysis platform. Enter birth data once and get
@@ -39,7 +44,7 @@ clearly labelled AI synthesis, and shareable PNG cards for social media — all 
 npm install
 cp .env.example .env.local   # optional — works without any keys in demo mode
 npm run dev                  # http://localhost:3000
-npm test                     # 81 unit + RLS integration tests
+npm test                     # 88 unit + RLS/isolation integration tests
 npm run build
 ```
 

@@ -1,14 +1,14 @@
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { moonPhaseAngle } from "@/services/astronomy/ephemeris";
 
-const PHASES = ["New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous", "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"];
+const PHASES = ["Bulan Baru", "Sabit Awal", "Kuartal Pertama", "Cembung Awal", "Purnama", "Cembung Akhir", "Kuartal Akhir", "Sabit Akhir"];
 
 export const phaseName = (angle: number) => PHASES[Math.floor(((angle + 22.5) % 360) / 45)];
 
 export const moonPhase: SystemDefinition<{ angle: number; phase: string; illumination: number }> = {
   id: "moon-phase",
-  name: "Moon Phase at Birth",
-  family: "Astronomy",
+  name: "Fase Bulan saat Lahir",
+  family: "Astronomi",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true },
@@ -25,9 +25,9 @@ export const moonPhase: SystemDefinition<{ angle: number; phase: string; illumin
     return {
       status: "available",
       data: { angle, phase: phaseName(angle), illumination },
-      summary: `${phaseName(angle)} (${Math.round(illumination * 100)}% lit)`,
-      highlights: { Phase: phaseName(angle), "Sun–Moon angle": `${angle.toFixed(1)}°`, Illumination: `${Math.round(illumination * 100)}%` },
-      warnings: ctx.hasTime ? [] : ["Birth time unknown: phase computed for local noon."],
+      summary: `${phaseName(angle)} (${Math.round(illumination * 100)}% terang)`,
+      highlights: { Fase: phaseName(angle), "Sudut Matahari–Bulan": `${angle.toFixed(1)}°`, Iluminasi: `${Math.round(illumination * 100)}%` },
+      warnings: ctx.hasTime ? [] : ["Jam lahir tidak diketahui: fase dihitung untuk pukul 12.00."],
     };
   },
 };

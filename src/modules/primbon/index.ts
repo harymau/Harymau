@@ -30,8 +30,8 @@ export interface PrimbonData {
 
 export const primbon: SystemDefinition<PrimbonData> = {
   id: "primbon",
-  name: "Javanese Weton (Primbon)",
-  family: "Javanese Calendar",
+  name: "Weton Jawa (Primbon)",
+  family: "Kalender Jawa",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true },
@@ -58,7 +58,7 @@ export const primbon: SystemDefinition<PrimbonData> = {
     if (ctx.hasTime && ctx.local.hour >= 18) {
       const p2 = pasaranIndex(jdn + 1);
       const d2 = weekdayFromJDN(jdn + 1);
-      warnings.push(`Born after ~18:00: under the sunset day-boundary convention the weton would be ${SAPTAWARA[d2]} ${PASARAN[p2]} (neptu ${SAPTAWARA_NEPTU[d2] + PASARAN_NEPTU[p2]}).`);
+      warnings.push(`Lahir setelah ±18.00: menurut konvensi pergantian hari saat matahari terbenam, wetonnya ${SAPTAWARA[d2]} ${PASARAN[p2]} (neptu ${SAPTAWARA_NEPTU[d2] + PASARAN_NEPTU[p2]}).`);
     }
     const neptu = SAPTAWARA_NEPTU[d] + PASARAN_NEPTU[p];
     return {

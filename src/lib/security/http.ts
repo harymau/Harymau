@@ -11,9 +11,9 @@ export const ok = <T>(data: T, init?: number) => NextResponse.json({ ok: true, d
 
 export function fail(e: unknown) {
   if (e instanceof ApiError) return NextResponse.json({ ok: false, error: { code: e.code, message: e.message, details: e.details } }, { status: e.status });
-  if (e instanceof ZodError) return NextResponse.json({ ok: false, error: { code: "validation_error", message: "Invalid input", details: e.issues } }, { status: 422 });
+  if (e instanceof ZodError) return NextResponse.json({ ok: false, error: { code: "validation_error", message: "Input tidak valid", details: e.issues } }, { status: 422 });
   console.error("[api] unhandled", e);
-  return NextResponse.json({ ok: false, error: { code: "internal_error", message: "Unexpected server error" } }, { status: 500 });
+  return NextResponse.json({ ok: false, error: { code: "internal_error", message: "Terjadi kesalahan server" } }, { status: 500 });
 }
 
 /** Wraps a route handler with consistent errors + timing log. */

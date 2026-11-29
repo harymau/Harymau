@@ -9,7 +9,7 @@ import { CheckCircle2, CircleDashed, Loader2, MinusCircle, XCircle } from "lucid
 async function api<T = unknown>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
   const j = await r.json().catch(() => ({ ok: false, error: { message: `HTTP ${r.status}` } }));
-  if (!j.ok) throw new Error(j.error?.message ?? "Request failed");
+  if (!j.ok) throw new Error(j.error?.message ?? "Permintaan gagal");
   return j.data as T;
 }
 
@@ -17,9 +17,9 @@ export function NewProfileClient({ demo }: { demo: boolean }) {
   const router = useRouter();
   return (
     <BirthForm
-      submitLabel={demo ? "Save (requires Supabase)" : "Save profile & calculate"}
+      submitLabel={demo ? "Simpan (butuh Supabase)" : "Simpan profil & hitung"}
       onSubmit={async (payload) => {
-        if (demo) return "Demo mode: saving is disabled until Supabase is configured. Use the free calculator meanwhile.";
+        if (demo) return "Mode demo: penyimpanan nonaktif sampai Supabase dikonfigurasi. Sementara itu gunakan kalkulator gratis.";
         const p = await api<{ id: string }>("/api/birth-profiles", { method: "POST", body: JSON.stringify(payload) });
         router.push(`/dashboard/profiles/${p.id}`);
         router.refresh();
@@ -35,23 +35,23 @@ export function EditProfileClient({ id, initial, demo }: { id: string; initial: 
     <div className="space-y-10">
       <BirthForm
         initial={initial}
-        submitLabel="Save changes & recalculate"
+        submitLabel="Simpan perubahan & hitung ulang"
         onSubmit={async (payload) => {
-          if (demo) return "Demo mode: editing is disabled.";
+          if (demo) return "Mode demo: pengeditan nonaktif.";
           await api(`/api/birth-profiles/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
           router.push(`/dashboard/profiles/${id}`);
           router.refresh();
         }}
       />
-      <div className="rounded-xl border border-[#e8c9c9] bg-[#fbf3f3] p-5">
-        <p className="font-medium text-[#8a2f2f]">Delete this profile</p>
-        <p className="mt-1 text-sm text-ink-2">The profile is hidden immediately; stored calculations and reports remain linked until account deletion.</p>
+      <div className="rounded-3xl border border-rose-400/30 bg-rose-500/10 p-5">
+        <p className="font-medium text-rose-300">Hapus profil ini</p>
+        <p className="mt-1 text-sm text-ink-2">Profil langsung disembunyikan; perhitungan dan laporan tersimpan tetap terhubung sampai data akun dihapus.</p>
         {!confirm ? (
-          <Button variant="outline" className="mt-3" onClick={() => setConfirm(true)} disabled={demo}>Delete profile…</Button>
+          <Button variant="outline" className="mt-3" onClick={() => setConfirm(true)} disabled={demo}>Hapus profil…</Button>
         ) : (
           <div className="mt-3 flex gap-2">
-            <Button variant="danger" onClick={async () => { await api(`/api/birth-profiles/${id}`, { method: "DELETE" }); router.push("/dashboard/profiles"); router.refresh(); }}>Confirm delete</Button>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
+            <Button variant="danger" onClick={async () => { await api(`/api/birth-profiles/${id}`, { method: "DELETE" }); router.push("/dashboard/profiles"); router.refresh(); }}>Ya, hapus</Button>
+            <Button variant="ghost" onClick={() => setConfirm(false)}>Batal</Button>
           </div>
         )}
       </div>
@@ -68,7 +68,7 @@ export function GenerateReport({ profiles, demo, defaultProfile }: { profiles: {
   const [err, setErr] = useState<string | null>(null);
   return (
     <form
-      className="grid gap-4 rounded-xl border border-line bg-white p-5 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end"
+      className="glass grid gap-4 rounded-3xl border p-5 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end"
       onSubmit={async (e) => {
         e.preventDefault();
         setErr(null);
@@ -83,22 +83,22 @@ export function GenerateReport({ profiles, demo, defaultProfile }: { profiles: {
         }
       }}
     >
-      <Field label="Birth profile"><Select value={profileId} onChange={(e) => setProfileId(e.target.value)}>{profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></Field>
-      <Field label="Report type"><Select value={kind} onChange={(e) => setKind(e.target.value as "natal" | "yearly")}><option value="natal">Full birth profile</option><option value="yearly">Yearly cycles</option></Select></Field>
-      <Field label="Year"><Input type="number" min={1800} max={2200} value={year} disabled={kind !== "yearly"} onChange={(e) => setYear(Number(e.target.value))} /></Field>
-      <Button type="submit" disabled={busy || !profileId}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{demo ? "Open demo report" : "Generate report"}</Button>
-      {err && <p className="text-sm text-[#8a2f2f] md:col-span-4">{err}</p>}
+      <Field label="Profil kelahiran"><Select value={profileId} onChange={(e) => setProfileId(e.target.value)}>{profiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></Field>
+      <Field label="Jenis laporan"><Select value={kind} onChange={(e) => setKind(e.target.value as "natal" | "yearly")}><option value="natal">Profil kelahiran lengkap</option><option value="yearly">Siklus tahunan</option></Select></Field>
+      <Field label="Tahun"><Input type="number" min={1800} max={2200} value={year} disabled={kind !== "yearly"} onChange={(e) => setYear(Number(e.target.value))} /></Field>
+      <Button type="submit" disabled={busy || !profileId}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{demo ? "Buka laporan demo" : "Buat laporan"}</Button>
+      {err && <p className="text-sm text-rose-300 md:col-span-4">{err}</p>}
     </form>
   );
 }
 
 type Step = { key: string; label: string; status: string; note?: string };
 const ICON: Record<string, React.ReactNode> = {
-  done: <CheckCircle2 className="h-4 w-4 text-emerald-700" />,
-  running: <Loader2 className="h-4 w-4 animate-spin text-gold" />,
+  done: <CheckCircle2 className="h-4 w-4 text-emerald-300" />,
+  running: <Loader2 className="h-4 w-4 animate-spin text-violet-300" />,
   pending: <CircleDashed className="h-4 w-4 text-muted" />,
   skipped: <MinusCircle className="h-4 w-4 text-muted" />,
-  failed: <XCircle className="h-4 w-4 text-[#8a2f2f]" />,
+  failed: <XCircle className="h-4 w-4 text-rose-300" />,
 };
 
 /** Drives the background job one real step at a time and shows the actual step log. */
@@ -127,14 +127,14 @@ export function ReportProgress({ reportId, initialSteps, status }: { reportId: s
     return () => { cancelled = true; running.current = false; };
   }, [reportId, state, router]);
   return (
-    <ol className="space-y-2 rounded-xl border border-line bg-white p-5">
+    <ol className="glass space-y-2 rounded-3xl border p-5">
       {steps.map((s) => (
         <li key={s.key} className="flex items-start gap-3 text-sm">
           <span className="mt-0.5">{ICON[s.status] ?? ICON.pending}</span>
           <span className="flex-1"><span className={s.status === "pending" ? "text-muted" : "text-ink"}>{s.label}</span>{s.note && <span className="block text-xs text-muted">{s.note}</span>}</span>
         </li>
       ))}
-      {state === "failed" && <li className="text-sm text-[#8a2f2f]">The job failed after 3 attempts. The error is shown above.</li>}
+      {state === "failed" && <li className="text-sm text-rose-300">Proses gagal setelah 3 kali percobaan. Galatnya tertera di atas.</li>}
     </ol>
   );
 }
@@ -148,19 +148,19 @@ export function SettingsForm({ initial, ai, demo }: { initial: Record<string, st
   return (
     <form className="space-y-6" onSubmit={async (e) => {
       e.preventDefault();
-      if (demo) return setMsg("Demo mode: preferences are not saved.");
-      try { await api("/api/settings", { method: "PATCH", body: JSON.stringify(v) }); setMsg("Saved. New calculations use these conventions."); } catch (er) { setMsg((er as Error).message); }
+      if (demo) return setMsg("Mode demo: preferensi tidak disimpan.");
+      try { await api("/api/settings", { method: "PATCH", body: JSON.stringify(v) }); setMsg("Tersimpan. Perhitungan baru memakai konvensi ini."); } catch (er) { setMsg((er as Error).message); }
     }}>
       <div className="grid gap-4 md:grid-cols-2">
-        {opt("language", [["en", "English"], ["id", "Bahasa Indonesia"]], "Interface & report language")}
-        {opt("report_depth", [["summary", "Summary"], ["standard", "Standard"], ["deep", "Deep"]], "Default report depth")}
-        {opt("ai_provider", [["anthropic", `Anthropic Claude${ai.anthropic ? "" : " (not configured)"}`], ["gemini", `Google Gemini${ai.gemini ? "" : " (not configured)"}`], ["openai", `OpenAI${ai.openai ? "" : " (not configured)"}`], ["none", "No AI — calculations only"]], "AI provider", "Used only for synthesis; never for calculations.")}
-        {opt("house_system", [["placidus", "Placidus"], ["whole_sign", "Whole Sign"]], "Western house system")}
-        {opt("bazi_day_boundary", [["midnight", "Midnight (late Zi uses next day's stem)"], ["zi23", "23:00 (new day at Zi hour)"]], "BaZi day rollover")}
-        {opt("bazi_solar_time", [["clock", "Civil clock time"], ["true_solar", "True solar time"]], "BaZi time basis")}
-        {opt("numerology_y", [["consonant", "Y is a consonant"], ["vowel", "Y is a vowel"]], "Numerology: treatment of Y")}
+        {opt("language", [["en", "English"], ["id", "Bahasa Indonesia"]], "Bahasa laporan")}
+        {opt("report_depth", [["summary", "Ringkas"], ["standard", "Standar"], ["deep", "Mendalam"]], "Kedalaman laporan bawaan")}
+        {opt("ai_provider", [["anthropic", `Anthropic Claude${ai.anthropic ? "" : " (belum dikonfigurasi)"}`], ["gemini", `Google Gemini${ai.gemini ? "" : " (belum dikonfigurasi)"}`], ["openai", `OpenAI${ai.openai ? "" : " (belum dikonfigurasi)"}`], ["none", "Tanpa AI — perhitungan saja"]], "Penyedia AI", "Hanya untuk sintesis; tidak pernah untuk perhitungan.")}
+        {opt("house_system", [["placidus", "Placidus"], ["whole_sign", "Whole Sign"]], "Sistem rumah astrologi Barat")}
+        {opt("bazi_day_boundary", [["midnight", "Tengah malam (Zi akhir memakai batang hari berikutnya)"], ["zi23", "23.00 (hari baru di jam Zi)"]], "Pergantian hari BaZi")}
+        {opt("bazi_solar_time", [["clock", "Jam sipil"], ["true_solar", "Waktu matahari sejati"]], "Dasar waktu BaZi")}
+        {opt("numerology_y", [["consonant", "Y sebagai konsonan"], ["vowel", "Y sebagai vokal"]], "Numerologi: perlakuan huruf Y")}
       </div>
-      <Button type="submit">Save preferences</Button>
+      <Button type="submit">Simpan preferensi</Button>
       {msg && <p className="text-sm text-muted">{msg}</p>}
     </form>
   );
@@ -171,11 +171,11 @@ export function DeleteAccount({ demo }: { demo: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <div className="space-y-3">
-      <Field label='Type "DELETE" to permanently delete your account and all data'><Input value={text} onChange={(e) => setText(e.target.value)} /></Field>
-      <Button variant="danger" disabled={demo || text !== "DELETE"} onClick={async () => {
-        try { await api("/api/account", { method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) }); window.location.href = "/"; } catch (e) { setMsg((e as Error).message); }
-      }}>Delete account permanently</Button>
-      {msg && <p className="text-sm text-[#8a2f2f]">{msg}</p>}
+      <Field label='Ketik "HAPUS" untuk menghapus semua data di aplikasi ini'><Input value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <Button variant="danger" disabled={demo || text !== "HAPUS"} onClick={async () => {
+        try { await api("/api/account", { method: "DELETE", body: JSON.stringify({ confirm: "HAPUS" }) }); window.location.href = "/"; } catch (e) { setMsg((e as Error).message); }
+      }}>Hapus data saya permanen</Button>
+      {msg && <p className="text-sm text-rose-300">{msg}</p>}
     </div>
   );
 }

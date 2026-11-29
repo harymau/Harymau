@@ -4,7 +4,7 @@ import { yearlyAnalysis } from "@/modules/yearly";
 import { buildBaseReport } from "@/services/report/builder";
 import { validateDraft } from "@/services/ai/schema";
 import { assessSource } from "@/services/research/evaluate";
-import { cardItems, SHARE_FORMATS } from "@/services/share/items";
+import { shareCardData, SHARE_FORMATS } from "@/services/share/items";
 import { renderShareCard } from "@/services/share/card";
 import { NUR_HARYANTO } from "../fixtures/profiles";
 import fs from "node:fs";
@@ -15,8 +15,9 @@ const report = buildBaseReport({ input: NUR_HARYANTO, run, yearly });
 
 describe("Report builder", () => {
   it("produces all 17 sections with labelled statements", () => {
-    expect(report.sections).toHaveLength(17);
-    expect(report.sections.every((s) => s.statements.every((st) => ["CALCULATED", "UNVERIFIED"].includes(st.label)))).toBe(true);
+    expect(report.sections).toHaveLength(18);
+    expect(report.sections[0].key).toBe("conclusion");
+    expect(report.sections.every((s) => s.statements.every((st) => ["CALCULATED", "UNVERIFIED", "SYNTHESIS"].includes(st.label)))).toBe(true);
     expect(report.sections.find((s) => s.key === "core_identity")!.statements.length).toBeGreaterThan(3);
   });
   it("every citation id resolves", () => {
@@ -29,19 +30,23 @@ describe("Report builder", () => {
   });
 });
 
-describe("Share card", () => {
-  it("uses calculated values only, in Latin script", () => {
-    const items = cardItems(run);
-    expect(items.find((i) => i.systemId === "western")?.value).toBe("Sun Sagittarius");
-    expect(items.find((i) => i.systemId === "bazi")?.sub).toBe("Wu Yin · Gui Hai · Ji Mao · Yi Chou");
-    expect(items.find((i) => i.systemId === "primbon")?.value).toBe("Sabtu Pahing");
-    expect(items.every((i) => !/[一-鿿]/.test(i.value + (i.sub ?? "")))).toBe(true);
+describe("Share card (privacy-safe character card)", () => {
+  const d = shareCardData(run);
+  it("shows a character summary", () => {
+    expect(d.archetype).toMatch(/^Sang /);
+    expect(d.traits).toHaveLength(6);
+    expect(d.keywords.length).toBeGreaterThan(2);
+    expect(d.title).toBe("Gambaran Karakterku");
   });
-  it("never includes birth data unless requested", () => {
-    expect(JSON.stringify(cardItems(run))).not.toContain("1998");
+  it("contains nothing that reveals the birth date, place or name", () => {
+    const text = JSON.stringify(d);
+    for (const leak of ["1998", "Nur", "Haryanto", "Bandung", "Sagit", "Pisces", "Libra", "Macan", "Tiger", "Sabtu", "Pahing", "Kumbha", "Life Path", "01:30"]) expect(text).not.toContain(leak);
+  });
+  it("uses only the first name when a nickname is opted in", () => {
+    expect(shareCardData(run, "Nur Haryanto").title).toBe("Karakter Nur");
   });
   it.each(Object.keys(SHARE_FORMATS) as (keyof typeof SHARE_FORMATS)[])("renders a %s PNG of the right size", async (format) => {
-    const res = renderShareCard(run, { format, name: "Nur", siteUrl: "https://example.com" });
+    const res = renderShareCard(run, { format, siteUrl: "https://example.com" });
     const buf = Buffer.from(await res.arrayBuffer());
     expect(buf.subarray(1, 4).toString()).toBe("PNG");
     expect(buf.readUInt32BE(16)).toBe(SHARE_FORMATS[format].width);

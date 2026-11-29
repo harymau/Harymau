@@ -1,5 +1,15 @@
 # Security & privacy architecture (F)
 
+## Isolation from other apps in the same Supabase project
+* Own schema `birth_intel`; nothing is created in `public`, no triggers/functions on `auth.users`.
+* Own session cookie name; account deletion calls `birth_intel.delete_my_data()` which removes only this app's rows.
+* Verified by `tests/integration/rls.test.ts` against a database that already contains another app's tables.
+
+## Admin
+* `/admin` requires a signed-in user whose `birth_intel.profiles.role = 'admin'` (checked via RLS on the user's own row);
+  admin data access then uses the service role server-side. Every admin action is written to `audit_logs`.
+* Bootstrap: emails in `ADMIN_EMAILS` are promoted on sign-in. The last admin cannot be demoted.
+
 ## Data protection
 * **RLS everywhere.** Owners read their own profiles, runs, results, reports, orders, jobs.
   Users can write only `birth_profiles` and `user_preferences`; everything else is written
@@ -18,8 +28,9 @@
 ## Share images
 * Generated on demand by `POST /api/share-card` (POST keeps birth data out of URLs and logs); nothing is stored.
 * Saved profiles are loaded through the RLS-scoped client, so a user can only render their own profiles.
-* Cards contain calculated values only (no interpretations); birth date, time and city are printed
-  only when the user switches that option on, because they can identify a person.
+* Cards show a character synthesis only (archetype, trait scores, keywords). They never contain the birth
+  date, time, place, zodiac/sidereal signs, Chinese animal, weton or full name — none of which could be
+  combined to infer the birth date. An optional first-name/nickname is shown only when switched on.
 * Rate limited (30 images/min per user or IP).
 
 ## Application hardening

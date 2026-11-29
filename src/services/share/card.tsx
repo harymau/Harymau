@@ -1,72 +1,100 @@
 import { ImageResponse } from "next/og";
 import type { CalculationRun } from "@/modules/core/types";
-import { cardItems, SHARE_FORMATS, type ShareFormat } from "./items";
-
-const NAVY = "#14213d";
-const GOLD = "#c9a95c";
-const SOFT = "#efe5cc";
-const MUTED = "#9aa3b5";
+import { SHARE_FORMATS, shareCardData, type ShareFormat } from "./items";
 
 export interface ShareCardOptions {
   format: ShareFormat;
-  name: string;
-  /** Birth date/time/place line; only included when the user opts in. */
-  birthLine?: string | null;
+  nickname?: string | null;
   siteUrl: string;
+}
+
+const BAR = ["#f0abfc", "#c4b5fd", "#a5b4fc", "#93c5fd", "#7dd3fc", "#f9a8d4"];
+const STAR_PATH = "M50 0 C54 34 66 46 100 50 C66 54 54 66 50 100 C46 66 34 54 0 50 C34 46 46 34 50 0 Z";
+
+function Star({ size, opacity = 1, style }: { size: number; opacity?: number; style?: Record<string, string | number> }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" style={{ opacity, ...style }}>
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="45%" stopColor="#c4b5fd" />
+          <stop offset="100%" stopColor="#7dd3fc" />
+        </linearGradient>
+      </defs>
+      <path d={STAR_PATH} fill="url(#g)" stroke="rgba(255,255,255,0.9)" strokeWidth="1.2" />
+    </svg>
+  );
 }
 
 export function renderShareCard(run: CalculationRun, opts: ShareCardOptions): ImageResponse {
   const f = SHARE_FORMATS[opts.format];
-  const items = cardItems(run).slice(0, f.items);
-  const landscape = opts.format === "landscape";
+  const d = shareCardData(run, opts.nickname);
   const story = opts.format === "story";
-  const cols = landscape ? 3 : 2;
-  const L = {
-    story: { pad: 80, name: 120, value: 46, label: 22, sub: 24, tilePad: "32px 30px", gap: 26, headTop: 130, gridTop: 80, brand: 30 },
-    portrait: { pad: 72, name: 92, value: 40, label: 21, sub: 21, tilePad: "20px 24px", gap: 22, headTop: 48, gridTop: 40, brand: 26 },
-    square: { pad: 64, name: 76, value: 36, label: 19, sub: 19, tilePad: "16px 22px", gap: 18, headTop: 32, gridTop: 30, brand: 24 },
-    landscape: { pad: 56, name: 64, value: 30, label: 15, sub: 0, tilePad: "14px 18px", gap: 16, headTop: 28, gridTop: 28, brand: 22 },
-  }[opts.format];
-  const pad = L.pad;
-  const nameSize = L.name;
-  const valueSize = L.value;
-  const tileGap = L.gap;
-  const tileW = (f.width - pad * 2 - tileGap * (cols - 1)) / cols;
+  const square = opts.format === "square";
+  const k = story ? 1.04 : square ? 0.78 : 0.86;
+  const px = (n: number) => Math.round(n * k);
+  const traits = square ? d.traits.slice(0, 4) : d.traits;
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: `linear-gradient(160deg, ${NAVY} 0%, #1d2d52 60%, #2a2a3f 100%)`, color: "white", padding: pad, position: "relative" }}>
-        {/* decorative orbit */}
-        <div style={{ position: "absolute", right: -f.width * 0.25, top: -f.width * 0.25, width: f.width * 0.8, height: f.width * 0.8, borderRadius: 9999, border: `2px solid rgba(201,169,92,0.25)`, display: "flex" }} />
-        <div style={{ position: "absolute", right: -f.width * 0.12, top: -f.width * 0.12, width: f.width * 0.54, height: f.width * 0.54, borderRadius: 9999, border: `2px solid rgba(201,169,92,0.15)`, display: "flex" }} />
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", position: "relative", background: "#07071a", color: "white", padding: px(80) }}>
+        {/* aurora glows */}
+        <div style={{ position: "absolute", left: -260, top: -220, width: 900, height: 900, borderRadius: 9999, background: "radial-gradient(circle, rgba(139,92,246,0.55) 0%, rgba(139,92,246,0) 65%)", display: "flex" }} />
+        <div style={{ position: "absolute", right: -320, top: f.height * 0.3, width: 900, height: 900, borderRadius: 9999, background: "radial-gradient(circle, rgba(14,165,233,0.4) 0%, rgba(14,165,233,0) 65%)", display: "flex" }} />
+        <div style={{ position: "absolute", left: -200, bottom: -300, width: 900, height: 900, borderRadius: 9999, background: "radial-gradient(circle, rgba(236,72,153,0.45) 0%, rgba(236,72,153,0) 65%)", display: "flex" }} />
 
+        {/* brand */}
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 9999, border: `3px solid ${GOLD}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ width: 12, height: 12, borderRadius: 9999, background: GOLD, display: "flex" }} />
+          <div style={{ width: px(52), height: px(52), borderRadius: px(16), background: "linear-gradient(135deg, #f0abfc, #8b5cf6, #38bdf8)", display: "flex", alignItems: "center", justifyContent: "center" }}><Star size={px(30)} /></div>
+          <div style={{ fontSize: px(30), fontWeight: 600, display: "flex" }}>Birth Intelligence</div>
+        </div>
+
+        {story && <Star size={260} opacity={0.95} style={{ position: "absolute", right: 70, top: 150 }} />}
+        {story && <Star size={110} opacity={0.8} style={{ position: "absolute", right: 300, top: 120 }} />}
+        {story && <Star size={70} opacity={0.6} style={{ position: "absolute", right: 120, top: 430 }} />}
+        {/* glass card */}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: px(story ? 250 : 50), padding: px(56), borderRadius: px(56), border: "2px solid rgba(255,255,255,0.22)", background: "linear-gradient(145deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.09) 100%)", boxShadow: "0 40px 80px rgba(0,0,0,0.45)" }}>
+          <div style={{ display: "flex" }}>
+            <div style={{ display: "flex", padding: `${px(10)}px ${px(22)}px`, borderRadius: 9999, background: "rgba(196,181,253,0.18)", border: "1px solid rgba(196,181,253,0.5)", color: "#ddd6fe", fontSize: px(24), letterSpacing: 3 }}>{d.title.toUpperCase()}</div>
           </div>
-          <div style={{ fontSize: L.brand, letterSpacing: 6, color: GOLD, display: "flex" }}>BIRTH INTELLIGENCE</div>
-        </div>
+          <div style={{ fontSize: px(84), fontWeight: 700, lineHeight: 1.05, marginTop: px(32), display: "flex", color: "#f5f3ff" }}>{d.archetype}</div>
+          <div style={{ height: px(8), width: px(220), marginTop: px(28), borderRadius: 9999, background: "linear-gradient(90deg, #f0abfc, #a78bfa, #7dd3fc)", display: "flex" }} />
+          <div style={{ fontSize: px(32), color: "#c9cadf", marginTop: px(26), display: "flex" }}>{d.tagline}</div>
 
-        <div style={{ display: "flex", flexDirection: "column", marginTop: L.headTop }}>
-          <div style={{ fontSize: landscape ? 20 : 26, color: MUTED, letterSpacing: 4, display: "flex" }}>MY BIRTH PROFILE</div>
-          <div style={{ fontSize: nameSize, fontWeight: 700, lineHeight: 1.05, marginTop: 8, display: "flex" }}>{opts.name}</div>
-          {opts.birthLine ? <div style={{ fontSize: landscape ? 22 : 30, color: SOFT, marginTop: 12, display: "flex" }}>{opts.birthLine}</div> : null}
-          <div style={{ width: 96, height: 4, background: GOLD, marginTop: landscape ? 20 : 32, display: "flex" }} />
-        </div>
+          {/* trait bars */}
+          <div style={{ display: "flex", flexDirection: "column", gap: px(22), marginTop: px(48) }}>
+            {traits.map((t, i) => (
+              <div key={t.label} style={{ display: "flex", alignItems: "center", gap: px(24) }}>
+                <div style={{ width: px(210), fontSize: px(28), color: "#e4e4f2", display: "flex" }}>{t.label}</div>
+                <div style={{ flex: 1, height: px(22), borderRadius: 9999, background: "rgba(255,255,255,0.1)", display: "flex" }}>
+                  <div style={{ width: `${Math.max(8, t.score)}%`, height: "100%", borderRadius: 9999, background: `linear-gradient(90deg, ${BAR[i % BAR.length]}, rgba(255,255,255,0.85))`, display: "flex" }} />
+                </div>
+              </div>
+            ))}
+          </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: tileGap, marginTop: L.gridTop }}>
-          {items.map((it) => (
-            <div key={it.systemId} style={{ width: tileW, display: "flex", flexDirection: "column", padding: L.tilePad, borderRadius: 20, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)" }}>
-              <div style={{ fontSize: L.label, color: GOLD, letterSpacing: 2, display: "flex" }}>{it.label.toUpperCase()}</div>
-              <div style={{ fontSize: valueSize, fontWeight: 700, marginTop: 6, display: "flex" }}>{it.value}</div>
-              {it.sub && !landscape ? <div style={{ fontSize: L.sub, color: MUTED, marginTop: 6, display: "flex" }}>{it.sub}</div> : null}
+          {/* keywords */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: px(14), marginTop: px(48) }}>
+            {d.keywords.map((w) => (
+              <div key={w} style={{ display: "flex", padding: `${px(12)}px ${px(26)}px`, borderRadius: 9999, background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", fontSize: px(28) }}>#{w}</div>
+            ))}
+          </div>
+          {!square && (
+            <div style={{ display: "flex", flexDirection: "column", gap: px(12), marginTop: px(40) }}>
+              {(story ? d.strengths : d.strengths.slice(0, 1)).map((t) => (
+                <div key={t} style={{ display: "flex", alignItems: "center", gap: px(14), fontSize: px(27), color: "#d6d7ea" }}>
+                  <Star size={px(22)} /> {t}
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+          {story && d.elements && <div style={{ fontSize: px(25), color: "#a5a8c7", marginTop: px(22), display: "flex" }}>{d.elements}</div>}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", gap: 6 }}>
-          <div style={{ fontSize: landscape ? 16 : 22, color: MUTED, display: "flex" }}>Calculated across {run.results.filter((r) => r.status === "available" || r.status === "partial").length} traditions · symbolic & cultural, not a prediction</div>
-          <div style={{ fontSize: landscape ? 20 : 28, color: SOFT, display: "flex" }}>{opts.siteUrl.replace(/^https?:\/\//, "")}</div>
+        {/* footer */}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", gap: px(8) }}>
+          <div style={{ fontSize: px(30), fontWeight: 600, display: "flex" }}>Temukan karaktermu → {opts.siteUrl.replace(/^https?:\/\//, "")}</div>
+          <div style={{ fontSize: px(22), color: "#9295b2", display: "flex" }}>Sintesis simbolis dari {d.systemsCount} tradisi · bukan ramalan · tanpa data pribadi</div>
         </div>
       </div>
     ),

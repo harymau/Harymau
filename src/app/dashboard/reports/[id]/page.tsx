@@ -23,7 +23,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     const report = buildBaseReport({ input, run, yearly: yearlyAnalysis(input, run.options.targetYear), language: p.form.preferredLanguage });
     return (
       <div className="space-y-8">
-        <SectionHeading eyebrow="Demo report" title={report.title} action={<ShareCardButton source={{ profileId: p.id }} />} />
+        <SectionHeading eyebrow="Laporan demo" title={report.title} action={<ShareCardButton source={{ profileId: p.id }} />} />
         <ReportView report={report} />
       </div>
     );
@@ -39,16 +39,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const report = view.report as Report | null;
   return (
     <div className="space-y-8">
-      <SectionHeading eyebrow="Report" title={meta.title} action={<ShareCardButton source={{ profileId: meta.birth_profile_id }} />} />
+      <SectionHeading eyebrow="Laporan" title={meta.title} action={<ShareCardButton source={{ profileId: meta.birth_profile_id }} />} />
       {meta.status !== "completed" ? (
         <div className="max-w-xl space-y-3">
-          <p className="text-sm text-muted">Generating — each step below is real work, shown as it completes.</p>
+          <p className="text-sm text-muted">Sedang dibuat — setiap langkah di bawah adalah proses nyata, ditampilkan saat selesai.</p>
           <ReportProgress reportId={id} initialSteps={meta.progress} status={meta.status} />
         </div>
       ) : report ? (
         <ReportView report={report} />
       ) : (
-        <Notice tone="warn">Report content is unavailable.</Notice>
+        <Notice tone="warn">Isi laporan tidak tersedia.</Notice>
       )}
     </div>
   );

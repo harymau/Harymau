@@ -1,5 +1,5 @@
 -- Reference data. Calculation results are never seeded.
-insert into public.system_registry (id, name, family, status, sort_order) values
+insert into birth_intel.system_registry (id, name, family, status, sort_order) values
   ('western','Western Astrology','Astrology','available',10),
   ('jyotish','Vedic Astrology (Jyotish)','Astrology','available',20),
   ('bazi','BaZi (Four Pillars)','Chinese Metaphysics','available',30),
@@ -21,11 +21,11 @@ insert into public.system_registry (id, name, family, status, sort_order) values
   ('birthstone','Birthstones & Birth Flowers','Folk Tradition','not_supported',240)
 on conflict (id) do update set name = excluded.name, status = excluded.status;
 
-insert into public.ephemeris_metadata (name, version, frame, url) values
+insert into birth_intel.ephemeris_metadata (name, version, frame, url) values
   ('Astronomy Engine','2.1.19','Geocentric apparent, true ecliptic of date','https://github.com/cosinekitty/astronomy')
 on conflict do nothing;
 
-insert into public.scheduled_jobs (id, schedule) values
+insert into birth_intel.scheduled_jobs (id, schedule) values
   ('link-check','0 3 * * *'),
   ('research-refresh','0 4 * * 1')
 on conflict do nothing;

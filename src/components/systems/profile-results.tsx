@@ -1,6 +1,7 @@
 import type { CalculationRun, SystemResult } from "@/modules/core/types";
 import { Tabs } from "@/components/ui/tabs";
 import { SystemView } from "./system-view";
+import { CharacterCard } from "./character-card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/misc";
 import { formatOffset } from "@/services/timezone";
@@ -8,11 +9,11 @@ import { FUTURE_SYSTEMS } from "@/modules/registry";
 import { Check, X } from "lucide-react";
 
 const GROUPS: { id: string; label: string; systems: string[] }[] = [
-  { id: "astrology", label: "Astrology", systems: ["western", "jyotish", "moon-phase"] },
-  { id: "chinese", label: "Chinese Metaphysics", systems: ["bazi", "chinese-zodiac", "zi-wei", "kua", "nine-star-ki"] },
+  { id: "astrology", label: "Astrologi", systems: ["western", "jyotish", "moon-phase"] },
+  { id: "chinese", label: "Metafisika Tionghoa", systems: ["bazi", "chinese-zodiac", "zi-wei", "kua", "nine-star-ki"] },
   { id: "hd", label: "Human Design", systems: ["human-design"] },
-  { id: "numbers", label: "Numbers & Names", systems: ["numerology", "name-analysis", "tarot"] },
-  { id: "calendars", label: "Calendars", systems: ["primbon", "mayan"] },
+  { id: "numbers", label: "Angka & Nama", systems: ["numerology", "name-analysis", "tarot"] },
+  { id: "calendars", label: "Kalender", systems: ["primbon", "mayan"] },
 ];
 
 export function Overview({ run }: { run: CalculationRun }) {
@@ -20,15 +21,15 @@ export function Overview({ run }: { run: CalculationRun }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-line bg-white p-5 lg:col-span-2">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Birth moment</p>
-          <p className="mt-1 font-serif text-2xl">{run.context.utcISO.replace("T", " ").slice(0, 16)} UTC</p>
+        <div className="glass rounded-3xl border p-5 lg:col-span-2">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Momen kelahiran</p>
+          <p className="mt-1 text-2xl font-semibold">{run.context.utcISO.replace("T", " ").slice(0, 16)} UTC</p>
           <p className="mt-1 text-sm text-muted">
-            Local offset {formatOffset(run.context.offsetMinutes)} (historical tz data) · JD {run.context.jdUT.toFixed(5)} · {run.context.hasTime ? "time known" : "time unknown"} · {run.context.hasLocation ? "coordinates known" : "no coordinates"}
+            Selisih waktu lokal {formatOffset(run.context.offsetMinutes)} (data zona historis) · JD {run.context.jdUT.toFixed(5)} · {run.context.hasTime ? "jam diketahui" : "jam tidak diketahui"} · {run.context.hasLocation ? "koordinat diketahui" : "tanpa koordinat"}
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {run.results.map((r) => (
-              <div key={r.systemId} className="flex items-start justify-between gap-3 rounded-lg border border-line/70 px-3 py-2">
+              <div key={r.systemId} className="flex items-start justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-xs font-medium text-ink">{r.name}</span>
                   <span className="block truncate text-xs text-muted">{r.summary}</span>
@@ -38,14 +39,14 @@ export function Overview({ run }: { run: CalculationRun }) {
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-line bg-white p-5">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Data completeness</p>
-          <p className="mt-1 font-serif text-4xl">{c.score}<span className="text-lg text-muted">/100</span></p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-paper-2"><div className="h-full bg-gold" style={{ width: `${c.score}%` }} /></div>
+        <div className="glass rounded-3xl border p-5">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Kelengkapan data</p>
+          <p className="mt-1 text-4xl font-semibold">{c.score}<span className="text-lg text-muted">/100</span></p>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-fuchsia-400 via-violet-400 to-sky-400" style={{ width: `${c.score}%` }} /></div>
           <ul className="mt-4 space-y-2 text-xs">
             {c.items.map((i) => (
               <li key={i.field} className="flex gap-2" title={i.why}>
-                {i.present ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" /> : <X className="h-3.5 w-3.5 shrink-0 text-[#8a2f2f]" />}
+                {i.present ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-300" /> : <X className="h-3.5 w-3.5 shrink-0 text-rose-300" />}
                 <span className={i.present ? "text-ink-2" : "text-muted"}>{i.field}</span>
               </li>
             ))}
@@ -53,11 +54,11 @@ export function Overview({ run }: { run: CalculationRun }) {
           <p className="mt-4 text-[11px] leading-relaxed text-muted">{c.disclaimer}</p>
         </div>
       </div>
-      <div className="rounded-xl border border-line bg-white p-5">
-        <p className="mb-3 text-sm font-medium">Catalogued systems not yet calculated</p>
+      <div className="glass rounded-3xl border p-5">
+        <p className="mb-3 text-sm font-medium">Sistem dalam katalog yang belum dihitung</p>
         <div className="grid gap-2 md:grid-cols-2">
           {FUTURE_SYSTEMS.map((s) => (
-            <div key={s.id} className="rounded-lg border border-dashed border-line p-3 text-xs">
+            <div key={s.id} className="rounded-2xl border border-dashed border-white/15 p-3 text-xs">
               <div className="mb-1 flex items-center justify-between gap-2"><span className="font-medium text-ink">{s.name}</span><StatusBadge status={s.status} /></div>
               <p className="text-muted">{s.reason}</p>
             </div>
@@ -68,25 +69,26 @@ export function Overview({ run }: { run: CalculationRun }) {
   );
 }
 
-export function ProfileResults({ run }: { run: CalculationRun }) {
+export function ProfileResults({ run, shareAction }: { run: CalculationRun; shareAction?: React.ReactNode }) {
   const by = (id: string) => run.results.find((r) => r.systemId === id) as SystemResult;
   const sensitive = run.results.filter((r) => r.timeSensitive);
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <CharacterCard run={run} action={shareAction} />
       {sensitive.length > 0 && (
-        <Notice tone="warn" title="Estimated birth time">
-          {sensitive.length} system(s) change within ±60 minutes of the estimated time: {sensitive.map((s) => s.name).join(", ")}.
+        <Notice tone="warn" title="Jam lahir perkiraan">
+          {sensitive.length} sistem berubah dalam rentang ±60 menit dari jam perkiraan: {sensitive.map((s) => s.name).join(", ")}.
         </Notice>
       )}
       <Tabs
         tabs={[
-          { id: "overview", label: "Overview", content: <Overview run={run} /> },
+          { id: "overview", label: "Ikhtisar", content: <Overview run={run} /> },
           ...GROUPS.map((g) => ({
             id: g.id,
             label: g.label,
             content: (
               <div className="space-y-12">
-                {g.systems.map((id) => (by(id) ? <SystemView key={id} r={by(id)} /> : null))}
+                {g.systems.map((id) => (by(id) ? <div key={id} className="glass rounded-3xl border p-5 md:p-7"><SystemView r={by(id)} /></div> : null))}
               </div>
             ),
           })),

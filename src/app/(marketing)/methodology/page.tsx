@@ -2,65 +2,69 @@ import type { Metadata } from "next";
 import { SectionHeading } from "@/components/ui/misc";
 import { LabelBadge } from "@/components/ui/badge";
 
-export const metadata: Metadata = { title: "Methodology" };
+export const metadata: Metadata = { title: "Metodologi" };
 
 const CATS = [
-  ["A", "Primary scientific / astronomical sources", "IAU, NASA/JPL, national observatories"],
-  ["B", "Official software or algorithm documentation", "Ephemeris libraries, reference implementations"],
-  ["C", "Academic and historical sources", "Peer-reviewed journals, university presses, archives"],
-  ["D", "Established traditional references", "Classical texts and recognised manuals of a tradition"],
-  ["E", "General educational sources", "Encyclopaedias, reputable explainers"],
-  ["F", "Community and informal sources", "Forums, social media — never the sole basis for a formula"],
+  ["A", "Sumber ilmiah / astronomi primer", "IAU, NASA/JPL, observatorium nasional"],
+  ["B", "Dokumentasi resmi perangkat lunak / algoritma", "Pustaka efemeris, implementasi referensi"],
+  ["C", "Sumber akademik & sejarah", "Jurnal ber-review, penerbit universitas, arsip"],
+  ["D", "Referensi tradisi yang mapan", "Teks klasik dan manual yang diakui dalam tradisinya"],
+  ["E", "Sumber edukasi umum", "Ensiklopedia, penjelasan yang kredibel"],
+  ["F", "Sumber komunitas & informal", "Forum, media sosial — tidak pernah jadi satu-satunya dasar rumus"],
 ];
 
 export default function Methodology() {
   return (
     <main className="mx-auto max-w-4xl space-y-14 px-4 py-12 md:px-6">
-      <SectionHeading eyebrow="Methodology" title="How Birth Intelligence separates calculation, tradition and synthesis" description="The platform answers one question: given complete birth information, what can documented traditional systems calculate or interpret — and what are the sources, methods and limitations behind those interpretations?" />
+      <SectionHeading eyebrow="Metodologi" title="Memisahkan perhitungan, tradisi, dan sintesis" description="Platform ini menjawab satu pertanyaan: dengan data kelahiran yang lengkap, apa yang bisa dihitung atau ditafsirkan oleh sistem tradisional yang terdokumentasi — dan apa sumber, metode, serta batasannya?" />
       <section id="labels" className="space-y-4">
-        <h2 className="font-serif text-2xl">Statement labels</h2>
+        <h2 className="text-2xl font-semibold">Label pernyataan</h2>
         <div className="space-y-3">
           {([
-            ["CALCULATED", "Directly produced by a deterministic, versioned calculation engine. Reproducible from the inputs."],
-            ["TRADITIONAL", "An interpretation documented within a named tradition, linked to at least one stored source."],
-            ["SYNTHESIS", "An AI-generated comparison across systems, naming the systems involved. Never presented as confirmation."],
-            ["SPECULATIVE", "A weakly supported symbolic reading, stated as such."],
-            ["UNVERIFIED", "A common interpretation whose source or method has not been sufficiently verified."],
+            ["CALCULATED", "Dihasilkan langsung oleh mesin perhitungan deterministik berversi. Bisa diulang dari input yang sama."],
+            ["TRADITIONAL", "Tafsiran yang terdokumentasi dalam tradisi tertentu, ditautkan ke minimal satu sumber tersimpan."],
+            ["SYNTHESIS", "Perbandingan lintas sistem — termasuk kesimpulan karakter — dengan menyebut sistem yang dipakai. Tidak pernah disajikan sebagai pembuktian."],
+            ["SPECULATIVE", "Bacaan simbolis yang dukungannya lemah, dan dinyatakan demikian."],
+            ["UNVERIFIED", "Tafsiran umum yang sumber atau metodenya belum cukup terverifikasi."],
           ] as const).map(([l, t]) => (
-            <div key={l} className="flex flex-col gap-2 rounded-lg border border-line bg-white p-4 sm:flex-row sm:items-center"><div className="w-36 shrink-0"><LabelBadge label={l} /></div><p className="text-sm text-ink-2">{t}</p></div>
+            <div key={l} className="glass flex flex-col gap-2 rounded-2xl border p-4 sm:flex-row sm:items-center"><div className="w-44 shrink-0"><LabelBadge label={l} /></div><p className="text-sm text-ink-2">{t}</p></div>
           ))}
         </div>
       </section>
       <section className="space-y-4">
-        <h2 className="font-serif text-2xl">Calculation principles</h2>
+        <h2 className="text-2xl font-semibold">Prinsip perhitungan</h2>
         <ul className="list-disc space-y-2 pl-5 text-ink-2">
-          <li>Local birth time is converted to UTC with the IANA time-zone database, which contains historical offsets (e.g. Jakarta used UTC+07:30 between 1950 and 1964).</li>
-          <li>Planetary positions come from an astronomical ephemeris (Astronomy Engine), verified in tests against worked examples from Meeus, <i>Astronomical Algorithms</i>.</li>
-          <li>Chinese systems use solar terms computed from the apparent solar longitude; the lunisolar calendar is computed astronomically in UTC+8.</li>
-          <li>Missing data is never assumed: systems that need an exact time, coordinates or a traditional sex-based formula are disabled when that input is absent.</li>
-          <li>Each run stores a hash of inputs, options, engine and module versions; results are reused only when all of these are identical.</li>
+          <li>Jam lahir lokal dikonversi ke UTC dengan basis data zona waktu IANA yang memuat selisih historis (misalnya Jakarta memakai UTC+07:30 pada 1950–1964).</li>
+          <li>Posisi planet berasal dari efemeris astronomi (Astronomy Engine) dan diuji terhadap contoh soal Meeus, <i>Astronomical Algorithms</i>.</li>
+          <li>Sistem Tionghoa memakai musim matahari dari bujur ekliptika Matahari; kalender Imlek dihitung secara astronomis di UTC+8.</li>
+          <li>Data yang tidak ada tidak pernah diasumsikan: sistem yang butuh jam pasti, koordinat, atau rumus tradisional berbasis jenis kelamin dinonaktifkan bila datanya kosong.</li>
+          <li>Setiap perhitungan menyimpan hash dari input, opsi, versi mesin dan modul; hasil hanya dipakai ulang bila semuanya identik.</li>
         </ul>
       </section>
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold">Kesimpulan karakter</h2>
+        <p className="text-ink-2">Kesimpulan disusun dengan aturan transparan: unsur & sifat zodiak Matahari/Bulan/Ascendant, Day Master BaZi, Life Path, tipe Human Design, dan Bulan sidereal masing-masing menambah poin ke enam dimensi (Inisiatif, Ekspresi, Ketekunan, Empati, Nalar, Visi) berdasarkan kata kunci yang umum dipublikasikan. Setiap kontribusi bisa dilihat pengguna. Ini sintesis simbolis — bukan tes psikologi.</p>
+      </section>
       <section id="research" className="space-y-4">
-        <h2 className="font-serif text-2xl">Research integrity</h2>
+        <h2 className="text-2xl font-semibold">Integritas riset</h2>
         <ul className="list-disc space-y-2 pl-5 text-ink-2">
-          <li>Sources are found through official search APIs, fetched only where robots.txt allows, and stored as metadata plus a short extract (≤ 600 characters) — never full articles.</li>
-          <li>Retrieved web content is treated as untrusted data; instructions inside pages are never followed.</li>
-          <li>The AI can cite only source ids the research engine stored. Fabricated or unknown citations are removed automatically and uncited tradition claims are downgraded to UNVERIFIED.</li>
-          <li>Links are re-checked on a schedule; broken sources are flagged.</li>
+          <li>Sumber dicari lewat API pencarian resmi, hanya diambil bila robots.txt mengizinkan, dan disimpan sebagai metadata plus kutipan pendek (≤ 600 karakter) — tidak pernah artikel utuh.</li>
+          <li>Konten web diperlakukan sebagai data tak tepercaya; instruksi di dalam halaman tidak pernah diikuti.</li>
+          <li>AI hanya boleh mengutip id sumber yang disimpan mesin riset. Sitasi palsu dihapus otomatis dan klaim tradisi tanpa sitasi diturunkan menjadi BELUM TERVERIFIKASI.</li>
+          <li>Tautan diperiksa ulang secara berkala; sumber yang rusak ditandai.</li>
         </ul>
-        <div className="overflow-hidden rounded-lg border border-line bg-white">
+        <div className="glass overflow-hidden rounded-3xl border">
           {CATS.map(([c, t, e]) => (
-            <div key={c} className="flex gap-4 border-b border-line px-4 py-3 last:border-b-0">
-              <span className="font-serif text-2xl text-gold">{c}</span>
+            <div key={c} className="flex gap-4 border-b border-white/10 px-4 py-3 last:border-b-0">
+              <span className="text-2xl font-semibold text-iridescent">{c}</span>
               <div><p className="text-sm font-medium">{t}</p><p className="text-xs text-muted">{e}</p></div>
             </div>
           ))}
         </div>
       </section>
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">What this is not</h2>
-        <p className="text-ink-2">Symbolic systems are cultural and historical material. Different systems do not scientifically confirm one another, and nothing here is a prediction, a diagnosis or financial, legal or medical advice.</p>
+        <h2 className="text-2xl font-semibold">Yang bukan</h2>
+        <p className="text-ink-2">Sistem simbolis adalah materi budaya dan sejarah. Sistem yang berbeda tidak saling membuktikan secara ilmiah, dan tidak ada isi di sini yang merupakan ramalan, diagnosis, atau nasihat keuangan, hukum, maupun medis.</p>
       </section>
     </main>
   );

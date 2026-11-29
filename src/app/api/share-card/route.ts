@@ -13,14 +13,14 @@ export const runtime = "nodejs";
 
 const body = z.object({
   format: z.enum(Object.keys(SHARE_FORMATS) as [ShareFormat, ...ShareFormat[]]).default("story"),
-  showBirthData: z.boolean().default(false),
+  showNickname: z.boolean().default(false),
   profileId: z.string().min(1).max(64).optional(),
   input: z.unknown().optional(),
 });
 
 /**
- * Generates a shareable PNG. POST keeps birth data out of URLs and logs.
- * Birth date/time/place are printed only when the user opts in.
+ * Generates a privacy-safe character card (PNG). POST keeps birth data out of
+ * URLs and logs; the image never contains birth data, signs or the full name.
  */
 export async function POST(req: Request) {
   try {
@@ -30,21 +30,15 @@ export async function POST(req: Request) {
     let options = {};
     if (b.profileId) {
       const { ws, profile } = await loadProfile(b.profileId); // RLS-scoped in live mode
-      if (!profile) throw new ApiError(404, "not_found", "Profile not found");
+      if (!profile) throw new ApiError(404, "not_found", "Profil tidak ditemukan");
       form = profile.form;
       if (ws.mode === "live") options = await userCalcOptions();
     } else if (b.input) form = birthProfileSchema.parse(b.input);
-    else throw new ApiError(422, "validation_error", "profileId or input is required");
+    else throw new ApiError(422, "validation_error", "profileId atau input wajib diisi");
 
     const run = calculateAll(toBirthInput(form), options);
-    const birthLine = b.showBirthData
-      ? [
-          new Date(form.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
-          form.timeAccuracy === "unknown" ? null : form.time,
-          form.city || form.formattedAddress?.split(",")[0],
-        ].filter(Boolean).join(" · ")
-      : null;
-    return renderShareCard(run, { format: b.format, name: form.preferredName || form.fullName.split(" ")[0], birthLine, siteUrl: env.appUrl });
+    // Privacy: no birth date/time/place, signs or names — only an opt-in nickname.
+    return renderShareCard(run, { format: b.format, nickname: b.showNickname ? form.preferredName || form.fullName.split(" ")[0] : null, siteUrl: env.appUrl });
   } catch (e) {
     return fail(e);
   }

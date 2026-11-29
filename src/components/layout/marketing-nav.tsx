@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Sparkles, X } from "lucide-react";
 import { Logo } from "./logo";
 import { MARKETING_NAV } from "@/config/navigation";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,30 +12,30 @@ export function MarketingNav() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
+    <header className="sticky top-3 z-40 px-3">
+      <div className="glass-strong mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-full border px-3 pl-5">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex">
           {MARKETING_NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={cn("rounded-md px-3 py-2 text-sm transition-colors", path.startsWith(n.href) ? "text-ink" : "text-muted hover:text-ink")}>
+            <Link key={n.href} href={n.href} className={cn("rounded-full px-4 py-1.5 text-sm transition-colors", path.startsWith(n.href) ? "bg-white/10 text-white" : "text-ink-2 hover:text-white")}>
               {n.label}
             </Link>
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
-          <ButtonLink href="/login" variant="ghost" size="sm">Sign in</ButtonLink>
-          <ButtonLink href="/dashboard/profiles/new" size="sm">Get started</ButtonLink>
+          <ButtonLink href="/login" variant="ghost" size="sm">Masuk</ButtonLink>
+          <ButtonLink href="/calculator" size="sm"><Sparkles className="h-3.5 w-3.5" /> Mulai Gratis</ButtonLink>
         </div>
-        <button className="cursor-pointer md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
+        <button className="cursor-pointer rounded-full p-2 text-white md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
       </div>
       {open && (
-        <div className="border-t border-line bg-paper px-4 pb-4 md:hidden">
+        <div className="glass-strong mx-auto mt-2 max-w-6xl rounded-3xl border p-3 md:hidden">
           {MARKETING_NAV.map((n) => (
-            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="block border-b border-line/60 py-3 text-sm">{n.label}</Link>
+            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 text-sm text-ink-2 hover:bg-white/10">{n.label}</Link>
           ))}
-          <div className="mt-3 flex gap-2">
-            <ButtonLink href="/login" variant="outline" size="sm" className="flex-1">Sign in</ButtonLink>
-            <ButtonLink href="/dashboard/profiles/new" size="sm" className="flex-1">Get started</ButtonLink>
+          <div className="mt-2 flex gap-2">
+            <ButtonLink href="/login" variant="outline" size="sm" className="flex-1">Masuk</ButtonLink>
+            <ButtonLink href="/calculator" size="sm" className="flex-1">Mulai Gratis</ButtonLink>
           </div>
         </div>
       )}

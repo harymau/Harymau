@@ -32,7 +32,7 @@ export interface BirthFormValues {
 }
 
 export const EMPTY_FORM: BirthFormValues = {
-  label: "My profile", fullName: "", preferredName: "", previousName: "", arabicName: "", hebrewName: "",
+  label: "Profil saya", fullName: "", preferredName: "", previousName: "", arabicName: "", hebrewName: "",
   date: "", time: "", timeAccuracy: "exact", sex: "", country: "", region: "", city: "", placeId: "", formattedAddress: "",
   latitude: "", longitude: "", coordinatesSource: "", timezone: "", currentResidence: "", interests: ["all"], preferredLanguage: "en", reportDepth: "standard",
 };
@@ -40,7 +40,7 @@ export const EMPTY_FORM: BirthFormValues = {
 export function toPayload(v: BirthFormValues) {
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   return {
-    label: v.label || "My profile",
+    label: v.label || "Profil saya",
     fullName: v.fullName,
     preferredName: v.preferredName || null,
     previousName: v.previousName || null,
@@ -67,7 +67,7 @@ export function toPayload(v: BirthFormValues) {
 }
 
 const INTERESTS = [
-  ["career", "Career"], ["finance", "Finance"], ["relationships", "Relationships"], ["family", "Family"], ["spirituality", "Spirituality"], ["personal_development", "Personal development"], ["all", "All"],
+  ["career", "Karier"], ["finance", "Keuangan"], ["relationships", "Hubungan"], ["family", "Keluarga"], ["spirituality", "Spiritualitas"], ["personal_development", "Pengembangan diri"], ["all", "Semua"],
 ] as const;
 
 interface Suggestion {
@@ -123,7 +123,7 @@ export function BirthForm({ initial, submitLabel, onSubmit, compact = false }: {
     if (!d) {
       const r = await fetch(`/api/geocode/details?placeId=${encodeURIComponent(s.id)}&session=${session.current}`);
       const j = await r.json();
-      if (!j.ok) return setError("Could not load place details. Enter coordinates manually.");
+      if (!j.ok) return setError("Detail lokasi gagal dimuat. Isi koordinat secara manual.");
       d = j.data;
     }
     setQ(d!.formattedAddress);
@@ -137,8 +137,8 @@ export function BirthForm({ initial, submitLabel, onSubmit, compact = false }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!v.fullName.trim() || !v.date || !v.timezone) return setError("Full name, date of birth and time zone are required.");
-    if (v.timeAccuracy !== "unknown" && !v.time) return setError("Enter the birth time or mark it as unknown.");
+    if (!v.fullName.trim() || !v.date || !v.timezone) return setError("Nama lengkap, tanggal lahir, dan zona waktu wajib diisi.");
+    if (v.timeAccuracy !== "unknown" && !v.time) return setError("Isi jam lahir atau tandai sebagai tidak diketahui.");
     setBusy(true);
     try {
       const err = await onSubmit(toPayload(v), v);
@@ -154,50 +154,50 @@ export function BirthForm({ initial, submitLabel, onSubmit, compact = false }: {
 
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1fr_260px]">
-      <div className="space-y-8">
+      <div className="glass space-y-8 rounded-3xl border p-5 md:p-8">
         <fieldset className="space-y-4">
-          <legend className="mb-2 font-serif text-xl">Identity</legend>
+          <legend className="mb-2 text-lg font-semibold">Identitas</legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            {!compact && <Field label="Profile label" hint="For your own reference, e.g. “Me” or “Mother”."><Input value={v.label} onChange={(e) => set("label", e.target.value)} /></Field>}
-            <Field label="Full legal name *" hint="Every letter is used by numerology; spell it as on your birth certificate."><Input required value={v.fullName} onChange={(e) => set("fullName", e.target.value)} autoComplete="name" /></Field>
-            <Field label="Preferred / everyday name" hint="Used for display and optional name comparison."><Input value={v.preferredName} onChange={(e) => set("preferredName", e.target.value)} /></Field>
-            {!compact && <Field label="Previous name (optional)"><Input value={v.previousName} onChange={(e) => set("previousName", e.target.value)} /></Field>}
+            {!compact && <Field label="Label profil" hint="Untuk penanda pribadi, misalnya “Saya” atau “Ibu”."><Input value={v.label} onChange={(e) => set("label", e.target.value)} /></Field>}
+            <Field label="Nama lengkap sesuai akta *" hint="Setiap huruf dipakai numerologi; tulis sesuai akta kelahiran."><Input required value={v.fullName} onChange={(e) => set("fullName", e.target.value)} autoComplete="name" /></Field>
+            <Field label="Nama panggilan" hint="Untuk tampilan dan perbandingan nama (opsional)."><Input value={v.preferredName} onChange={(e) => set("preferredName", e.target.value)} /></Field>
+            {!compact && <Field label="Nama sebelumnya (opsional)"><Input value={v.previousName} onChange={(e) => set("previousName", e.target.value)} /></Field>}
           </div>
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="mb-2 font-serif text-xl">Date & time of birth</legend>
+          <legend className="mb-2 text-lg font-semibold">Tanggal & jam lahir</legend>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Date of birth *" hint="Gregorian civil date at the birthplace."><Input type="date" required value={v.date} min="1800-01-01" max="2100-12-31" onChange={(e) => set("date", e.target.value)} /></Field>
-            <Field label="Birth time accuracy *" hint="Never guessed: unknown time disables time-dependent systems.">
+            <Field label="Tanggal lahir *" hint="Tanggal Masehi di tempat lahir."><Input type="date" required value={v.date} min="1800-01-01" max="2100-12-31" onChange={(e) => set("date", e.target.value)} /></Field>
+            <Field label="Ketepatan jam lahir *" hint="Tidak pernah ditebak: jam tak diketahui menonaktifkan sistem berbasis waktu.">
               <Select value={v.timeAccuracy} onChange={(e) => set("timeAccuracy", e.target.value as BirthFormValues["timeAccuracy"])}>
-                <option value="exact">Exact (certificate / record)</option>
-                <option value="estimated">Estimated</option>
-                <option value="unknown">Unknown</option>
+                <option value="exact">Pasti (akta / catatan)</option>
+                <option value="estimated">Perkiraan</option>
+                <option value="unknown">Tidak diketahui</option>
               </Select>
             </Field>
-            <Field label={`Local clock time${v.timeAccuracy === "unknown" ? "" : " *"}`} hint="As shown on local clocks at the time; converted using historical time-zone rules.">
+            <Field label={`Jam lahir lokal${v.timeAccuracy === "unknown" ? "" : " *"}`} hint="Sesuai jam setempat saat itu; dikonversi dengan aturan zona waktu historis.">
               <Input type="time" value={v.time} disabled={v.timeAccuracy === "unknown"} onChange={(e) => set("time", e.target.value)} />
             </Field>
           </div>
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="mb-2 font-serif text-xl">Place of birth</legend>
+          <legend className="mb-2 text-lg font-semibold">Tempat lahir</legend>
           <div className="relative">
-            <Field label="Search birthplace" hint="Google Places when configured, otherwise the free Open-Meteo geocoder. Coordinates and their source are saved.">
+            <Field label="Cari tempat lahir" hint="Memakai Google Places bila dikonfigurasi, jika tidak memakai geocoder gratis Open-Meteo. Koordinat dan sumbernya disimpan.">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <Input className="pl-9" placeholder="e.g. Arjasari, Bandung" value={q} onChange={(e) => setQ(e.target.value)} />
+                <Input className="pl-9" placeholder="mis. Arjasari, Bandung" value={q} onChange={(e) => setQ(e.target.value)} />
                 {searching && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted" />}
               </div>
             </Field>
             {sugs.length > 0 && (
-              <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-line bg-white shadow-lg">
+              <ul className="glass-strong absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-2xl border shadow-lg">
                 {sugs.map((s) => (
                   <li key={s.id}>
-                    <button type="button" onClick={() => choose(s)} className="flex w-full cursor-pointer items-start gap-2 px-3 py-2 text-left text-sm hover:bg-paper">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                    <button type="button" onClick={() => choose(s)} className="flex w-full cursor-pointer items-start gap-2 px-3 py-2 text-left text-sm hover:bg-white/10">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" />
                       <span>{s.label}<span className="ml-2 text-[10px] uppercase text-muted">{s.source.replace("_", " ")}</span></span>
                     </button>
                   </li>
@@ -206,58 +206,58 @@ export function BirthForm({ initial, submitLabel, onSubmit, compact = false }: {
             )}
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Latitude" hint="Decimal degrees, south negative."><Input inputMode="decimal" value={v.latitude} onChange={(e) => { set("latitude", e.target.value); set("coordinatesSource", "manual"); }} /></Field>
-            <Field label="Longitude" hint="Decimal degrees, west negative."><Input inputMode="decimal" value={v.longitude} onChange={(e) => { set("longitude", e.target.value); set("coordinatesSource", "manual"); }} /></Field>
-            <Field label="Time zone (IANA) *" hint="Offsets valid on the birth date are applied automatically.">
+            <Field label="Lintang" hint="Derajat desimal, selatan bernilai negatif."><Input inputMode="decimal" value={v.latitude} onChange={(e) => { set("latitude", e.target.value); set("coordinatesSource", "manual"); }} /></Field>
+            <Field label="Bujur" hint="Derajat desimal, barat bernilai negatif."><Input inputMode="decimal" value={v.longitude} onChange={(e) => { set("longitude", e.target.value); set("coordinatesSource", "manual"); }} /></Field>
+            <Field label="Zona waktu (IANA) *" hint="Selisih waktu yang berlaku pada tanggal lahir diterapkan otomatis.">
               <Select value={v.timezone} onChange={(e) => set("timezone", e.target.value)} required>
-                <option value="">Select…</option>
+                <option value="">Pilih…</option>
                 {zones.map((z) => <option key={z} value={z}>{z}</option>)}
               </Select>
             </Field>
           </div>
           {!compact && (
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Country"><Input value={v.country} onChange={(e) => set("country", e.target.value)} /></Field>
-              <Field label="Province / state"><Input value={v.region} onChange={(e) => set("region", e.target.value)} /></Field>
-              <Field label="City / district"><Input value={v.city} onChange={(e) => set("city", e.target.value)} /></Field>
+              <Field label="Negara"><Input value={v.country} onChange={(e) => set("country", e.target.value)} /></Field>
+              <Field label="Provinsi"><Input value={v.region} onChange={(e) => set("region", e.target.value)} /></Field>
+              <Field label="Kota / kabupaten"><Input value={v.city} onChange={(e) => set("city", e.target.value)} /></Field>
             </div>
           )}
-          {v.coordinatesSource && <Hint>Coordinate source: {v.coordinatesSource.replace("_", " ")}</Hint>}
+          {v.coordinatesSource && <Hint>Sumber koordinat: {v.coordinatesSource.replace("_", " ")}</Hint>}
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="mb-2 font-serif text-xl">Method-specific & preferences</legend>
+          <legend className="mb-2 text-lg font-semibold">Data khusus metode & preferensi</legend>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Sex (only where a method requires it)" hint="Used solely by Feng Shui Kua and BaZi/Zi Wei luck direction. Leave blank to disable those parts.">
+            <Field label="Jenis kelamin (hanya untuk metode tertentu)" hint="Hanya dipakai Kua Feng Shui dan arah pilar BaZi/Zi Wei. Kosongkan untuk menonaktifkan bagian itu.">
               <Select value={v.sex} onChange={(e) => set("sex", e.target.value as BirthFormValues["sex"])}>
-                <option value="">Prefer not to say</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
+                <option value="">Tidak ingin menyebutkan</option>
+                <option value="male">Laki-laki</option>
+                <option value="female">Perempuan</option>
               </Select>
             </Field>
-            <Field label="Report language">
+            <Field label="Bahasa laporan">
               <Select value={v.preferredLanguage} onChange={(e) => set("preferredLanguage", e.target.value as "en" | "id")}>
                 <option value="en">English</option>
                 <option value="id">Bahasa Indonesia</option>
               </Select>
             </Field>
-            <Field label="Report depth">
+            <Field label="Kedalaman laporan">
               <Select value={v.reportDepth} onChange={(e) => set("reportDepth", e.target.value as BirthFormValues["reportDepth"])}>
-                <option value="summary">Summary</option>
-                <option value="standard">Standard</option>
-                <option value="deep">Deep</option>
+                <option value="summary">Ringkas</option>
+                <option value="standard">Standar</option>
+                <option value="deep">Mendalam</option>
               </Select>
             </Field>
           </div>
           {!compact && (
             <>
               <div>
-                <p className="mb-2 text-sm font-medium text-ink-2">Areas of interest</p>
+                <p className="mb-2 text-sm font-medium text-ink-2">Bidang yang diminati</p>
                 <div className="flex flex-wrap gap-2">
                   {INTERESTS.map(([k, l]) => {
                     const on = v.interests.includes(k);
                     return (
-                      <button type="button" key={k} onClick={() => set("interests", on ? v.interests.filter((x) => x !== k) : [...v.interests.filter((x) => (k === "all" ? false : x !== "all")), k])} className={cn("cursor-pointer rounded-full border px-3 py-1 text-xs", on ? "border-gold bg-gold-soft text-trad" : "border-line bg-white text-muted hover:text-ink")}>
+                      <button type="button" key={k} onClick={() => set("interests", on ? v.interests.filter((x) => x !== k) : [...v.interests.filter((x) => (k === "all" ? false : x !== "all")), k])} className={cn("cursor-pointer rounded-full border px-3 py-1 text-xs", on ? "border-violet-400/60 bg-violet-500/20 text-violet-100" : "border-line glass text-muted hover:text-ink")}>
                         {l}
                       </button>
                     );
@@ -265,30 +265,30 @@ export function BirthForm({ initial, submitLabel, onSubmit, compact = false }: {
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Name in Arabic script (optional)" hint="Enables Abjad. Latin names are never auto-transliterated."><Input dir="rtl" value={v.arabicName} onChange={(e) => set("arabicName", e.target.value)} /></Field>
-                <Field label="Name in Hebrew script (optional)" hint="Enables Gematria with your chosen spelling."><Input dir="rtl" value={v.hebrewName} onChange={(e) => set("hebrewName", e.target.value)} /></Field>
-                <Field label="Current residence (optional)"><Input value={v.currentResidence} onChange={(e) => set("currentResidence", e.target.value)} /></Field>
+                <Field label="Nama dalam aksara Arab (opsional)" hint="Mengaktifkan Abjad. Nama Latin tidak pernah ditransliterasi otomatis."><Input dir="rtl" value={v.arabicName} onChange={(e) => set("arabicName", e.target.value)} /></Field>
+                <Field label="Nama dalam aksara Ibrani (opsional)" hint="Mengaktifkan Gematria dengan ejaan pilihanmu."><Input dir="rtl" value={v.hebrewName} onChange={(e) => set("hebrewName", e.target.value)} /></Field>
+                <Field label="Domisili saat ini (opsional)"><Input value={v.currentResidence} onChange={(e) => set("currentResidence", e.target.value)} /></Field>
               </div>
             </>
           )}
         </fieldset>
 
-        {error && <p className="rounded-md border border-[#e8c9c9] bg-[#fbf0f0] px-3 py-2 text-sm text-[#8a2f2f]">{error}</p>}
+        {error && <p className="rounded-md border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p>}
         <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} {submitLabel}
         </Button>
       </div>
 
       <aside className="h-fit space-y-4 lg:sticky lg:top-24">
-        <div className="rounded-xl border border-line bg-white p-5">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Data completeness</p>
-          <p className="mt-1 font-serif text-4xl">{score}<span className="text-base text-muted">/100</span></p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-2"><div className="h-full bg-gold transition-all" style={{ width: `${score}%` }} /></div>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted">Shows how many systems can be calculated. A higher score does not make any interpretation more accurate.</p>
+        <div className="rounded-xl border border-line glass p-5">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Kelengkapan data</p>
+          <p className="mt-1 text-4xl font-semibold">{score}<span className="text-base text-muted">/100</span></p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-fuchsia-400 via-violet-400 to-sky-400 transition-all" style={{ width: `${score}%` }} /></div>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted">Menunjukkan berapa banyak sistem yang bisa dihitung. Skor tinggi tidak membuat tafsiran lebih akurat.</p>
         </div>
-        <div className="rounded-xl border border-line bg-paper-2/60 p-5 text-xs leading-relaxed text-ink-2">
-          <p className="mb-1 font-medium">Privacy</p>
-          Birth data is private by default, protected by row-level security, and can be edited or deleted at any time.
+        <div className="rounded-xl border border-line bg-white/[0.03] p-5 text-xs leading-relaxed text-ink-2">
+          <p className="mb-1 font-medium">Privasi</p>
+          Data kelahiran bersifat privat, dilindungi row-level security, dan bisa diubah atau dihapus kapan saja.
         </div>
       </aside>
     </form>

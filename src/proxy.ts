@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { AUTH_COOKIE_NAME } from "@/config/supabase-shared";
 
-const PROTECTED = ["/dashboard"];
+const PROTECTED = ["/dashboard", "/admin"];
 
 /** Refreshes the Supabase session cookie and guards dashboard routes. */
 export async function proxy(request: NextRequest) {
@@ -11,6 +12,7 @@ export async function proxy(request: NextRequest) {
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: { name: AUTH_COOKIE_NAME },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {

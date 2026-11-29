@@ -9,15 +9,25 @@ npm test                       # unit + RLS integration tests (no network needed
 ```
 Without Supabase variables the dashboard runs in **demo mode** (fictional profiles, read-only).
 
-## 2. Supabase
-1. Create a project → copy *Project URL*, *anon key*, *service_role key* to env.
-2. Apply schema: `supabase link --project-ref <ref>` then `supabase db push`
-   (or paste `supabase/migrations/*.sql` then `supabase/seed.sql` in the SQL editor).
-3. Auth → Providers → **Google**: add the OAuth client id/secret from Google Cloud
-   (Authorized redirect URI: `https://<ref>.supabase.co/auth/v1/callback`).
-4. Auth → URL configuration: Site URL = your domain; add `https://<domain>/auth/callback`
-   and `http://localhost:3000/auth/callback` to Redirect URLs.
-5. Optionally make yourself admin: `update profiles set role='admin' where id='<uuid>';`
+## 2. Supabase (aman berbagi proyek dengan aplikasi lain)
+Aplikasi ini **tidak menyentuh** tabel atau trigger aplikasi lain:
+* semua tabel, fungsi, dan policy ada di schema sendiri **`birth_intel`** (tidak ada objek di `public`);
+* **tidak ada trigger** pada `auth.users` — baris profil dibuat oleh aplikasi saat login pertama;
+* cookie sesi memakai nama sendiri (`sb-birth-intel-auth`), sehingga tidak bentrok dengan aplikasi lain di domain yang sama;
+* "Hapus data saya" hanya menghapus data di `birth_intel`; akun login bersama tetap ada.
+
+Langkah:
+1. Pakai proyek yang sudah ada (atau buat baru) → salin *Project URL*, *anon key*, *service_role key* ke env.
+2. Jalankan `supabase/migrations/20261128000001_init.sql` lalu `supabase/seed.sql` di SQL Editor
+   (atau `supabase db push`). Skrip hanya membuat schema `birth_intel`.
+3. **Project Settings → Data API → Exposed schemas**: tambahkan `birth_intel` (biarkan schema lain tetap).
+4. Auth → Providers → **Google**: aktifkan dengan OAuth client dari Google Cloud
+   (Authorized redirect URI: `https://<ref>.supabase.co/auth/v1/callback`). Jika aplikasi lain sudah
+   memakai Google login, cukup tambahkan URL aplikasi ini di langkah 5.
+5. Auth → URL configuration → Redirect URLs: tambahkan `https://<domain>/auth/callback`
+   dan `http://localhost:3000/auth/callback` (jangan hapus URL aplikasi lain).
+6. Admin: isi `ADMIN_EMAILS=email@kamu.com` di env, lalu masuk — akun otomatis menjadi admin.
+   Panel admin ada di **`https://<domain>/admin`**. Admin bisa menambah admin lain dari halaman Pengguna.
 
 ## 3. Google Cloud (optional)
 * OAuth consent screen + OAuth client (Web) for Google sign-in.
@@ -34,7 +44,8 @@ Without Supabase variables the dashboard runs in **demo mode** (fictional profil
 
 ## 5. Verification checklist
 - `npm test` green; `npm run build` green.
-- Sign in with Google → create profile → profile page shows "new run stored".
+- Masuk dengan Google (email ada di ADMIN_EMAILS) → buka `/admin` → status integrasi hijau.
+- Buat profil → halaman profil menampilkan Kesimpulan & tombol "Bagikan ke Story".
 - Generate report → steps progress → completed.
-- Profile page → Share as image → Story/Post/Square/Landscape PNG downloads (or opens the share sheet on mobile).
+- Bagikan ke Story → PNG Story/Post/Persegi terunduh (atau menu bagikan terbuka di HP).
 - `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/maintenance`.

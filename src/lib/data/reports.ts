@@ -7,20 +7,20 @@ import type { Report } from "@/services/report/types";
 
 async function ctx() {
   const sb = await supabaseServer();
-  if (!sb) throw new ApiError(503, "not_configured", "Supabase is not configured");
+  if (!sb) throw new ApiError(503, "not_configured", "Supabase belum dikonfigurasi");
   const { data } = await sb.auth.getUser();
-  if (!data.user) throw new ApiError(401, "unauthorized", "Sign in required");
+  if (!data.user) throw new ApiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
   const admin = supabaseAdmin();
   return { sb, user: data.user, admin };
 }
 
 export async function createReport(profileId: string, opts: { kind?: "natal" | "yearly"; targetYear?: number; aiProvider?: string | null }) {
   const { sb, user, admin } = await ctx();
-  if (!admin) throw new ApiError(503, "not_configured", "SUPABASE_SERVICE_ROLE_KEY is required to generate reports");
+  if (!admin) throw new ApiError(503, "not_configured", "SUPABASE_SERVICE_ROLE_KEY dibutuhkan untuk membuat laporan");
   const profile = await getProfile(profileId); // RLS-scoped ownership check
   const options = { ...(await userCalcOptions()), ...(opts.targetYear ? { targetYear: opts.targetYear } : {}) };
   const { runId } = await getOrCreateRun(profile, options);
-  if (!runId) throw new ApiError(500, "run_failed", "Could not store the calculation run");
+  if (!runId) throw new ApiError(500, "run_failed", "Gagal menyimpan perhitungan");
   const { data: prefs } = await sb.from("user_preferences").select("ai_provider").eq("user_id", user.id).maybeSingle();
   const { data: report, error } = await admin
     .from("interpretation_reports")
@@ -52,7 +52,7 @@ export async function advanceReportJob(reportId: string) {
   const { user, admin } = await ctx();
   if (!admin) throw new ApiError(503, "not_configured", "Service role missing");
   const { data: job } = await admin.from("processing_jobs").select("id").eq("subject_id", reportId).eq("user_id", user.id).maybeSingle();
-  if (!job) throw new ApiError(404, "not_found", "Job not found");
+  if (!job) throw new ApiError(404, "not_found", "Proses tidak ditemukan");
   return advanceJob(job.id, user.id);
 }
 
@@ -66,7 +66,7 @@ export async function listReports() {
 export async function getReportView(reportId: string): Promise<{ meta: Record<string, unknown>; report: Report | null }> {
   const { sb } = await ctx();
   const { data: meta } = await sb.from("interpretation_reports").select("*").eq("id", reportId).maybeSingle();
-  if (!meta) throw new ApiError(404, "not_found", "Report not found");
+  if (!meta) throw new ApiError(404, "not_found", "Laporan tidak ditemukan");
   let report: Report | null = null;
   if (meta.status === "completed") {
     const { data: v } = await sb.from("report_versions").select("content").eq("report_id", reportId).order("version", { ascending: false }).limit(1).maybeSingle();

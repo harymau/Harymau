@@ -1,3 +1,5 @@
+import { pId } from "./core/i18n";
+const ASPECT_ID: Record<string, string> = { conjunction: "konjungsi", square: "kuadratur", trine: "trigon", opposition: "oposisi" };
 import type { BirthInput, CalcOptions } from "./core/types";
 import { DEFAULT_OPTIONS } from "./core/types";
 import { angDist, norm360 } from "./core/math";
@@ -103,10 +105,10 @@ export function yearlyAnalysis(input: BirthInput, year: number, opts: Partial<Ca
   );
 
   const importantDates: YearlyAnalysis["importantDates"] = [
-    { date: lc.toISOString().slice(0, 10), label: `Li Chun — BaZi/Nine Star Ki year ${year} begins`, system: "bazi" },
-    ...(solarReturn ? [{ date: solarReturn.slice(0, 10), label: "Solar return (Sun returns to its natal longitude)", system: "western" }] : []),
-    ...dasha.filter((d) => d.from >= from).map((d) => ({ date: d.from, label: `Vimshottari antardasha ${d.maha}/${d.antar} begins`, system: "jyotish" })),
-    ...transits.map((t) => ({ date: t.exactDate, label: `Transit ${t.transiting} ${t.aspect} natal ${t.natal} (orb ${t.minOrb}°)`, system: "western" })),
+    { date: lc.toISOString().slice(0, 10), label: `Li Chun — awal tahun BaZi/Nine Star Ki ${year}`, system: "bazi" },
+    ...(solarReturn ? [{ date: solarReturn.slice(0, 10), label: "Solar return (Matahari kembali ke posisi kelahiran)", system: "western" }] : []),
+    ...dasha.filter((d) => d.from >= from).map((d) => ({ date: d.from, label: `Mulai antardasha Vimshottari ${d.maha}/${d.antar}`, system: "jyotish" })),
+    ...transits.map((t) => ({ date: t.exactDate, label: `Transit ${pId(t.transiting)} ${ASPECT_ID[t.aspect] ?? t.aspect} ${pId(t.natal)} natal (orb ${t.minOrb}°)`, system: "western" })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   return {
@@ -119,12 +121,12 @@ export function yearlyAnalysis(input: BirthInput, year: number, opts: Partial<Ca
     solarReturn,
     importantDates,
     methodology: [
-      "Transits: Jupiter–Pluto sampled daily at 12:00 UTC against natal Sun, Moon (if birth time known), Ascendant and Midheaven; orb ≤ 1°; exact date = day of minimum orb.",
-      "BaZi annual pillar from (year − 4) mod 60, effective from Li Chun.",
-      "Personal Year = reduce(birth month) + reduce(birth day) + reduce(year), reduced to 1–9.",
-      "Nine Star Ki annual star = (11 − year mod 9) mod 9; months indexed from the Yin (Tiger) solar month.",
-      `Solar months begin at the jie terms (${Object.values(JIE_NAMES).slice(0, 3).join(", ")} …).`,
-      "Cycles describe symbolic timing in each tradition; they are not predictions of events.",
+      "Transit: Yupiter–Pluto diambil sampel harian pukul 12.00 UTC terhadap Matahari, Bulan (jika jam lahir diketahui), Ascendant dan Midheaven natal; orb ≤ 1°; tanggal eksak = hari dengan orb terkecil.",
+      "Pilar tahunan BaZi dari (tahun − 4) mod 60, berlaku sejak Li Chun.",
+      "Tahun Pribadi = reduksi(bulan lahir) + reduksi(tanggal lahir) + reduksi(tahun), direduksi menjadi 1–9.",
+      "Bintang tahunan Nine Star Ki = (11 − tahun mod 9) mod 9; bulan dihitung dari bulan matahari Yin (Macan).",
+      `Bulan matahari dimulai pada musim jie (${Object.values(JIE_NAMES).slice(0, 3).join(", ")} …).`,
+      "Siklus menggambarkan waktu simbolis dalam tiap tradisi; bukan ramalan peristiwa.",
     ],
   };
 }

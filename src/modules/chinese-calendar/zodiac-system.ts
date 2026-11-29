@@ -1,3 +1,4 @@
+import { aId, eId } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import {
   ANIMALS,
@@ -20,8 +21,8 @@ export interface ChineseZodiacData {
 
 export const chineseZodiac: SystemDefinition<ChineseZodiacData> = {
   id: "chinese-zodiac",
-  name: "Chinese Zodiac & Lunar Calendar",
-  family: "Chinese Metaphysics",
+  name: "Shio & Kalender Imlek",
+  family: "Metafisika Tionghoa",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -42,8 +43,8 @@ export const chineseZodiac: SystemDefinition<ChineseZodiacData> = {
     const sy = solarYear(ctx.utc, ctx.local.year).year;
     const sp = pillarFromIndex(sy - 4);
     const warnings: string[] = [];
-    if (sy !== ld.lunarYear) warnings.push(`Conventions differ: Chinese New Year gives the ${ANIMALS[lp.branch]}, Li Chun gives the ${ANIMALS[sp.branch]}.`);
-    if (ctx.local.year < 1645) warnings.push("Dates before 1645 use a proleptic modern calendar.");
+    if (sy !== ld.lunarYear) warnings.push(`Konvensi berbeda: Imlek menghasilkan shio ${aId(ANIMALS[lp.branch])}, Li Chun menghasilkan shio ${aId(ANIMALS[sp.branch])}.`);
+    if (ctx.local.year < 1645) warnings.push("Tanggal sebelum 1645 memakai aturan kalender modern (proleptik).");
     return {
       status: "available",
       data: {
@@ -52,13 +53,14 @@ export const chineseZodiac: SystemDefinition<ChineseZodiacData> = {
         lunarDate: { year: ld.lunarYear, month: ld.month, day: ld.day, leap: ld.leap },
         conventionsDiffer: sy !== ld.lunarYear,
       },
-      summary: `${stemElement(lp.stem)} ${ANIMALS[lp.branch]} (${STEMS_HANZI[lp.stem]}${BRANCHES_HANZI[lp.branch]})`,
+      summary: `${aId(ANIMALS[lp.branch])} ${eId(stemElement(lp.stem))} (${STEMS_HANZI[lp.stem]}${BRANCHES_HANZI[lp.branch]})`,
       highlights: {
-        Animal: `${stemPolarity(lp.stem)} ${stemElement(lp.stem)} ${ANIMALS[lp.branch]}`,
-        "Year (stem-branch)": `${STEMS[lp.stem]} ${STEMS_HANZI[lp.stem]}${BRANCHES_HANZI[lp.branch]}`,
-        "Lunar date": `${ld.leap ? "Leap " : ""}month ${ld.month}, day ${ld.day}`,
-        "Chinese New Year": ld.newYearDay,
+        Shio: `${aId(ANIMALS[lp.branch])} ${eId(stemElement(lp.stem))} (${stemPolarity(lp.stem)})`,
+        "Tahun (batang-cabang)": `${STEMS[lp.stem]} ${STEMS_HANZI[lp.stem]}${BRANCHES_HANZI[lp.branch]}`,
+        "Tanggal Imlek": `${ld.leap ? "Kabisat " : ""}bulan ${ld.month}, hari ${ld.day}`,
+        "Tahun Baru Imlek": ld.newYearDay,
       },
+
       warnings,
     };
   },

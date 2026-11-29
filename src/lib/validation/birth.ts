@@ -3,18 +3,18 @@ import { IANAZone } from "luxon";
 
 export const birthProfileSchema = z
   .object({
-    label: z.string().trim().max(80).default("My profile"),
-    fullName: z.string().trim().min(1, "Full legal name is required").max(200),
+    label: z.string().trim().max(80).default("Profil saya"),
+    fullName: z.string().trim().min(1, "Nama lengkap wajib diisi").max(200),
     preferredName: z.string().trim().max(100).optional().nullable(),
     alternativeNames: z.array(z.string().trim().max(200)).max(5).default([]),
     previousName: z.string().trim().max(200).optional().nullable(),
     arabicName: z.string().trim().max(200).optional().nullable(),
     hebrewName: z.string().trim().max(200).optional().nullable(),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine((d) => {
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Gunakan format YYYY-MM-DD").refine((d) => {
       const t = Date.parse(d + "T00:00:00Z");
       return !Number.isNaN(t) && new Date(t).toISOString().startsWith(d) && d >= "1800-01-01" && d <= "2100-12-31";
-    }, "Invalid or unsupported date (1800–2100)"),
-    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm").optional().nullable(),
+    }, "Tanggal tidak valid atau di luar rentang (1800–2100)"),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Gunakan format HH:mm").optional().nullable(),
     timeAccuracy: z.enum(["exact", "estimated", "unknown"]),
     sex: z.enum(["male", "female"]).optional().nullable(),
     country: z.string().trim().max(100).optional().nullable(),
@@ -25,15 +25,15 @@ export const birthProfileSchema = z
     latitude: z.number().min(-90).max(90).optional().nullable(),
     longitude: z.number().min(-180).max(180).optional().nullable(),
     coordinatesSource: z.enum(["google_places", "open_meteo", "manual"]).optional().nullable(),
-    timezone: z.string().refine((z) => IANAZone.isValidZone(z), "Unknown IANA time zone"),
+    timezone: z.string().refine((z) => IANAZone.isValidZone(z), "Zona waktu IANA tidak dikenal"),
     currentResidence: z.string().trim().max(200).optional().nullable(),
     interests: z.array(z.enum(["career", "finance", "relationships", "family", "spirituality", "personal_development", "all"])).default(["all"]),
     preferredLanguage: z.enum(["en", "id"]).default("en"),
     reportDepth: z.enum(["summary", "standard", "deep"]).default("standard"),
   })
   .superRefine((v, ctx) => {
-    if (v.timeAccuracy !== "unknown" && !v.time) ctx.addIssue({ code: "custom", path: ["time"], message: "Enter the birth time or mark it as unknown" });
-    if ((v.latitude == null) !== (v.longitude == null)) ctx.addIssue({ code: "custom", path: ["latitude"], message: "Latitude and longitude must be provided together" });
+    if (v.timeAccuracy !== "unknown" && !v.time) ctx.addIssue({ code: "custom", path: ["time"], message: "Isi jam lahir atau tandai sebagai tidak diketahui" });
+    if ((v.latitude == null) !== (v.longitude == null)) ctx.addIssue({ code: "custom", path: ["latitude"], message: "Lintang dan bujur harus diisi bersamaan" });
   });
 
 export type BirthProfileForm = z.infer<typeof birthProfileSchema>;
@@ -57,7 +57,7 @@ export const toBirthInput = (p: BirthProfileForm): BirthInput => ({
 /** DB row (snake_case) → form shape */
 export const rowToForm = (r: Record<string, unknown>): BirthProfileForm =>
   birthProfileSchema.parse({
-    label: r.label ?? "My profile",
+    label: r.label ?? "Profil saya",
     fullName: r.full_name,
     preferredName: r.preferred_name,
     alternativeNames: r.alternative_names ?? [],

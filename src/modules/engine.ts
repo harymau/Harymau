@@ -47,11 +47,11 @@ export function hashInput(input: BirthInput, options: CalcOptions): string {
 function runSystem(def: SystemDefinition, ctx: CalcContext): SystemResult {
   const base = { systemId: def.id, name: def.name, family: def.family, version: def.version };
   const missing: string[] = [];
-  if (def.requires.time && !ctx.hasTime) missing.push("Birth time");
-  if (def.requires.location && !ctx.hasLocation) missing.push("Birth coordinates");
-  if (def.requires.sex && !ctx.input.sex) missing.push("Sex (required by this traditional formula)");
+  if (def.requires.time && !ctx.hasTime) missing.push("Jam lahir");
+  if (def.requires.location && !ctx.hasLocation) missing.push("Koordinat lahir");
+  if (def.requires.sex && !ctx.input.sex) missing.push("Jenis kelamin (dibutuhkan rumus tradisional ini)");
   if (missing.length) {
-    return { ...base, status: "requires_data", data: null, summary: `Requires: ${missing.join(", ")}`, highlights: {}, warnings: [], missing };
+    return { ...base, status: "requires_data", data: null, summary: `Membutuhkan: ${missing.join(", ")}`, highlights: {}, warnings: [], missing };
   }
   try {
     return { ...base, ...def.calculate(ctx) };
@@ -60,28 +60,28 @@ function runSystem(def: SystemDefinition, ctx: CalcContext): SystemResult {
       ...base,
       status: "not_supported",
       data: null,
-      summary: "Calculation failed",
+      summary: "Perhitungan gagal",
       highlights: {},
-      warnings: [`Calculation error: ${(e as Error).message}`],
+      warnings: [`Galat perhitungan: ${(e as Error).message}`],
     };
   }
 }
 
 export function completeness(input: BirthInput): CompletenessReport {
   const items = [
-    { field: "Full legal name", present: !!input.fullName.trim(), weight: 15, why: "Numerology and name-based systems use every letter of the legal name." },
-    { field: "Date of birth", present: !!input.date, weight: 25, why: "Every system needs the civil birth date." },
-    { field: "Exact birth time", present: input.timeAccuracy === "exact" && !!input.time, weight: 20, why: "Ascendant, houses, Lagna, hour pillar, Zi Wei and Human Design depend on the minute of birth." },
-    { field: "Birth time (estimated)", present: input.timeAccuracy !== "unknown" && !!input.time, weight: 5, why: "An estimate lets time-dependent systems run, flagged as uncertain." },
-    { field: "Birth coordinates", present: input.latitude !== null && input.longitude !== null, weight: 15, why: "Latitude/longitude are needed for houses, Lagna and true solar time." },
-    { field: "Historical time zone", present: !!input.timezone, weight: 10, why: "Converts local clock time to UTC using offsets valid on the birth date." },
-    { field: "Sex (only for methods that require it)", present: !!input.sex, weight: 10, why: "Kua and luck-pillar direction use a traditional sex-dependent formula." },
+    { field: "Nama lengkap sesuai akta", present: !!input.fullName.trim(), weight: 15, why: "Numerologi dan sistem berbasis nama memakai setiap huruf nama resmi." },
+    { field: "Tanggal lahir", present: !!input.date, weight: 25, why: "Semua sistem membutuhkan tanggal lahir." },
+    { field: "Jam lahir pasti", present: input.timeAccuracy === "exact" && !!input.time, weight: 20, why: "Ascendant, rumah, Lagna, pilar jam, Zi Wei dan Human Design bergantung pada menit kelahiran." },
+    { field: "Jam lahir (perkiraan)", present: input.timeAccuracy !== "unknown" && !!input.time, weight: 5, why: "Perkiraan jam memungkinkan sistem berbasis waktu dihitung, dengan tanda tidak pasti." },
+    { field: "Koordinat lahir", present: input.latitude !== null && input.longitude !== null, weight: 15, why: "Lintang/bujur dibutuhkan untuk rumah, Lagna dan waktu matahari sejati." },
+    { field: "Zona waktu historis", present: !!input.timezone, weight: 10, why: "Mengubah jam lokal ke UTC dengan selisih waktu yang berlaku pada tanggal lahir." },
+    { field: "Jenis kelamin (hanya untuk metode tertentu)", present: !!input.sex, weight: 10, why: "Kua dan arah pilar keberuntungan memakai rumus tradisional berbasis jenis kelamin." },
   ];
   const score = items.reduce((s, i) => s + (i.present ? i.weight : 0), 0);
   return {
     score,
     items,
-    disclaimer: "Completeness measures how many systems can be calculated. It is not a measure of accuracy or validity of any interpretation.",
+    disclaimer: "Kelengkapan menunjukkan berapa banyak sistem yang bisa dihitung. Ini bukan ukuran akurasi atau kebenaran tafsiran apa pun.",
   };
 }
 
@@ -101,7 +101,7 @@ export function calculateAll(input: BirthInput, partial: Partial<CalcOptions> = 
       const b = runSystem(def, plus).summary;
       if (a !== r.summary || b !== r.summary) {
         r.timeSensitive = true;
-        r.warnings.push(`Time-sensitive: within ±60 min of the estimated time this result changes (e.g. "${a}" / "${b}").`);
+        r.warnings.push(`Sensitif waktu: dalam ±60 menit dari jam perkiraan, hasil ini berubah (mis. "${a}" / "${b}").`);
       }
     }
   }

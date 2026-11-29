@@ -15,7 +15,7 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
     return;
   }
   b.count++;
-  if (b.count > limit) throw new ApiError(429, "rate_limited", `Too many requests. Retry in ${Math.ceil((b.reset - now) / 1000)}s.`);
+  if (b.count > limit) throw new ApiError(429, "rate_limited", `Terlalu banyak permintaan. Coba lagi dalam ${Math.ceil((b.reset - now) / 1000)} detik.`);
 }
 
 export const clientKey = (req: Request, userId?: string | null) =>

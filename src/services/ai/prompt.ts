@@ -26,7 +26,7 @@ export function buildUserPrompt(args: {
   language: "en" | "id";
   depth: "summary" | "standard" | "deep";
 }) {
-  const sections = SECTION_DEFS.filter((s) => !["birth_data", "references", "limitations"].includes(s.key)).map((s) => `${s.key} (${s.title})`);
+  const sections = SECTION_DEFS.filter((s) => !["birth_data", "references", "limitations", "conclusion"].includes(s.key)).map((s) => `${s.key} (${s.title})`);
   const results = args.run.results
     .filter((r) => r.status === "available" || r.status === "partial")
     .map((r) => ({ system: r.systemId, name: r.name, status: r.status, summary: r.summary, highlights: r.highlights, warnings: r.warnings, timeSensitive: !!r.timeSensitive }));

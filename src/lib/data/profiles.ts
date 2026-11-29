@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
+import { ensureUserRows, supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { ApiError } from "@/lib/security/http";
 import { birthProfileSchema, formToRow, rowToForm, toBirthInput, type BirthProfileForm } from "@/lib/validation/birth";
 import { calculateAll } from "@/modules/engine";
@@ -24,9 +24,10 @@ const toStored = (r: Record<string, unknown>): StoredProfile => ({
 
 async function db() {
   const sb = await supabaseServer();
-  if (!sb) throw new ApiError(503, "not_configured", "Supabase is not configured");
+  if (!sb) throw new ApiError(503, "not_configured", "Supabase belum dikonfigurasi");
   const { data } = await sb.auth.getUser();
-  if (!data.user) throw new ApiError(401, "unauthorized", "Sign in required");
+  if (!data.user) throw new ApiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
+  await ensureUserRows(sb, data.user);
   return { sb, user: data.user };
 }
 
@@ -41,7 +42,7 @@ export async function getProfile(id: string): Promise<StoredProfile> {
   const { sb } = await db();
   const { data, error } = await sb.from("birth_profiles").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
   if (error) throw new ApiError(500, "db_error", error.message);
-  if (!data) throw new ApiError(404, "not_found", "Birth profile not found");
+  if (!data) throw new ApiError(404, "not_found", "Profil kelahiran tidak ditemukan");
   return toStored(data);
 }
 
@@ -64,7 +65,7 @@ export async function updateProfile(id: string, input: unknown): Promise<StoredP
   const { sb, user } = await db();
   const { data, error } = await sb.from("birth_profiles").update({ ...formToRow(form), ...derived(form) }).eq("id", id).select("*").maybeSingle();
   if (error) throw new ApiError(500, "db_error", error.message);
-  if (!data) throw new ApiError(404, "not_found", "Birth profile not found");
+  if (!data) throw new ApiError(404, "not_found", "Profil kelahiran tidak ditemukan");
   await audit(user.id, "birth_profile.update", id);
   return toStored(data);
 }

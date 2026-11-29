@@ -14,12 +14,12 @@ import { SYSTEMS } from "@/modules/registry";
 
 /** Real, named steps. Progress shown to users is the list of completed steps — never a fake percentage. */
 export const REPORT_STEPS = [
-  { key: "validate", label: "Validating birth data" },
-  { key: "calculate", label: "Calculating systems" },
-  { key: "search", label: "Searching references" },
-  { key: "verify", label: "Verifying sources" },
-  { key: "interpret", label: "Generating interpretations" },
-  { key: "finalize", label: "Finalizing report" },
+  { key: "validate", label: "Memvalidasi data kelahiran" },
+  { key: "calculate", label: "Menghitung semua sistem" },
+  { key: "search", label: "Mencari referensi" },
+  { key: "verify", label: "Memverifikasi sumber" },
+  { key: "interpret", label: "Menyusun tafsiran" },
+  { key: "finalize", label: "Menyelesaikan laporan" },
 ] as const;
 
 export interface JobStep {
@@ -57,11 +57,11 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
   switch (key) {
     case "validate": {
       const missing = calcRun.completeness.items.filter((i) => !i.present).map((i) => i.field);
-      return { status: "done", note: missing.length ? `Missing: ${missing.join(", ")}` : "All fields present" };
+      return { status: "done", note: missing.length ? `Belum ada: ${missing.join(", ")}` : "Semua data lengkap" };
     }
     case "calculate": {
       const n = calcRun.results.filter((r) => r.status === "available" || r.status === "partial").length;
-      return { status: "done", note: `${n}/${calcRun.results.length} systems calculated (engine ${calcRun.engineVersion})` };
+      return { status: "done", note: `${n}/${calcRun.results.length} sistem dihitung (mesin ${calcRun.engineVersion})` };
     }
     case "search": {
       const queries = planQueries(calcRun, form.preferredLanguage);
@@ -81,7 +81,7 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
         await admin.from("research_systems").upsert({ source_id: src.id, system_id: s.systemId }, { onConflict: "source_id,system_id" });
         await admin.from("report_citations").insert({ report_id: reportId, user_id: report.user_id, source_id: src.id, methodology_system_id: s.systemId, label: s.title });
       }
-      return { status: "done", note: `${sources.length} candidate sources stored` };
+      return { status: "done", note: `${sources.length} kandidat sumber disimpan` };
     }
     case "verify": {
       const { data: cites } = await admin.from("report_citations").select("source_id, research_sources(id, category, http_status, summary)").eq("report_id", reportId).not("source_id", "is", null);
@@ -93,7 +93,7 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
         if (ok) verified++;
         await admin.from("research_sources").update({ verification_status: ok ? "verified" : "unverified" }).eq("id", src.id).neq("verification_status", "rejected");
       }
-      return { status: cites?.length ? "done" : "skipped", note: `${verified}/${cites?.length ?? 0} sources passed automated checks` };
+      return { status: cites?.length ? "done" : "skipped", note: `${verified}/${cites?.length ?? 0} sumber lolos pemeriksaan otomatis` };
     }
     case "interpret": {
       const provider = pickProvider(report.ai_provider);
@@ -122,7 +122,7 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
         }
       }
       await saveVersion(admin, reportId, report.user_id, base);
-      return { status: provider ? "done" : "skipped", note: provider ? `${base.ai ? "AI synthesis added" : "AI unavailable"}${issues.length ? ` · ${issues.length} integrity corrections` : ""}` : "No AI provider configured — report contains calculated statements only" };
+      return { status: provider ? "done" : "skipped", note: provider ? `${base.ai ? "Sintesis AI ditambahkan" : "AI tidak tersedia"}${issues.length ? ` · ${issues.length} koreksi integritas` : ""}` : "Penyedia AI belum dikonfigurasi — laporan berisi hasil perhitungan & sintesis aturan" };
     }
     case "finalize": {
       const { data: v } = await admin.from("report_versions").select("content").eq("report_id", reportId).order("version", { ascending: false }).limit(1).maybeSingle();
@@ -136,7 +136,7 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
         content.sections.map((s, i) => ({ report_id: reportId, user_id: report.user_id, section_key: s.key, title: s.title, position: i + 1, statements: s.statements })),
       );
       await admin.from("interpretation_reports").update({ status: "completed", completed_at: new Date().toISOString() }).eq("id", reportId);
-      return { status: "done", note: `${content.sections.length} sections` };
+      return { status: "done", note: `${content.sections.length} bagian` };
     }
   }
   return { status: "skipped" };
@@ -171,7 +171,7 @@ export async function advanceJob(jobId: string, userId: string) {
   const admin = supabaseAdmin();
   if (!admin) throw new ApiError(503, "not_configured", "SUPABASE_SERVICE_ROLE_KEY is required for background processing");
   const { data: job } = await admin.from("processing_jobs").select("*").eq("id", jobId).eq("user_id", userId).maybeSingle();
-  if (!job) throw new ApiError(404, "not_found", "Job not found");
+  if (!job) throw new ApiError(404, "not_found", "Proses tidak ditemukan");
   if (["completed", "failed", "cancelled"].includes(job.status)) return job;
   const now = new Date();
   if (job.locked_until && new Date(job.locked_until) > now) return job; // another worker holds the lease

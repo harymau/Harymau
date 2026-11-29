@@ -1,55 +1,100 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
+/* ---- Liquid-glass dark theme ------------------------------------------- */
 @theme {
-  --color-paper: #fbf9f4;
-  --color-paper-2: #f4f0e6;
-  --color-ink: #1f2328;
-  --color-ink-2: #3a3f46;
-  --color-muted: #6b6f76;
-  --color-line: #e4dfd3;
-  --color-gold: #a88b4a;
-  --color-gold-soft: #efe5cc;
-  --color-navy: #14213d;
-  --color-navy-2: #1d2d52;
-  --color-calc: #2f5d8a;
-  --color-trad: #7a5c1e;
-  --color-synth: #5b4b8a;
-  --color-spec: #8a5b4b;
-  --color-unver: #7a7a7a;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-paper: #07071a;
+  --color-paper-2: rgb(255 255 255 / 0.05);
+  --color-ink: #f5f5fb;
+  --color-ink-2: #c9cadf;
+  --color-muted: #9295b2;
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-gold: #a78bfa;
+  --color-gold-soft: rgb(167 139 250 / 0.16);
+  --color-navy: #1e1b4b;
+  --color-navy-2: #2e2a6b;
+  --color-calc: #7dd3fc;
+  --color-trad: #fcd34d;
+  --color-synth: #c4b5fd;
+  --color-spec: #fda4af;
+  --color-unver: #a1a1aa;
+  --font-serif: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+}
+html {
+  background: #07071a;
 }
 body {
-  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, rgb(124 58 237 / 0.35), transparent 60%),
+    radial-gradient(50rem 35rem at 110% 10%, rgb(14 165 233 / 0.22), transparent 60%),
+    radial-gradient(45rem 35rem at 70% 110%, rgb(236 72 153 / 0.22), transparent 60%),
+    #07071a;
+  background-attachment: fixed;
 }
-.dark body,
-body.dark {
-  background: #0f1626;
-  color: #e8e4da;
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+h1, h2, h3 {
+  letter-spacing: -0.025em;
 }
 ::selection {
-  background: var(--color-gold-soft);
+  background: rgb(167 139 250 / 0.35);
 }
-.prose-editorial p {
-  line-height: 1.75;
+
+/* Frosted glass surface: translucent fill, blur, hairline border, inner highlight */
+@utility glass {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 24px 48px -24px rgb(0 0 0 / 0.65);
 }
-.hairline {
-  border-color: var(--color-line);
+/* Stronger glass for overlays and nav */
+@utility glass-strong {
+  background: linear-gradient(135deg, rgb(30 27 75 / 0.75), rgb(15 15 40 / 0.7));
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 30px 60px -30px rgb(0 0 0 / 0.8);
 }
+/* Iridescent gradient text */
+@utility text-iridescent {
+  background: linear-gradient(100deg, #f0abfc 0%, #c4b5fd 30%, #93c5fd 60%, #f9a8d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Iridescent border glow */
+@utility ring-iridescent {
+  box-shadow: 0 0 0 1px rgb(196 181 253 / 0.45), 0 0 30px -6px rgb(167 139 250 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 .animate-in {
-  animation: fade-in 0.35s ease-out both;
+  animation: fade-in 0.4s ease-out both;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-10px) rotate(-4deg); }
+}
+.animate-float {
+  animation: float 7s ease-in-out infinite;
 }

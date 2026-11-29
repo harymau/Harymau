@@ -1,3 +1,4 @@
+import { pId } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { fmtDMS, norm360 } from "@/modules/core/math";
 import { RASHIS, SIGNS, degInSign, signIndex } from "@/modules/core/zodiac";
@@ -120,8 +121,8 @@ export function dashaAt(mahadashas: DashaPeriod[], when: Date) {
 
 export const jyotish: SystemDefinition<JyotishData> = {
   id: "jyotish",
-  name: "Vedic Astrology (Jyotish)",
-  family: "Astrology",
+  name: "Astrologi Weda (Jyotish)",
+  family: "Astrologi",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true, location: true },
@@ -161,12 +162,12 @@ export const jyotish: SystemDefinition<JyotishData> = {
       const { trueObliquity } = obliquityAndNutation(ctx.utc);
       const lst = norm360(gastDegrees(ctx.utc) + ctx.input.longitude!);
       lagnaLon = sid(ascendant(lst, trueObliquity, ctx.input.latitude!));
-    } else missing.push("Lagna", "Bhava (houses)");
+    } else missing.push("Lagna", "Bhava (rumah)");
 
     const make = (name: string, lon: number, retro: boolean): GrahaPosition => {
       const n = nakOf(lon);
       const within = n.fraction * NAK_SPAN;
-      if (within < 0.05 || NAK_SPAN - within < 0.05) warnings.push(`${name} is within 0.05° of a nakshatra boundary.`);
+      if (within < 0.05 || NAK_SPAN - within < 0.05) warnings.push(`${pId(name)} berada dalam 0,05° dari batas nakshatra.`);
       return {
         name,
         siderealLongitude: lon,
@@ -191,7 +192,7 @@ export const jyotish: SystemDefinition<JyotishData> = {
     const v = vimshottari(moonSid, ctx.utc);
     const refDate = new Date(Date.UTC(ctx.options.targetYear, 6, 1));
     const current = dashaAt(v.mahadashas, refDate);
-    if (!ctx.hasTime) warnings.push("Birth time unknown: Moon position (and therefore Dasha balance) uses local noon and may be off by up to ±6.5°.");
+    if (!ctx.hasTime) warnings.push("Jam lahir tidak diketahui: posisi Bulan (dan saldo Dasha) memakai pukul 12.00 dan bisa meleset hingga ±6,5°.");
 
     const lagna = lagnaLon === null ? null : make("Lagna", lagnaLon, false);
     return {
@@ -204,13 +205,13 @@ export const jyotish: SystemDefinition<JyotishData> = {
         dasha: { balanceYears: v.balanceYears, mahadashas: v.mahadashas, current },
         houseSystem: "whole_sign",
       },
-      summary: `Moon ${grahas[1].rashi} in ${v.nak.name} pada ${v.nak.pada}${lagna ? `, Lagna ${lagna.rashi}` : ""}`,
+      summary: `Bulan ${grahas[1].rashi} di ${v.nak.name} pada ${v.nak.pada}${lagna ? `, Lagna ${lagna.rashi}` : ""}`,
       highlights: {
         Lagna: lagna ? lagna.formatted : "—",
         Rashi: grahas[1].rashi,
         Nakshatra: `${v.nak.name} (pada ${v.nak.pada})`,
-        "Birth dasha": `${v.lord} (balance ${v.balanceYears.toFixed(2)} y)`,
-        ...(current ? { [`Period on 1 Jul ${ctx.options.targetYear}`]: `${current.maha} / ${current.antar} / ${current.pratyantar}` } : {}),
+        "Dasha lahir": `${v.lord} (sisa ${v.balanceYears.toFixed(2)} th)`,
+        ...(current ? { [`Periode 1 Jul ${ctx.options.targetYear}`]: `${current.maha} / ${current.antar} / ${current.pratyantar}` } : {}),
       },
       warnings,
       missing,

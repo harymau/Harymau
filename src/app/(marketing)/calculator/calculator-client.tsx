@@ -14,25 +14,24 @@ export function CalculatorClient() {
   if (result)
     return (
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 glass rounded-3xl border px-5 py-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-muted">Instant calculation · not saved</p>
-            <p className="font-serif text-2xl">{result.title}</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-muted">Perhitungan instan · tidak disimpan</p>
+            <p className="text-2xl font-semibold">{result.title}</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setResult(null)}>Edit data</Button>
-            {values && <ShareCardButton source={{ input: toPayload(values) }} />}
-            <ButtonLink href="/dashboard/profiles/new" variant="outline"><Save className="h-4 w-4" /> Save & generate report</ButtonLink>
+            <Button variant="outline" onClick={() => setResult(null)}>Ubah data</Button>
+            <ButtonLink href="/dashboard/profiles/new" variant="outline"><Save className="h-4 w-4" /> Simpan & buat laporan</ButtonLink>
           </div>
         </div>
-        <ProfileResults run={result.run} />
+        <ProfileResults run={result.run} shareAction={values ? <ShareCardButton source={{ input: toPayload(values) }} /> : null} />
       </div>
     );
   return (
     <BirthForm
       compact
       initial={values}
-      submitLabel="Calculate all systems"
+      submitLabel="Hitung semua sistem"
       onSubmit={async (payload, v) => {
         setValues(v);
         const r = await calculateAction(payload);

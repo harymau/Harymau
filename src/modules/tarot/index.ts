@@ -32,7 +32,7 @@ export type TarotData = ReturnType<typeof birthCards>;
 
 export const tarot: SystemDefinition<TarotData> = {
   id: "tarot",
-  name: "Tarot Birth Cards",
+  name: "Kartu Tarot Kelahiran",
   family: "Tarot",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
@@ -49,7 +49,7 @@ export const tarot: SystemDefinition<TarotData> = {
       status: "available",
       data: r,
       summary: r.cards.map((c) => c.name).join(" / "),
-      highlights: Object.fromEntries(r.cards.map((c, i) => [i === 0 ? "Primary card" : `Card ${i + 1}`, `${c.number} — ${c.name}`])),
+      highlights: Object.fromEntries(r.cards.map((c, i) => [i === 0 ? "Kartu utama" : `Kartu ${i + 1}`, `${c.number} — ${c.name}`])),
       warnings: [],
       arithmetic: r.steps,
     };

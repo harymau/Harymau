@@ -1,3 +1,4 @@
+import { eId } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition, SystemOutput } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import { solarYear } from "@/modules/chinese-calendar";
@@ -47,8 +48,8 @@ export interface KuaData {
 
 export const fengShuiKua: SystemDefinition<KuaData> = {
   id: "kua",
-  name: "Feng Shui Kua (Eight Mansions)",
-  family: "Chinese Metaphysics",
+  name: "Kua Feng Shui (Delapan Rumah)",
+  family: "Metafisika Tionghoa",
   version: "1.0.0",
   requires: { time: false, location: false, sex: true },
   methodology: {
@@ -65,7 +66,7 @@ export const fengShuiKua: SystemDefinition<KuaData> = {
   },
   calculate(ctx: CalcContext): SystemOutput<KuaData> {
     if (!ctx.input.sex)
-      return { status: "requires_data", data: null, summary: "Requires sex for the traditional formula", highlights: {}, warnings: [], missing: ["Sex"] };
+      return { status: "requires_data", data: null, summary: "Rumus tradisional membutuhkan jenis kelamin", highlights: {}, warnings: [], missing: ["Jenis kelamin"] };
     const sy = solarYear(ctx.utc, ctx.local.year).year;
     const { raw, kua } = kuaNumber(sy, ctx.input.sex);
     const t = TRIGRAM[kua];
@@ -82,8 +83,8 @@ export const fengShuiKua: SystemDefinition<KuaData> = {
         favorable: good.map((d, i) => ({ name: GOOD[i], direction: d })),
         unfavorable: bad.map((d, i) => ({ name: BAD[i], direction: d })),
       },
-      summary: `Kua ${kua} (${t.name}, ${t.element}, ${t.group} group)`,
-      highlights: { Kua: kua, Trigram: t.name, Element: t.element, Group: `${t.group}`, "Best direction": `${good[0]} (Sheng Qi)` },
+      summary: `Kua ${kua} (${t.name}, ${eId(t.element)}, kelompok ${t.group === "East" ? "Timur" : "Barat"})`,
+      highlights: { Kua: kua, Trigram: t.name, Unsur: eId(t.element), Kelompok: t.group === "East" ? "Timur" : "Barat", "Arah terbaik": `${good[0]} (Sheng Qi)` },
       warnings: [],
       arithmetic: [`Solar year ${sy}; ${sy} mod 9 = ${mod(sy, 9)}`, `${ctx.input.sex} formula → ${raw}${raw === 5 ? ` → ${kua} (5 substitution)` : ""}`],
     };

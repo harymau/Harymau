@@ -39,24 +39,25 @@ export interface Report {
 }
 
 export const SECTION_DEFS: { key: string; title: string }[] = [
-  { key: "executive_summary", title: "Executive Summary" },
-  { key: "birth_data", title: "Birth Data Overview" },
-  { key: "core_identity", title: "Core Identity Themes" },
-  { key: "personality", title: "Personality Symbolism" },
-  { key: "emotional", title: "Emotional and Inner World" },
-  { key: "career", title: "Career and Professional Direction" },
-  { key: "finance", title: "Finance and Resource Management" },
-  { key: "relationships", title: "Relationships and Partnership" },
-  { key: "family_social", title: "Family and Social Relationships" },
-  { key: "spiritual", title: "Spiritual and Philosophical Themes" },
-  { key: "strengths_challenges", title: "Strengths and Challenges" },
-  { key: "personal_development", title: "Personal Development" },
-  { key: "yearly_cycles", title: "Yearly Cycles" },
-  { key: "cross_system", title: "Cross-System Comparison" },
-  { key: "contradictions", title: "Contradictions Between Systems" },
-  { key: "limitations", title: "Research Limitations" },
-  { key: "references", title: "References and Methodologies" },
+  { key: "conclusion", title: "Kesimpulan & Gambaran Karakter" },
+  { key: "executive_summary", title: "Ringkasan Eksekutif" },
+  { key: "birth_data", title: "Ikhtisar Data Kelahiran" },
+  { key: "core_identity", title: "Tema Identitas Inti" },
+  { key: "personality", title: "Simbolisme Kepribadian" },
+  { key: "emotional", title: "Dunia Emosi & Batin" },
+  { key: "career", title: "Karier & Arah Profesional" },
+  { key: "finance", title: "Keuangan & Pengelolaan Sumber Daya" },
+  { key: "relationships", title: "Hubungan & Kemitraan" },
+  { key: "family_social", title: "Keluarga & Relasi Sosial" },
+  { key: "spiritual", title: "Tema Spiritual & Filosofis" },
+  { key: "strengths_challenges", title: "Kekuatan & Tantangan" },
+  { key: "personal_development", title: "Pengembangan Diri" },
+  { key: "yearly_cycles", title: "Siklus Tahunan" },
+  { key: "cross_system", title: "Perbandingan Antar-Sistem" },
+  { key: "contradictions", title: "Perbedaan Antar-Sistem" },
+  { key: "limitations", title: "Batasan Riset" },
+  { key: "references", title: "Referensi & Metodologi" },
 ];
 
 export const DISCLAIMER =
-  "This report combines astronomical and calendrical calculations with symbolic interpretations from named traditions. Symbolic interpretations are cultural and historical material, not scientific findings or predictions. Nothing in this report is medical, financial, legal or psychological advice.";
+  "Laporan ini menggabungkan perhitungan astronomis dan kalender dengan tafsiran simbolis dari tradisi yang disebutkan. Tafsiran simbolis adalah materi budaya dan sejarah, bukan temuan ilmiah atau ramalan. Isi laporan ini bukan nasihat medis, keuangan, hukum, atau psikologis.";

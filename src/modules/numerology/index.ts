@@ -54,8 +54,8 @@ export interface NumerologyData {
 
 export const numerology: SystemDefinition<NumerologyData> = {
   id: "numerology",
-  name: "Numerology (Pythagorean & Chaldean)",
-  family: "Numerology",
+  name: "Numerologi (Pythagoras & Kasdim)",
+  family: "Numerologi",
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -87,7 +87,7 @@ export const numerology: SystemDefinition<NumerologyData> = {
     const ty = ctx.options.targetYear;
     const py = personalYear(month, day, ty);
     const warnings: string[] = [];
-    if (ex.letters.length === 0) warnings.push("No Latin letters found in the name; name numbers are not computed.");
+    if (ex.letters.length === 0) warnings.push("Tidak ada huruf Latin pada nama; angka nama tidak dihitung.");
     return {
       status: ex.letters.length ? "available" : "partial",
       data: {
@@ -108,7 +108,7 @@ export const numerology: SystemDefinition<NumerologyData> = {
         yTreatment: yMode,
       },
       summary: `Life Path ${lp.value}, Expression ${exV}`,
-      highlights: { "Life Path": lp.value, Expression: exV, "Soul Urge": reduce(su.total), Personality: reduce(pe.total), [`Personal Year ${ty}`]: py, "Chaldean name": `${ch.total}/${reduce(ch.total)}` },
+      highlights: { "Life Path": lp.value, Expression: exV, "Soul Urge": reduce(su.total), Personality: reduce(pe.total), [`Tahun Pribadi ${ty}`]: py, "Nama (Kasdim)": `${ch.total}/${reduce(ch.total)}` },
       warnings,
       arithmetic: [lp.steps, `Expression: ${ex.steps} = ${ex.total} → ${exV}`],
     };
