@@ -18,7 +18,7 @@ const $toast = document.getElementById("toast");
 let S = load();
 if (S) migrate(S);
 let tab = "hidup";
-let sub = { harta: "keuangan" };
+let sub = { harta: "keuangan", kegiatan: "sehat", kerja: "karier", lowongan: "bisa" };
 let sheet = null; // { kind: "person", id } | { kind: "menu" } | { kind: "graves" }
 let startForm = { name: "", gender: "", ethnic: "", place: "" };
 
@@ -143,21 +143,24 @@ function tabKegiatan() {
       <div class="grid">${acts.map((a) => `<button class="tile" data-do="${a.id}"><span class="ic">${a.icon}</span><b>${a.label}</b></button>`).join("")}</div>`;
   }
   const crimes = crimeOptions(S);
-  const crimeHtml = crimes.length ? `<div class="section-title" style="color:var(--bad)">Kriminal</div>
-    <div class="card" style="margin-bottom:10px"><div class="sub">Setiap kejahatan berisiko ditangkap, disidang, dan dipenjara. Catatan kriminal membuatmu tidak bisa mendapat SKCK, jadi tertutup dari pekerjaan ASN, aparat, bank, hukum, dan penerbangan. Keluarga dan pasangan bisa menjauh.</div></div>
-    <div class="grid">${crimes.map((c) => `<button class="tile" data-crime="${c.id}" ${c.ok ? "" : "disabled"}><span class="ic">${c.icon}</span><b>${c.label}</b><span>${c.ok ? (c.months[1] ? `Ancaman ${fmtMonths(c.months[0])}–${fmtMonths(c.months[1])}` : c.desc) : c.reason}</span></button>`).join("")}</div>` : "";
+  const crimeHtml = crimes.length ? `<div class="card" style="margin-bottom:10px"><div class="sub">Setiap kejahatan berisiko ditangkap, disidang, dan dipenjara. Catatan kriminal membuatmu tidak bisa mendapat SKCK, jadi tertutup dari pekerjaan ASN, aparat, bank, hukum, dan penerbangan. Keluarga dan pasangan bisa menjauh.</div></div>
+    <div class="grid compact">${crimes.map((c) => `<button class="tile" data-crime="${c.id}" ${c.ok ? "" : "disabled"}><span class="ic">${c.icon}</span><b>${c.label}</b><span>${c.ok ? (c.months[1] ? `Ancaman ${fmtMonths(c.months[0])}–${fmtMonths(c.months[1])}` : c.desc) : c.reason}</span></button>`).join("")}</div>` : "";
   return `${energyDots()}
     ${S.sick ? `<div class="card" style="margin-top:12px;border-color:var(--rose)"><b>🤒 Sedang sakit: ${esc(S.sick.name)}</b><div class="small muted">Berobat sebelum makin parah.</div></div>` : ""}
-    ${CATEGORIES.map(([cat, title]) => {
+    ${(() => {
+      const cats = CATEGORIES.filter(([c]) => acts.some((a) => a.cat === c));
+      if (crimes.length) cats.push(["kriminal", "Kriminal"]);
+      if (!cats.some(([c]) => c === sub.kegiatan)) sub.kegiatan = cats[0]?.[0];
+      const chips = `<div class="seg-tabs glass">${cats.map(([c, t]) => `<button class="${sub.kegiatan === c ? "on" : ""}" data-sub="kegiatan:${c}">${t.split(" & ")[0]}</button>`).join("")}</div>`;
+      if (sub.kegiatan === "kriminal") return chips + crimeHtml;
+      const cat = sub.kegiatan;
       const list = acts.filter((a) => a.cat === cat);
-      if (!list.length) return "";
       const habits = S.habits ?? {};
       const extraNakal = cat === "nakal" ? `<div class="card" style="margin-bottom:10px"><div class="sub">Kebiasaan buruk bisa jadi kecanduan: biaya tiap tahun, kesehatan turun, dan berisiko dengan hukum serta keluarga.${habits.rokok ? ` Ketergantungan rokok ${habits.rokok}/100.` : ""}${habits.miras ? ` Ketergantungan alkohol ${habits.miras}/100.` : ""}</div></div>` : "";
       const extra = cat === "nakal" ? extraNakal : cat === "medsos" ? `<div class="card" style="margin-bottom:10px"><div class="row" style="padding:0"><span style="font-size:24px">📱</span><div class="grow"><div class="title">${formatFollowers(S.social.followers)} pengikut</div><div class="sub">${S.social.followers >= 10000 ? "Sudah bisa terima endorse" : S.social.followers >= 500 ? "Sudah bisa live streaming · endorse mulai 10 rb pengikut" : "Live mulai 500 pengikut · endorse mulai 10 rb"}. Rutin posting agar tidak turun.</div></div></div></div>` : "";
-      return `<div class="section-title">${title}</div>${extra}<div class="grid">${list.map((a) => `<button class="tile" data-do="${a.id}" ${(a.cost && S.money < a.cost) || (a.once && usedNow(a.id)) ? "disabled" : ""}>
+      return `${chips}${extra}<div class="grid compact">${list.map((a) => `<button class="tile" data-do="${a.id}" ${(a.cost && S.money < a.cost) || (a.once && usedNow(a.id)) ? "disabled" : ""}>
         <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.once && usedNow(a.id) ? "Sudah tahun ini" : a.cost ? rupiah(a.cost) : "Gratis"}${S.used?.[a.id] >= 2 ? " · efek berkurang" : ""}</span></button>`).join("")}</div>`;
-    }).join("")}
-    ${crimeHtml}
+    })()}
     ${S.age < 5 ? `<p class="muted small" style="margin-top:14px">Masih balita — tekan <b>Satu Tahun</b> untuk tumbuh besar.</p>` : ""}`;
 }
 
@@ -176,14 +179,20 @@ function tabKerja() {
   const skills = `<div class="card">${Object.entries(SKILLS).map(([k, l]) => `<div class="row" style="padding:6px 0"><div class="grow"><div class="sub" style="display:flex;justify-content:space-between"><span>${l}</span><b>${S.skills[k] ?? 0}</b></div><div class="meter"><i style="width:${S.skills[k] ?? 0}%"></i></div></div></div>`).join("")}
     <div class="sub" style="margin-top:6px">Latih lewat tab Kegiatan. Keahlian membuka pekerjaan seperti chef, penyanyi, atlet, dan kerja sampingan.</div>
     <div class="sub" style="margin-top:4px">Dokumen: SIM ${S.docs.sim ? "✅" : "—"} · Paspor ${S.docs.paspor ? "✅" : "—"}</div></div>`;
-  const gigHtml = gigs.length ? `<div class="section-title">Kerja sampingan</div><div class="grid">${gigs.map((g) => `<button class="tile" data-gig="${g.id}" ${g.ok && !usedNow(`gig:${g.id}`) ? "" : "disabled"}><span class="ic">${g.icon}</span><b>${g.label}</b><span>${!g.ok ? g.reason : usedNow(`gig:${g.id}`) ? "Sudah diambil tahun ini" : `${rupiah(Math.max(0, g.pay[0]))}–${rupiah(g.pay[1])}`}</span></button>`).join("")}</div>` : "";
-  return `<div class="section-title">Pendidikan</div>${eduCard}
-    <div class="section-title">Pekerjaan</div>${job}
-    <div class="section-title">Keahlian</div>${skills}
-    ${gigHtml}
-    ${board.length ? `<div class="section-title">Lowongan</div><div class="card">${board.map((j) => `
-      <div class="row"><div class="grow"><div class="title">${j.title}</div><div class="sub">${rupiah(j.salary)}/bln${j.test ? " · lewat seleksi" : ""}${j.campaign ? " · lewat pemilu" : ""}${j.reason ? ` · <span style="color:var(--rose)">${j.reason}</span>` : ""}</div></div>
-      <button class="btn ${j.ok ? "" : "ghost"}" data-apply="${j.id}" ${j.ok ? "" : "disabled"}>Lamar</button></div>`).join("")}</div>` : `<p class="muted small" style="margin-top:12px">Lowongan kerja terbuka mulai usia 15.</p>`}`;
+  const gigHtml = gigs.length ? `<div class="grid compact">${gigs.map((g) => `<button class="tile" data-gig="${g.id}" ${g.ok && !usedNow(`gig:${g.id}`) ? "" : "disabled"}><span class="ic">${g.icon}</span><b>${g.label}</b><span>${!g.ok ? g.reason : usedNow(`gig:${g.id}`) ? "Sudah diambil tahun ini" : `${rupiah(Math.max(0, g.pay[0]))}–${rupiah(g.pay[1])}`}</span></button>`).join("")}</div>` : "";
+  const tabs = segs("kerja", [["karier", "Karier"], ["lowongan", "Lowongan"], ["sampingan", "Sampingan"], ["keahlian", "Keahlian"]]);
+  if (sub.kerja === "keahlian") return `${tabs}${skills}`;
+  if (sub.kerja === "sampingan") return `${tabs}${gigHtml || `<p class="muted small">Kerja sampingan terbuka mulai usia 12.</p>`}`;
+  if (sub.kerja === "lowongan") {
+    if (!board.length) return `${tabs}<p class="muted small">Lowongan kerja terbuka mulai usia 15.</p>`;
+    const f = sub.lowongan;
+    const shown = board.filter((j) => (f === "bisa" ? j.ok : f === "formal" ? !j.informal : f === "informal" ? j.informal : true)).sort((x, y) => Number(y.ok) - Number(x.ok) || y.salary - x.salary);
+    return `${tabs}${segs("lowongan", [["bisa", `Bisa dilamar (${board.filter((j) => j.ok).length})`], ["formal", "Formal"], ["informal", "Informal"], ["semua", "Semua"]])}
+      <div class="card">${shown.map((j) => `<div class="row"><div class="grow"><div class="title">${j.title}</div><div class="sub">${rupiah(j.salary)}/bln${j.test ? " · lewat seleksi" : ""}${j.campaign ? " · lewat pemilu" : ""}${j.informal ? " · informal" : ""}${j.reason ? ` · <span style="color:var(--bad)">${j.reason}</span>` : ""}</div></div>
+      <button class="btn ${j.ok ? "" : "ghost"}" data-apply="${j.id}" ${j.ok ? "" : "disabled"}>Lamar</button></div>`).join("") || `<div class="sub">${f === "bisa" ? "Belum ada yang cocok. Naikkan pendidikan atau keahlian, atau buka tab Semua untuk melihat syaratnya." : "Tidak ada."}</div>`}</div>`;
+  }
+  return `${tabs}<div class="section-title">Pendidikan</div>${eduCard}
+    <div class="section-title">Pekerjaan</div>${job}`;
 }
 
 function personRow(p) {
@@ -276,17 +285,17 @@ function hartaBisnis() {
       <div class="pills" style="margin-top:12px">${mbtn("Bonus 1 bulan gaji", "bonusAll", [b.uid])}${mbtn("Pelatihan karyawan", "train", [b.uid])}${mbtn("Pasang lowongan (Rp 500 rb)", "refreshCandidates", [b.uid])}${mgr ? "" : mbtn("Cari manajer (Rp 1,5 jt)", "refreshCandidates", [b.uid, true])}${mbtn(`Buka cabang (${rupiah(t.setup * 0.8)})`, "expand", [b.uid])}${mbtn(`Jual bisnis (±${rupiah(Biz.valuation(b))})`, "sellBusiness", [b.uid])}</div>
     </div>`;
   }).join("");
-  const staffGroup = (group, title, note) => `<div class="section-title">${title}</div><div class="card">
+  const staffGroup = (group, title, note) => `<details class="fold" ${S.staff.some((p) => (p.group ?? "rumah") === group) ? "open" : ""}><summary class="section-title">${title} (${S.staff.filter((p) => (p.group ?? "rumah") === group).length})</summary><div class="card">
     ${S.staff.filter((p) => (p.group ?? "rumah") === group).map((p) => `<div class="row"><div class="grow"><div class="title">${esc(p.name)} · ${esc(p.label)}</div><div class="sub">${rupiah(p.salary)}/bln${group === "rumah" ? ` · semangat ${p.morale}` : " · kontrak"} · ${p.years} th</div></div><div class="pills">${group === "rumah" ? mbtn("Naik gaji", "raiseStaff", [p.id]) : ""}${mbtn(group === "rumah" ? "Berhentikan" : "Putus kontrak", "fireStaff", [p.id])}</div></div>`).join("")}
     ${Biz.STAFF_TYPES.filter((t) => t.group === group && !S.staff.some((x) => x.type === t.id)).map((t) => `<div class="row"><div class="grow"><div class="title">${t.label}</div><div class="sub">±${rupiah(Math.max(t.base, Biz.umk(S) * 0.6))}/bln${group === "rumah" ? " + THR" : ""} · ${t.desc}</div></div>${mbtn(group === "rumah" ? "Pekerjakan" : "Kontrak", "hireStaff", [t.id])}</div>`).join("")}
-    <div class="sub" style="margin-top:6px">${note}</div></div>`;
+    <div class="sub" style="margin-top:6px">${note}</div></div></details>`;
   const staffHtml = S.age >= 21
     ? staffGroup("rumah", "Pembantu, pengawal & staf pribadi", "Gaji terlalu rendah membuat pekerja tidak betah dan berhenti.") + staffGroup("konsultan", "Konsultan pribadi", "Honor dibayar bulanan. Efeknya berlaku setiap tahun selama kontrak berjalan.")
     : "";
-  const startHtml = S.age >= 17 ? `<div class="section-title">Mulai usaha baru</div><div class="card">${Biz.BUSINESS_TYPES.map((t) => `<div class="row"><span style="font-size:24px">${t.icon}</span><div class="grow"><div class="title">${t.label}</div>
+  const startHtml = S.age >= 17 ? `<details class="fold" ${S.businesses.length ? "" : "open"}><summary class="section-title">Mulai usaha baru (${Biz.BUSINESS_TYPES.length} jenis)</summary><div class="card">${Biz.BUSINESS_TYPES.map((t) => `<div class="row"><span style="font-size:24px">${t.icon}</span><div class="grow"><div class="title">${t.label}</div>
       <div class="sub">Modal ${rupiah(t.setup)} · sewa ${rupiah(t.rent)}/bln · harga ${rupiah(t.price)}/${t.unit} · HPP ${Math.round(t.cogs * 100)}%${t.skill ? ` · pemilik ahli ${SKILLS[t.skill].toLowerCase()} lebih untung` : ""}</div></div>
       ${mbtn("Buka", "startBusiness", [t.id], S.money >= t.setup ? "" : "ghost", S.money < t.setup)}</div>`).join("")}
-      <div class="sub" style="margin-top:6px">Modal bisa dari tabungan atau pinjaman (tab Utang). Bisnis kecil kena PPh final 0,5% dari omzet.</div></div>` : `<p class="muted small">Usaha bisa dimulai pada usia 17.</p>`;
+      <div class="sub" style="margin-top:6px">Modal bisa dari tabungan atau pinjaman (tab Utang). Bisnis kecil kena PPh final 0,5% dari omzet.</div></div></details>` : `<p class="muted small">Usaha bisa dimulai pada usia 17.</p>`;
   return `${bizHtml}${startHtml}${staffHtml}`;
 }
 
@@ -380,6 +389,18 @@ function renderModal() {
       ${p.alive ? `<div class="small muted">Kedekatan ${p.rel}/100</div><div class="meter relbar" style="margin-bottom:16px"><i style="width:${p.rel}%"></i></div>` : ""}
       ${energyDots()}
       <div class="choices" style="margin-top:12px">${acts.map((a) => `<button class="choice" data-interact="${a.id}" data-pid="${p.id}">${esc(a.label)}</button>`).join("") || `<p class="muted">Semoga tenang di sisi-Nya.</p>`}</div>`;
+  } else if (sheet.kind === "story") {
+    const st = sheet.story;
+    const effects = (st.result.match(/[+-]\d+ [A-Z][a-zA-Z ]+?(?=,|$)/g) ?? []).map((e) => e.trim());
+    const money = st.result.match(/Rp [\d.,]+ (?:rb|jt|M)/);
+    inner = `<div class="story">
+      <div class="row" style="padding:0 0 4px"><div class="face ${st.who.gender}" style="width:52px;height:52px;font-size:17px">${esc(initials(st.who.name))}</div>
+        <div class="grow"><p class="small muted" style="margin:0">${ROLE[st.who.role] ?? ""} · ${esc(st.who.call)}</p><h2 class="serif" style="margin:2px 0 0">${esc(st.title)}</h2></div></div>
+      <p class="scene">${esc(st.scene)}</p>
+      <div class="dialog">${st.lines.map((l) => `<div class="say ${l.who === "kamu" ? "me" : "them"}"><span>${l.who === "kamu" ? "Kamu" : esc(st.who.call)}</span>${esc(l.text)}</div>`).join("")}</div>
+      <div class="outcome">${st.delta ? `<span class="chip ${st.delta > 0 ? "up" : "down"}">${st.delta > 0 ? "+" : ""}${st.delta} kedekatan</span>` : ""}${money ? `<span class="chip">${esc(money[0])}</span>` : ""}${effects.map((e) => `<span class="chip ${e.startsWith("+") ? "up" : "down"}">${esc(e)}</span>`).join("")}</div>
+      <div class="choices" style="margin-top:14px"><button class="choice" data-person="${sheet.pid}">Lanjut</button><button class="choice" data-act="close">Tutup</button></div>
+    </div>`;
   } else if (sheet.kind === "menu") {
     inner = `<h2 class="serif">Menu</h2>
       <div class="choices" style="margin-top:12px">
@@ -427,7 +448,15 @@ document.addEventListener("click", (ev) => {
   if (d.choose !== undefined) { const out = choose(S, Number(d.choose)); afterChange(out); return; }
   if (d.do) { const r = doAction(S, d.do); afterChange(r.msg); return; }
   if (d.person) { sheet = { kind: "person", id: d.person }; renderModal(); return; }
-  if (d.interact) { const r = interact(S, d.pid, d.interact); save(); toast(r.msg); render(); return; }
+  if (d.interact) {
+    const r = interact(S, d.pid, d.interact);
+    save();
+    if (r.story) sheet = { kind: "story", story: r.story, pid: d.pid };
+    else toast(r.msg);
+    if (S && !S.alive && !S.buried) { S.buried = true; bury(obituary(S)); save(); }
+    render();
+    return;
+  }
   if (d.apply) { const r = applyJob(S, d.apply); afterChange(r.msg); return; }
   if (d.work) { const r = work(S, d.work); afterChange(r.msg); return; }
   if (d.buy) { const r = buy(S, d.buy); afterChange(r.msg); return; }

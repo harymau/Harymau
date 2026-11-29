@@ -10,6 +10,7 @@ import { PETS, SKILLS } from "./data.js";
 import { flow, LIFESTYLES, pph21, bpjsEmployee, insurancePremium, growPortfolio, lifestyleEffect, setLifestyle, invest, withdraw, toggleInsurance, INVESTMENTS, portfolioValue, emergencyMonths } from "./economy.js";
 import * as Biz from "./business.js";
 import { runBusinesses, runStaff } from "./business.js";
+import { storyFor } from "./stories.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
@@ -626,7 +627,18 @@ export function personActions(s, p) {
   return L;
 }
 
+/** Person interaction with a short narrated scene attached (r.story). */
 export function interact(s, pid, act, rng = Math.random) {
+  const p = person(s, pid);
+  const before = p ? { rel: p.rel, role: p.role, money: s.money, preg: s.pregnant } : null;
+  const r = interactCore(s, pid, act, rng);
+  if (!r.ok || !p || ["weton", "minta_promosi", "lepas"].includes(act)) return r;
+  const ok = ["minta_uang", "pinjam"].includes(act) ? s.money > before.money : act === "tembak" ? p.role === "pacar" : act === "anak" ? s.pregnant && !before.preg : act === "lamar" ? p.role === "pasangan" : true;
+  r.story = storyFor(s, p, act, { ok, msg: r.msg, relDelta: p.rel - before.rel });
+  return r;
+}
+
+function interactCore(s, pid, act, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
   const p = person(s, pid);
   if (!p || !p.alive) return { ok: false, msg: "Tidak ada." };

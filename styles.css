@@ -326,3 +326,29 @@ footer.credit { text-align: center; font-size: 11px; color: var(--muted); paddin
 .kv.small { font-size: 12.5px; gap: 5px 12px; }
 .kv dd { text-align: right; font-variant-numeric: tabular-nums; }
 .tile[data-crime] .ic { background: linear-gradient(135deg, rgba(255, 90, 122, 0.4), rgba(80, 40, 120, 0.35)); }
+
+/* Compact 3-column activity grid: less scrolling */
+.grid.compact { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grid.compact .tile { min-height: 0; padding: 10px 8px; border-radius: 18px; gap: 2px; align-items: center; text-align: center; }
+.grid.compact .tile .ic { width: 34px; height: 34px; font-size: 18px; border-radius: 12px; margin-bottom: 2px; }
+.grid.compact .tile b { font-size: 12px; line-height: 1.25; }
+.grid.compact .tile span:not(.ic) { font-size: 10.5px; line-height: 1.3; }
+@media (max-width: 340px) { .grid.compact { grid-template-columns: repeat(2, 1fr); } }
+
+/* Interaction scene */
+.story .scene { font-size: 15px; line-height: 1.6; color: var(--ink-2); margin: 12px 0 14px; }
+.dialog { display: flex; flex-direction: column; gap: 8px; }
+.say { max-width: 82%; padding: 10px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.45; border: 1px solid var(--glass-line); }
+.say span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; margin-bottom: 2px; }
+.say.them { align-self: flex-start; background: var(--glass); border-bottom-left-radius: 6px; }
+.say.me { align-self: flex-end; color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-bottom-right-radius: 6px; }
+.outcome { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--glass-soft); border: 1px solid var(--glass-line); color: var(--ink-2); }
+.chip.up { color: var(--good); }
+.chip.down { color: var(--bad); }
+
+/* Collapsible sections */
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: "▾"; font-size: 14px; transition: transform 0.2s; }
+details.fold:not([open]) > summary::after { transform: rotate(-90deg); }
