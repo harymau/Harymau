@@ -1,4 +1,5 @@
 import "server-only";
+import { getLang } from "@/i18n/server";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { ApiError } from "@/lib/security/http";
 import { getOrCreateRun, getProfile, userCalcOptions, audit } from "./profiles";
@@ -18,8 +19,9 @@ export async function createReport(profileId: string, opts: { kind?: "natal" | "
   const { sb, user, admin } = await ctx();
   if (!admin) throw new ApiError(503, "not_configured", "SUPABASE_SERVICE_ROLE_KEY dibutuhkan untuk membuat laporan");
   const profile = await getProfile(profileId); // RLS-scoped ownership check
+  const lang = await getLang(); // reports are generated in the language the user is browsing in
   const options = { ...(await userCalcOptions()), ...(opts.targetYear ? { targetYear: opts.targetYear } : {}) };
-  const { runId } = await getOrCreateRun(profile, options);
+  const { runId } = await getOrCreateRun(profile, { ...options, lang });
   if (!runId) throw new ApiError(500, "run_failed", "Gagal menyimpan perhitungan");
   const { data: prefs } = await sb.from("user_preferences").select("ai_provider").eq("user_id", user.id).maybeSingle();
   const { data: report, error } = await admin
@@ -28,10 +30,10 @@ export async function createReport(profileId: string, opts: { kind?: "natal" | "
       user_id: user.id,
       birth_profile_id: profileId,
       run_id: runId,
-      title: `${opts.kind === "yearly" ? `Yearly report ${opts.targetYear}` : "Birth profile report"} — ${profile.form.preferredName || profile.form.fullName}`,
+      title: `${opts.kind === "yearly" ? (lang === "en" ? `Yearly report ${opts.targetYear}` : `Laporan tahunan ${opts.targetYear}`) : lang === "en" ? "Birth profile report" : "Laporan profil kelahiran"} — ${profile.form.preferredName || profile.form.fullName}`,
       kind: opts.kind ?? "natal",
       target_year: opts.targetYear ?? null,
-      language: profile.form.preferredLanguage,
+      language: lang,
       ai_provider: opts.aiProvider ?? (prefs?.ai_provider === "none" ? null : prefs?.ai_provider) ?? null,
       status: "queued",
       progress: initialSteps(),

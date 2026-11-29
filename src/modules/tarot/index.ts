@@ -34,6 +34,7 @@ export const tarot: SystemDefinition<TarotData> = {
   id: "tarot",
   name: "Kartu Tarot Kelahiran",
   family: "Tarot",
+  en: { name: "Tarot Birth Cards", family: "Tarot" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -49,7 +50,7 @@ export const tarot: SystemDefinition<TarotData> = {
       status: "available",
       data: r,
       summary: r.cards.map((c) => c.name).join(" / "),
-      highlights: Object.fromEntries(r.cards.map((c, i) => [i === 0 ? "Kartu utama" : `Kartu ${i + 1}`, `${c.number} — ${c.name}`])),
+      highlights: Object.fromEntries(r.cards.map((c, i) => [ctx.options.lang === "en" ? (i === 0 ? "Primary card" : `Card ${i + 1}`) : i === 0 ? "Kartu utama" : `Kartu ${i + 1}`, `${c.number} — ${c.name}`])),
       warnings: [],
       arithmetic: r.steps,
     };

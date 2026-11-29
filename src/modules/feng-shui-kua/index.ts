@@ -1,4 +1,4 @@
-import { eId } from "@/modules/core/i18n";
+import { eId, eL, tr, isEn } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition, SystemOutput } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import { solarYear } from "@/modules/chinese-calendar";
@@ -50,6 +50,7 @@ export const fengShuiKua: SystemDefinition<KuaData> = {
   id: "kua",
   name: "Kua Feng Shui (Delapan Rumah)",
   family: "Metafisika Tionghoa",
+  en: { name: "Feng Shui Kua (Eight Mansions)", family: "Chinese Metaphysics" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: true },
   methodology: {
@@ -65,11 +66,13 @@ export const fengShuiKua: SystemDefinition<KuaData> = {
     limitations: ["Different from Nine Star Ki (which keeps 5 and does not depend on sex)."],
   },
   calculate(ctx: CalcContext): SystemOutput<KuaData> {
+    const t = tr(ctx);
+    const en = isEn(ctx);
     if (!ctx.input.sex)
-      return { status: "requires_data", data: null, summary: "Rumus tradisional membutuhkan jenis kelamin", highlights: {}, warnings: [], missing: ["Jenis kelamin"] };
+      return { status: "requires_data", data: null, summary: t("Rumus tradisional membutuhkan jenis kelamin", "Requires sex for the traditional formula"), highlights: {}, warnings: [], missing: [t("Jenis kelamin", "Sex")] };
     const sy = solarYear(ctx.utc, ctx.local.year).year;
     const { raw, kua } = kuaNumber(sy, ctx.input.sex);
-    const t = TRIGRAM[kua];
+    const tg = TRIGRAM[kua];
     const [good, bad] = DIRECTIONS[kua];
     return {
       status: "available",
@@ -77,14 +80,14 @@ export const fengShuiKua: SystemDefinition<KuaData> = {
         solarYear: sy,
         kua,
         raw,
-        trigram: t.name,
-        element: t.element,
-        group: `${t.group} Group`,
+        trigram: tg.name,
+        element: tg.element,
+        group: `${tg.group} Group`,
         favorable: good.map((d, i) => ({ name: GOOD[i], direction: d })),
         unfavorable: bad.map((d, i) => ({ name: BAD[i], direction: d })),
       },
-      summary: `Kua ${kua} (${t.name}, ${eId(t.element)}, kelompok ${t.group === "East" ? "Timur" : "Barat"})`,
-      highlights: { Kua: kua, Trigram: t.name, Unsur: eId(t.element), Kelompok: t.group === "East" ? "Timur" : "Barat", "Arah terbaik": `${good[0]} (Sheng Qi)` },
+      summary: en ? `Kua ${kua} (${tg.name}, ${tg.element}, ${tg.group} group)` : `Kua ${kua} (${tg.name}, ${eId(tg.element)}, kelompok ${tg.group === "East" ? "Timur" : "Barat"})`,
+      highlights: { Kua: kua, Trigram: tg.name, [t("Unsur", "Element")]: eL(en, tg.element), [t("Kelompok", "Group")]: en ? tg.group : tg.group === "East" ? "Timur" : "Barat", [t("Arah terbaik", "Best direction")]: `${good[0]} (Sheng Qi)` },
       warnings: [],
       arithmetic: [`Solar year ${sy}; ${sy} mod 9 = ${mod(sy, 9)}`, `${ctx.input.sex} formula → ${raw}${raw === 5 ? ` → ${kua} (5 substitution)` : ""}`],
     };

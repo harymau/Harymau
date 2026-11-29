@@ -1,4 +1,4 @@
-import { eId } from "@/modules/core/i18n";
+import { eL, tr, isEn } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import {
@@ -98,6 +98,7 @@ export const bazi: SystemDefinition<BaziData> = {
   id: "bazi",
   name: "BaZi (Empat Pilar)",
   family: "Metafisika Tionghoa",
+  en: { name: "BaZi (Four Pillars)", family: "Chinese Metaphysics" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true, location: true, sex: true },
@@ -129,6 +130,8 @@ export const bazi: SystemDefinition<BaziData> = {
     ],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
+    const en = isEn(ctx);
     const warnings: string[] = [];
     const missing: string[] = [];
     const { local } = ctx;
@@ -139,7 +142,7 @@ export const bazi: SystemDefinition<BaziData> = {
     let corrected: string | null = null;
 
     if (ctx.hasTime && ctx.options.baziSolarTime === "true_solar") {
-      if (!ctx.hasLocation) warnings.push("Waktu matahari sejati diminta tetapi bujur tidak ada; dipakai jam sipil.");
+      if (!ctx.hasLocation) warnings.push(t("Waktu matahari sejati diminta tetapi bujur tidak ada; dipakai jam sipil.", "True solar time requested but no longitude given; civil time used."));
       else {
         const meridian = ctx.offsetMinutes / 4; // degrees
         const delta = (ctx.input.longitude! - meridian) * 4 + equationOfTimeMinutes(ctx.utc);
@@ -166,7 +169,7 @@ export const bazi: SystemDefinition<BaziData> = {
       const hb = hourBranch(hour, minute);
       const stemSource = hour === 23 && ctx.options.baziDayBoundary === "midnight" ? dayPillarFromJDN(jdn + 1).stem : dp.stem;
       hp = hourPillar(stemSource, hb);
-    } else missing.push("Pilar jam");
+    } else missing.push(t("Pilar jam", "Hour pillar"));
 
     const dm = dp.stem;
     const detail = (p: Pillar, position: PillarDetail["position"]): PillarDetail => ({
@@ -239,15 +242,15 @@ export const bazi: SystemDefinition<BaziData> = {
         const startAge = Math.round((ageYears + k * 10) * 10) / 10;
         return { startAge, startYear: local.year + Math.floor(ageYears + k * 10), pillar: p.name, hanzi: p.hanzi, tenGod: tenGod(dm, p.stem) };
       });
-      if (!ctx.hasTime) warnings.push("Usia awal pilar keberuntungan memakai pukul 12.00; tanpa jam lahir bisa bergeser hingga ±2 bulan.");
-    } else missing.push("Pilar keberuntungan (aturan arah tradisional membutuhkan jenis kelamin)");
+      if (!ctx.hasTime) warnings.push(t("Usia awal pilar keberuntungan memakai pukul 12.00; tanpa jam lahir bisa bergeser hingga ±2 bulan.", "Luck pillar start age uses local noon; with an unknown birth time it can shift by up to ±2 months."));
+    } else missing.push(t("Pilar keberuntungan (aturan arah tradisional membutuhkan jenis kelamin)", "Luck pillars (sex is required by the traditional direction rule)"));
 
     const ay = ctx.options.targetYear;
     const ap = yearPillar(ay);
 
     const jie = surroundingJie(ctx.utc);
     const hoursToTerm = Math.min(Math.abs(jie.prev.at.getTime() - ctx.utc.getTime()), Math.abs(jie.next.at.getTime() - ctx.utc.getTime())) / 3600e3;
-    if (hoursToTerm < 2) warnings.push(`Kelahiran berjarak ${hoursToTerm.toFixed(1)} jam dari batas musim matahari; pilar bulan (mungkin juga tahun) sensitif terhadap waktu.`);
+    if (hoursToTerm < 2) warnings.push(t(`Kelahiran berjarak ${hoursToTerm.toFixed(1)} jam dari batas musim matahari; pilar bulan (mungkin juga tahun) sensitif terhadap waktu.`, `Birth is within ${hoursToTerm.toFixed(1)} h of a solar-term boundary; month (and possibly year) pillar is time-sensitive.`));
 
     return {
       status: hp ? "available" : "partial",
@@ -264,13 +267,13 @@ export const bazi: SystemDefinition<BaziData> = {
         conventions: { dayBoundary: ctx.options.baziDayBoundary, solarTime: ctx.options.baziSolarTime, correctedLocalTime: corrected },
         yongShen: null,
       },
-      summary: `${pillars.map((p) => p.hanzi).join(" ")} — Day Master ${STEMS[dm]} ${eId(stemElement(dm))}`,
+      summary: `${pillars.map((p) => p.hanzi).join(" ")} — Day Master ${STEMS[dm]} ${eL(en, stemElement(dm))}`,
       highlights: {
-        Tahun: `${yp.name} ${yp.hanzi}`,
-        Bulan: `${mp.name} ${mp.hanzi}`,
-        Hari: `${dp.name} ${dp.hanzi}`,
-        Jam: hp ? `${hp.name} ${hp.hanzi}` : "—",
-        "Day Master": `${stemPolarity(dm)} ${eId(stemElement(dm))} (${STEMS[dm]})`,
+        [t("Tahun", "Year")]: `${yp.name} ${yp.hanzi}`,
+        [t("Bulan", "Month")]: `${mp.name} ${mp.hanzi}`,
+        [t("Hari", "Day")]: `${dp.name} ${dp.hanzi}`,
+        [t("Jam", "Hour")]: hp ? `${hp.name} ${hp.hanzi}` : "—",
+        "Day Master": `${stemPolarity(dm)} ${eL(en, stemElement(dm))} (${STEMS[dm]})`,
       },
       warnings,
       missing,

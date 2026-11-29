@@ -1,7 +1,7 @@
 import type { CalculationRun } from "@/modules/core/types";
 import { characterProfile } from "@/services/character";
 import { LabelBadge } from "@/components/ui/badge";
-import { getSystem } from "@/modules/registry";
+import { getSystem, sysName } from "@/modules/registry";
 import { Sparkles, Sprout, Trophy } from "lucide-react";
 
 const BAR = ["from-fuchsia-400", "from-violet-400", "from-indigo-400", "from-sky-400", "from-cyan-400", "from-pink-400"];
@@ -9,6 +9,8 @@ const BAR = ["from-fuchsia-400", "from-violet-400", "from-indigo-400", "from-sky
 /** Kesimpulan: rule-based character synthesis across all calculated systems. */
 export function CharacterCard({ run, action }: { run: CalculationRun; action?: React.ReactNode }) {
   const c = characterProfile(run);
+  const en = run.options.lang === "en";
+  const t = (id: string, e: string) => (en ? e : id);
   return (
     <section className="glass relative overflow-hidden rounded-[2rem] border p-6 md:p-8">
       <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/30 blur-3xl" />
@@ -16,7 +18,7 @@ export function CharacterCard({ run, action }: { run: CalculationRun; action?: R
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-violet-200"><Sparkles className="h-3 w-3" /> Kesimpulan</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-violet-200"><Sparkles className="h-3 w-3" /> {t("Kesimpulan", "Conclusion")}</span>
             <LabelBadge label="SYNTHESIS" />
           </div>
           <h2 className="text-3xl font-semibold leading-tight md:text-5xl"><span className="text-iridescent">{c.archetype}</span></h2>
@@ -44,11 +46,11 @@ export function CharacterCard({ run, action }: { run: CalculationRun; action?: R
           <p className="leading-relaxed text-ink">{c.summary}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/5 p-4">
-              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300"><Trophy className="h-3.5 w-3.5" /> Kekuatan</p>
+              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300"><Trophy className="h-3.5 w-3.5" /> {t("Kekuatan", "Strengths")}</p>
               <ul className="space-y-1.5 text-sm text-ink-2">{c.strengths.map((s) => <li key={s}>• {s}</li>)}</ul>
             </div>
             <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 p-4">
-              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300"><Sprout className="h-3.5 w-3.5" /> Ruang bertumbuh</p>
+              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300"><Sprout className="h-3.5 w-3.5" /> {t("Ruang bertumbuh", "Room to grow")}</p>
               <ul className="space-y-1.5 text-sm text-ink-2">{c.growth.map((s) => <li key={s}>• {s}</li>)}</ul>
             </div>
           </div>
@@ -56,10 +58,10 @@ export function CharacterCard({ run, action }: { run: CalculationRun; action?: R
       </div>
 
       <details className="relative mt-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">
-        <summary className="cursor-pointer list-none text-ink-2 hover:text-white">Bagaimana kesimpulan ini disusun? <span className="text-muted">({c.contributions.length} faktor dari {new Set(c.contributions.map((x) => x.systemId)).size} sistem)</span></summary>
+        <summary className="cursor-pointer list-none text-ink-2 hover:text-white">{t("Bagaimana kesimpulan ini disusun?", "How was this conclusion built?")} <span className="text-muted">({c.contributions.length} {t("faktor dari", "factors from")} {new Set(c.contributions.map((x) => x.systemId)).size} {t("sistem", "systems")})</span></summary>
         <ul className="mt-3 grid gap-1.5 text-xs text-muted sm:grid-cols-2">
           {c.contributions.map((x, i) => (
-            <li key={i}><span className="text-ink-2">{getSystem(x.systemId)?.name}</span> — {x.factor}</li>
+            <li key={i}><span className="text-ink-2">{getSystem(x.systemId) ? sysName(getSystem(x.systemId)!, en ? "en" : "id") : x.systemId}</span> — {x.factor}</li>
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted">{c.basis}</p>

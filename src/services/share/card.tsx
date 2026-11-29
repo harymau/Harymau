@@ -6,6 +6,7 @@ export interface ShareCardOptions {
   format: ShareFormat;
   nickname?: string | null;
   siteUrl: string;
+  lang?: "id" | "en";
 }
 
 const BAR = ["#f0abfc", "#c4b5fd", "#a5b4fc", "#93c5fd", "#7dd3fc", "#f9a8d4"];
@@ -28,7 +29,9 @@ function Star({ size, opacity = 1, style }: { size: number; opacity?: number; st
 
 export function renderShareCard(run: CalculationRun, opts: ShareCardOptions): ImageResponse {
   const f = SHARE_FORMATS[opts.format];
-  const d = shareCardData(run, opts.nickname);
+  const lang = opts.lang ?? run.options.lang ?? "id";
+  const en = lang === "en";
+  const d = shareCardData(run, opts.nickname, lang);
   const story = opts.format === "story";
   const square = opts.format === "square";
   const k = story ? 1.04 : square ? 0.78 : 0.86;
@@ -93,8 +96,8 @@ export function renderShareCard(run: CalculationRun, opts: ShareCardOptions): Im
 
         {/* footer */}
         <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", gap: px(8) }}>
-          <div style={{ fontSize: px(30), fontWeight: 600, display: "flex" }}>Temukan karaktermu → {opts.siteUrl.replace(/^https?:\/\//, "")}</div>
-          <div style={{ fontSize: px(22), color: "#9295b2", display: "flex" }}>Sintesis simbolis dari {d.systemsCount} tradisi · bukan ramalan · tanpa data pribadi</div>
+          <div style={{ fontSize: px(30), fontWeight: 600, display: "flex" }}>{en ? "Discover yours" : "Temukan karaktermu"} → {opts.siteUrl.replace(/^https?:\/\//, "")}</div>
+          <div style={{ fontSize: px(22), color: "#9295b2", display: "flex" }}>{en ? `Symbolic synthesis of ${d.systemsCount} traditions · not a prediction · no personal data` : `Sintesis simbolis dari ${d.systemsCount} tradisi · bukan ramalan · tanpa data pribadi`}</div>
         </div>
       </div>
     ),

@@ -1,4 +1,4 @@
-import { eId } from "@/modules/core/i18n";
+import { eId, eL, tr, isEn } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import {
@@ -68,7 +68,8 @@ export interface ZiWeiData {
 export const ziWeiDouShu: SystemDefinition<ZiWeiData> = {
   id: "zi-wei",
   name: "Zi Wei Dou Shu",
-  family: "Chinese Metaphysics",
+  family: "Metafisika Tionghoa",
+  en: { name: "Zi Wei Dou Shu", family: "Chinese Metaphysics" },
   version: "0.9.0",
   requires: { time: true, location: false, sex: false },
   optional: { sex: true },
@@ -90,12 +91,14 @@ export const ziWeiDouShu: SystemDefinition<ZiWeiData> = {
     ],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
+    const en = isEn(ctx);
     const ld = lunarDate(ctx.local.year, ctx.local.month, ctx.local.day);
     const yp = pillarFromIndex(ld.lunarYear - 4);
     const h = hourBranch(ctx.local.hour, ctx.local.minute);
     const warnings: string[] = [];
-    if (ld.leap) warnings.push("Lahir di bulan kabisat Imlek; diperlakukan sebagai bulan bernomor sama. Sebagian aliran membaginya di hari ke-15.");
-    if (ctx.local.hour === 23) warnings.push("Lahir di jam Zi akhir (23.00–23.59): sebagian aliran memajukan hari Imlek.");
+    if (ld.leap) warnings.push(t("Lahir di bulan kabisat Imlek; diperlakukan sebagai bulan bernomor sama. Sebagian aliran membaginya di hari ke-15.", "Born in a leap lunar month; treated as the same numbered month. Some schools split at day 15."));
+    if (ctx.local.hour === 23) warnings.push(t("Lahir di jam Zi akhir (23.00–23.59): sebagian aliran memajukan hari Imlek.", "Born in the late Zi hour (23:00–23:59): some schools advance the lunar day."));
 
     const m = ld.month;
     const ming = mod(2 + (m - 1) - h, 12);
@@ -164,16 +167,16 @@ export const ziWeiDouShu: SystemDefinition<ZiWeiData> = {
         transformations: trans.map((s, i) => ({ star: s, type: tNames[i] })),
         completeness: ["14 main stars", "7 auxiliary stars", "Four Transformations", direction !== null ? "Decade periods" : "Decade periods need sex"],
       },
-      summary: `Istana Hidup ${BRANCHES[ming]} dengan ${stars[ming].join(", ") || "tanpa bintang utama (pinjam seberang)"}; Biro ${eId(nayin)} ${bureau}`,
+      summary: t(`Istana Hidup ${BRANCHES[ming]} dengan ${stars[ming].join(", ") || "tanpa bintang utama (pinjam seberang)"}; Biro ${eId(nayin)} ${bureau}`, `Life Palace ${BRANCHES[ming]} with ${stars[ming].join(", ") || "no main star (borrow opposite)"}; ${nayin} ${bureau} Bureau`),
       highlights: {
-        "Istana Hidup": `${BRANCHES[ming]} — ${stars[ming].join(", ") || "kosong"}`,
-        "Istana Tubuh": BRANCHES[shen],
-        Biro: `${eId(nayin)} ${bureau}`,
-        "Lahir (Imlek)": `${ld.month}/${ld.day}${ld.leap ? " (kabisat)" : ""}, ${yp.name}`,
+        [t("Istana Hidup", "Life Palace")]: `${BRANCHES[ming]} — ${stars[ming].join(", ") || t("kosong", "empty")}`,
+        [t("Istana Tubuh", "Body Palace")]: BRANCHES[shen],
+        [t("Biro", "Bureau")]: `${eL(en, nayin)} ${bureau}`,
+        [t("Lahir (Imlek)", "Lunar birth")]: `${ld.month}/${ld.day}${ld.leap ? t(" (kabisat)", " (leap)") : ""}, ${yp.name}`,
       },
 
       warnings,
-      missing: ["Kecerahan bintang", "Bintang minor", "Chart tahunan (流年)", ...(direction === null ? ["Periode dekade (butuh jenis kelamin)"] : [])],
+      missing: [t("Kecerahan bintang", "Star brightness"), t("Bintang minor", "Minor stars"), t("Chart tahunan (流年)", "Annual (流年) chart"), ...(direction === null ? [t("Periode dekade (butuh jenis kelamin)", "Decade periods (sex required)")] : [])],
     };
   },
 };

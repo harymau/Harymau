@@ -1,3 +1,4 @@
+import { tr } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 
 /** Abjad (Mashriqi / eastern order) values. */
@@ -28,6 +29,7 @@ export const nameAnalysis: SystemDefinition<NameAnalysisData> = {
   id: "name-analysis",
   name: "Analisis Nama (Abjad & Gematria)",
   family: "Numerologi",
+  en: { name: "Name Analysis (Abjad & Gematria)", family: "Numerology" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -42,22 +44,23 @@ export const nameAnalysis: SystemDefinition<NameAnalysisData> = {
     limitations: ["Name etymology is not generated (requires credible linguistic sources)."],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
     const ar = ctx.input.arabicName?.trim();
     const he = ctx.input.hebrewName?.trim();
     if (!ar && !he)
       return {
         status: "requires_data",
         data: null,
-        summary: "Isi nama dalam aksara Arab atau Ibrani untuk mengaktifkan",
+        summary: t("Isi nama dalam aksara Arab atau Ibrani untuk mengaktifkan", "Provide a name in Arabic or Hebrew script to enable"),
         highlights: {},
         warnings: [],
-        missing: ["Nama beraksara Arab", "Nama beraksara Ibrani"],
+        missing: [t("Nama beraksara Arab", "Arabic-script name"), t("Nama beraksara Ibrani", "Hebrew-script name")],
       };
     const warnings: string[] = [];
     const abjad = ar ? { input: ar, ...scriptValue(ar, ABJAD) } : null;
     const gematria = he ? { input: he, ...scriptValue(he, GEMATRIA) } : null;
-    if (abjad?.ignored.length) warnings.push(`Karakter non-Arab diabaikan: ${abjad.ignored.join(" ")}`);
-    if (gematria?.ignored.length) warnings.push(`Karakter non-Ibrani diabaikan: ${gematria.ignored.join(" ")}`);
+    if (abjad?.ignored.length) warnings.push(t(`Karakter non-Arab diabaikan: ${abjad.ignored.join(" ")}`, `Ignored non-Arabic characters: ${abjad.ignored.join(" ")}`));
+    if (gematria?.ignored.length) warnings.push(t(`Karakter non-Ibrani diabaikan: ${gematria.ignored.join(" ")}`, `Ignored non-Hebrew characters: ${gematria.ignored.join(" ")}`));
     return {
       status: "available",
       data: {

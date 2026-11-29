@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getLang } from "@/i18n/server";
 import { handler, ok } from "@/lib/security/http";
 import { rateLimit, clientKey } from "@/lib/security/rate-limit";
 import { birthProfileSchema, toBirthInput } from "@/lib/validation/birth";
@@ -20,5 +21,5 @@ export const POST = handler(async (req: Request) => {
     return ok({ runId, reused, run });
   }
   const form = birthProfileSchema.parse(b.input);
-  return ok({ runId: null, reused: false, run: calculateAll(toBirthInput(form), b.targetYear ? { targetYear: b.targetYear } : {}) });
+  return ok({ runId: null, reused: false, run: calculateAll(toBirthInput(form), { ...(b.targetYear ? { targetYear: b.targetYear } : {}), lang: await getLang() }) });
 });

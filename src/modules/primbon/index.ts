@@ -1,3 +1,4 @@
+import { tr } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { gregorianToJDN, mod, weekdayFromJDN } from "@/modules/core/math";
 
@@ -32,6 +33,7 @@ export const primbon: SystemDefinition<PrimbonData> = {
   id: "primbon",
   name: "Weton Jawa (Primbon)",
   family: "Kalender Jawa",
+  en: { name: "Javanese Weton (Primbon)", family: "Javanese Calendar" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true },
@@ -50,6 +52,7 @@ export const primbon: SystemDefinition<PrimbonData> = {
     limitations: ["Javanese lunar (Sultan Agung) year/month and Windu are not yet implemented."],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
     const jdn = ctx.jdn;
     const p = pasaranIndex(jdn);
     const d = weekdayFromJDN(jdn);
@@ -58,7 +61,7 @@ export const primbon: SystemDefinition<PrimbonData> = {
     if (ctx.hasTime && ctx.local.hour >= 18) {
       const p2 = pasaranIndex(jdn + 1);
       const d2 = weekdayFromJDN(jdn + 1);
-      warnings.push(`Lahir setelah ±18.00: menurut konvensi pergantian hari saat matahari terbenam, wetonnya ${SAPTAWARA[d2]} ${PASARAN[p2]} (neptu ${SAPTAWARA_NEPTU[d2] + PASARAN_NEPTU[p2]}).`);
+      warnings.push(t(`Lahir setelah ±18.00: menurut konvensi pergantian hari saat matahari terbenam, wetonnya ${SAPTAWARA[d2]} ${PASARAN[p2]} (neptu ${SAPTAWARA_NEPTU[d2] + PASARAN_NEPTU[p2]}).`, `Born after ~18:00: under the sunset day-boundary convention the weton would be ${SAPTAWARA[d2]} ${PASARAN[p2]} (neptu ${SAPTAWARA_NEPTU[d2] + PASARAN_NEPTU[p2]}).`));
     }
     const neptu = SAPTAWARA_NEPTU[d] + PASARAN_NEPTU[p];
     return {

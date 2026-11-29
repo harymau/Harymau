@@ -10,20 +10,22 @@ import { ReportProgress } from "@/components/dashboard/clients";
 import { ShareCardButton } from "@/components/share/share-card";
 import { SectionHeading, Notice } from "@/components/ui/misc";
 import type { Report } from "@/services/report/types";
+import { getT } from "@/i18n/server";
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ws = await workspace();
+  const { lang, t } = await getT();
 
   if (ws.mode === "demo") {
     const p = DEMO_PROFILES.find((x) => x.id === id);
     if (!p) notFound();
     const input = toBirthInput(p.form);
-    const run = calculateAll(input);
-    const report = buildBaseReport({ input, run, yearly: yearlyAnalysis(input, run.options.targetYear), language: p.form.preferredLanguage });
+    const run = calculateAll(input, { lang });
+    const report = buildBaseReport({ input, run, yearly: yearlyAnalysis(input, run.options.targetYear, { lang }), language: lang });
     return (
       <div className="space-y-8">
-        <SectionHeading eyebrow="Laporan demo" title={report.title} action={<ShareCardButton source={{ profileId: p.id }} />} />
+        <SectionHeading eyebrow={t("Laporan demo", "Demo report")} title={report.title} action={<ShareCardButton source={{ profileId: p.id }} />} />
         <ReportView report={report} />
       </div>
     );
@@ -39,16 +41,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const report = view.report as Report | null;
   return (
     <div className="space-y-8">
-      <SectionHeading eyebrow="Laporan" title={meta.title} action={<ShareCardButton source={{ profileId: meta.birth_profile_id }} />} />
+      <SectionHeading eyebrow={t("Laporan", "Report")} title={meta.title} action={<ShareCardButton source={{ profileId: meta.birth_profile_id }} />} />
       {meta.status !== "completed" ? (
         <div className="max-w-xl space-y-3">
-          <p className="text-sm text-muted">Sedang dibuat — setiap langkah di bawah adalah proses nyata, ditampilkan saat selesai.</p>
+          <p className="text-sm text-muted">{t("Sedang dibuat — setiap langkah di bawah adalah proses nyata, ditampilkan saat selesai.", "Being generated — each step below is a real process, shown as it completes.")}</p>
           <ReportProgress reportId={id} initialSteps={meta.progress} status={meta.status} />
         </div>
       ) : report ? (
         <ReportView report={report} />
       ) : (
-        <Notice tone="warn">Isi laporan tidak tersedia.</Notice>
+        <Notice tone="warn">{t("Isi laporan tidak tersedia.", "Report content is not available.")}</Notice>
       )}
     </div>
   );

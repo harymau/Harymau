@@ -51,7 +51,7 @@ async function loadContext(admin: Admin, reportId: string) {
 /** Executes exactly one step. Idempotent: re-running a step overwrites its own outputs only. */
 async function executeStep(admin: Admin, key: string, reportId: string): Promise<{ status: JobStep["status"]; note?: string }> {
   const { report, run, form, input } = await loadContext(admin, reportId);
-  const calcRun = calculateAll(input, run.options);
+  const calcRun = calculateAll(input, { ...run.options, lang: (report.language === "en" ? "en" : "id") as "en" | "id" });
   if (calcRun.inputHash !== run.input_hash) throw new Error("Calculation engine changed since this run was stored; create a new report.");
 
   switch (key) {
@@ -64,7 +64,7 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
       return { status: "done", note: `${n}/${calcRun.results.length} sistem dihitung (mesin ${calcRun.engineVersion})` };
     }
     case "search": {
-      const queries = planQueries(calcRun, form.preferredLanguage);
+      const queries = planQueries(calcRun, (report.language === "en" ? "en" : "id"));
       const { sources, log } = await runResearch(queries);
       await admin.from("research_jobs").insert(queries.map((q) => ({ user_id: report.user_id, birth_profile_id: report.birth_profile_id, system_id: q.systemId, query: q.query, status: sources.length ? "completed" : "skipped", finished_at: new Date().toISOString() })));
       if (!sources.length) return { status: "skipped", note: log.at(-1) };
@@ -98,14 +98,14 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
     case "interpret": {
       const provider = pickProvider(report.ai_provider);
       const sources = await reportSources(admin, reportId);
-      const yearly = yearlyAnalysis(input, report.target_year ?? calcRun.options.targetYear, run.options);
-      const base = buildBaseReport({ input, run: calcRun, yearly, sources: sources.citations, language: form.preferredLanguage });
+      const yearly = yearlyAnalysis(input, report.target_year ?? calcRun.options.targetYear, calcRun.options);
+      const base = buildBaseReport({ input, run: calcRun, yearly, sources: sources.citations, language: (report.language === "en" ? "en" : "id") });
       let issues: string[] = [];
       if (provider) {
         try {
           const ai = await provider.generateJSON(
             SYSTEM_PROMPT,
-            buildUserPrompt({ run: calcRun, citations: base.citations, extracts: sources.extracts, focus: form.interests, language: form.preferredLanguage, depth: form.reportDepth }),
+            buildUserPrompt({ run: calcRun, citations: base.citations, extracts: sources.extracts, focus: form.interests, language: (report.language === "en" ? "en" : "id"), depth: form.reportDepth }),
           );
           const v = validateDraft(ai.json, {
             citations: new Set(base.citations.map((c) => c.id)),
@@ -127,8 +127,8 @@ async function executeStep(admin: Admin, key: string, reportId: string): Promise
     case "finalize": {
       const { data: v } = await admin.from("report_versions").select("content").eq("report_id", reportId).order("version", { ascending: false }).limit(1).maybeSingle();
       if (!v) {
-        const yearly = yearlyAnalysis(input, report.target_year ?? calcRun.options.targetYear, run.options);
-        await saveVersion(admin, reportId, report.user_id, buildBaseReport({ input, run: calcRun, yearly, language: form.preferredLanguage }));
+        const yearly = yearlyAnalysis(input, report.target_year ?? calcRun.options.targetYear, calcRun.options);
+        await saveVersion(admin, reportId, report.user_id, buildBaseReport({ input, run: calcRun, yearly, language: (report.language === "en" ? "en" : "id") }));
       }
       const content: Report = v?.content ?? (await admin.from("report_versions").select("content").eq("report_id", reportId).order("version", { ascending: false }).limit(1).single()).data!.content;
       await admin.from("report_sections").delete().eq("report_id", reportId);

@@ -50,6 +50,8 @@ export interface CalcOptions {
   mayanCorrelation: number; // GMT 584283 by default
   /** Reference year for annual cycles (Personal Year, annual pillar, ...) */
   targetYear: number;
+  /** Display language for summaries/warnings. Not part of the calculation hash. */
+  lang?: "id" | "en";
 }
 
 export const DEFAULT_OPTIONS: CalcOptions = {
@@ -118,6 +120,8 @@ export interface SystemDefinition<D = unknown> {
   id: string;
   name: string;
   family: string;
+  /** English display name/family (name/family are Indonesian). */
+  en?: { name: string; family: string };
   version: string;
   requires: Requirements;
   /** Optional data that enrich (but are not needed for) a result. */

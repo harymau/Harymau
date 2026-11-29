@@ -20,19 +20,23 @@ function useAction() {
   return { busy, err, run };
 }
 
+import { useT } from "@/i18n/client";
+
 const pill = "cursor-pointer rounded-full border px-3 py-1 text-xs transition disabled:opacity-50";
 
 export function DemoGuard({ demo, children }: { demo: boolean; children: React.ReactNode }) {
-  return demo ? <span className="text-xs text-muted">nonaktif (demo)</span> : <>{children}</>;
+  const t = useT();
+  return demo ? <span className="text-xs text-muted">{t("nonaktif (demo)", "disabled (demo)")}</span> : <>{children}</>;
 }
 
 export function RoleToggle({ id, role }: { id: string; role: string }) {
   const { busy, err, run } = useAction();
   const next = role === "admin" ? "user" : "admin";
+  const t = useT();
   return (
     <span className="inline-flex items-center gap-2">
       <button disabled={busy} onClick={() => run(`/api/admin/users/${id}`, { role: next })} className={cn(pill, next === "admin" ? "border-violet-400/40 text-violet-200 hover:bg-violet-500/20" : "border-white/15 text-ink-2 hover:bg-white/10")}>
-        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : next === "admin" ? "Jadikan admin" : "Jadikan user"}
+        {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : next === "admin" ? t("Jadikan admin", "Make admin") : t("Jadikan user", "Make user")}
       </button>
       {err && <span className="text-xs text-rose-300">{err}</span>}
     </span>
@@ -41,10 +45,11 @@ export function RoleToggle({ id, role }: { id: string; role: string }) {
 
 export function SourceActions({ id, status }: { id: string; status: string }) {
   const { busy, err, run } = useAction();
+  const t = useT();
   const opts: [string, string, string][] = [
-    ["verified", "Verifikasi", "border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/15"],
-    ["unverified", "Belum", "border-white/15 text-ink-2 hover:bg-white/10"],
-    ["rejected", "Tolak", "border-rose-400/40 text-rose-200 hover:bg-rose-500/15"],
+    ["verified", t("Verifikasi", "Verify"), "border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/15"],
+    ["unverified", t("Belum", "Unverify"), "border-white/15 text-ink-2 hover:bg-white/10"],
+    ["rejected", t("Tolak", "Reject"), "border-rose-400/40 text-rose-200 hover:bg-rose-500/15"],
   ];
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -58,10 +63,11 @@ export function SourceActions({ id, status }: { id: string; status: string }) {
 
 export function JobActions({ id, status }: { id: string; status: string }) {
   const { busy, err, run } = useAction();
+  const t = useT();
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {(status === "failed" || status === "cancelled") && <button disabled={busy} onClick={() => run(`/api/admin/jobs/${id}`, { action: "retry" })} className={cn(pill, "border-violet-400/40 text-violet-200 hover:bg-violet-500/20")}>Ulangi</button>}
-      {(status === "running" || status === "queued") && <button disabled={busy} onClick={() => run(`/api/admin/jobs/${id}`, { action: "cancel" })} className={cn(pill, "border-rose-400/40 text-rose-200 hover:bg-rose-500/15")}>Batalkan</button>}
+      {(status === "failed" || status === "cancelled") && <button disabled={busy} onClick={() => run(`/api/admin/jobs/${id}`, { action: "retry" })} className={cn(pill, "border-violet-400/40 text-violet-200 hover:bg-violet-500/20")}>{t("Ulangi", "Retry")}</button>}
+      {(status === "running" || status === "queued") && <button disabled={busy} onClick={() => run(`/api/admin/jobs/${id}`, { action: "cancel" })} className={cn(pill, "border-rose-400/40 text-rose-200 hover:bg-rose-500/15")}>{t("Batalkan", "Cancel")}</button>}
       {err && <span className="text-xs text-rose-300">{err}</span>}
     </span>
   );

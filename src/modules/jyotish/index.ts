@@ -1,4 +1,4 @@
-import { pId } from "@/modules/core/i18n";
+import { pId, tr } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { fmtDMS, norm360 } from "@/modules/core/math";
 import { RASHIS, SIGNS, degInSign, signIndex } from "@/modules/core/zodiac";
@@ -123,6 +123,7 @@ export const jyotish: SystemDefinition<JyotishData> = {
   id: "jyotish",
   name: "Astrologi Weda (Jyotish)",
   family: "Astrologi",
+  en: { name: "Vedic Astrology (Jyotish)", family: "Astrology" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   optional: { time: true, location: true },
@@ -152,6 +153,7 @@ export const jyotish: SystemDefinition<JyotishData> = {
     ],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
     const warnings: string[] = [];
     const missing: string[] = [];
     const ayan = lahiriAyanamsa(ctx.utc).true;
@@ -162,12 +164,12 @@ export const jyotish: SystemDefinition<JyotishData> = {
       const { trueObliquity } = obliquityAndNutation(ctx.utc);
       const lst = norm360(gastDegrees(ctx.utc) + ctx.input.longitude!);
       lagnaLon = sid(ascendant(lst, trueObliquity, ctx.input.latitude!));
-    } else missing.push("Lagna", "Bhava (rumah)");
+    } else missing.push("Lagna", t("Bhava (rumah)", "Bhava (houses)"));
 
     const make = (name: string, lon: number, retro: boolean): GrahaPosition => {
       const n = nakOf(lon);
       const within = n.fraction * NAK_SPAN;
-      if (within < 0.05 || NAK_SPAN - within < 0.05) warnings.push(`${pId(name)} berada dalam 0,05° dari batas nakshatra.`);
+      if (within < 0.05 || NAK_SPAN - within < 0.05) warnings.push(t(`${pId(name)} berada dalam 0,05° dari batas nakshatra.`, `${name} is within 0.05° of a nakshatra boundary.`));
       return {
         name,
         siderealLongitude: lon,
@@ -192,7 +194,7 @@ export const jyotish: SystemDefinition<JyotishData> = {
     const v = vimshottari(moonSid, ctx.utc);
     const refDate = new Date(Date.UTC(ctx.options.targetYear, 6, 1));
     const current = dashaAt(v.mahadashas, refDate);
-    if (!ctx.hasTime) warnings.push("Jam lahir tidak diketahui: posisi Bulan (dan saldo Dasha) memakai pukul 12.00 dan bisa meleset hingga ±6,5°.");
+    if (!ctx.hasTime) warnings.push(t("Jam lahir tidak diketahui: posisi Bulan (dan saldo Dasha) memakai pukul 12.00 dan bisa meleset hingga ±6,5°.", "Birth time unknown: Moon position (and therefore Dasha balance) uses local noon and may be off by up to ±6.5°."));
 
     const lagna = lagnaLon === null ? null : make("Lagna", lagnaLon, false);
     return {
@@ -205,13 +207,13 @@ export const jyotish: SystemDefinition<JyotishData> = {
         dasha: { balanceYears: v.balanceYears, mahadashas: v.mahadashas, current },
         houseSystem: "whole_sign",
       },
-      summary: `Bulan ${grahas[1].rashi} di ${v.nak.name} pada ${v.nak.pada}${lagna ? `, Lagna ${lagna.rashi}` : ""}`,
+      summary: t(`Bulan ${grahas[1].rashi} di ${v.nak.name} pada ${v.nak.pada}${lagna ? `, Lagna ${lagna.rashi}` : ""}`, `Moon ${grahas[1].rashi} in ${v.nak.name} pada ${v.nak.pada}${lagna ? `, Lagna ${lagna.rashi}` : ""}`),
       highlights: {
         Lagna: lagna ? lagna.formatted : "—",
         Rashi: grahas[1].rashi,
         Nakshatra: `${v.nak.name} (pada ${v.nak.pada})`,
-        "Dasha lahir": `${v.lord} (sisa ${v.balanceYears.toFixed(2)} th)`,
-        ...(current ? { [`Periode 1 Jul ${ctx.options.targetYear}`]: `${current.maha} / ${current.antar} / ${current.pratyantar}` } : {}),
+        [t("Dasha lahir", "Birth dasha")]: t(`${v.lord} (sisa ${v.balanceYears.toFixed(2)} th)`, `${v.lord} (balance ${v.balanceYears.toFixed(2)} y)`),
+        ...(current ? { [t(`Periode 1 Jul ${ctx.options.targetYear}`, `Period on 1 Jul ${ctx.options.targetYear}`)]: `${current.maha} / ${current.antar} / ${current.pratyantar}` } : {}),
       },
       warnings,
       missing,

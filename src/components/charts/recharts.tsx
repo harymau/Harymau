@@ -1,9 +1,11 @@
 "use client";
-import { eId } from "@/modules/core/i18n";
+import { eL } from "@/modules/core/i18n";
+import { useLang } from "@/i18n/client";
 import { Bar, BarChart, CartesianGrid, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 
 export function ElementsRadar({ visible, weighted }: { visible: Record<string, number>; weighted: Record<string, number> }) {
-  const data = Object.keys(visible).map((k) => ({ element: eId(k), visible: visible[k], weighted: weighted[k] }));
+  const en = useLang() === "en";
+  const data = Object.keys(visible).map((k) => ({ element: eL(en, k), visible: visible[k], weighted: weighted[k] }));
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer>
@@ -11,8 +13,8 @@ export function ElementsRadar({ visible, weighted }: { visible: Record<string, n
           <PolarGrid stroke="rgba(255,255,255,0.15)" />
           <PolarAngleAxis dataKey="element" tick={{ fontSize: 12, fill: "#c9cadf" }} />
           <PolarRadiusAxis tick={false} axisLine={false} />
-          <Radar name="Batang + cabang" dataKey="visible" stroke="#7dd3fc" fill="#7dd3fc" fillOpacity={0.15} />
-          <Radar name="Termasuk batang tersembunyi" dataKey="weighted" stroke="#c4b5fd" fill="#a78bfa" fillOpacity={0.3} />
+          <Radar name={en ? "Stems + branches" : "Batang + cabang"} dataKey="visible" stroke="#7dd3fc" fill="#7dd3fc" fillOpacity={0.15} />
+          <Radar name={en ? "Including hidden stems" : "Termasuk batang tersembunyi"} dataKey="weighted" stroke="#c4b5fd" fill="#a78bfa" fillOpacity={0.3} />
           <Legend wrapperStyle={{ fontSize: 11 }} />
           <Tooltip contentStyle={{ background: "rgba(20,18,50,0.9)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 12, color: "#fff" }} />
         </RadarChart>

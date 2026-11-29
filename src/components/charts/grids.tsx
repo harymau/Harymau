@@ -1,5 +1,6 @@
 import { cn } from "@/lib/ui/cn";
-import { aId, eId } from "@/modules/core/i18n";
+import { aL, eL } from "@/modules/core/i18n";
+type Lang = "id" | "en";
 import type { JyotishData } from "@/modules/jyotish";
 import type { ZiWeiData } from "@/modules/zi-wei-dou-shu";
 import type { BaziData, PillarDetail } from "@/modules/bazi";
@@ -50,7 +51,8 @@ const ZW_LAYOUT: [number, number, number][] = [
 const PALACE_ID: Record<string, string> = { Life: "Hidup", Siblings: "Saudara", Spouse: "Pasangan", Children: "Anak", Wealth: "Harta", Health: "Kesehatan", Travel: "Perjalanan", Friends: "Teman", Career: "Karier", Property: "Properti", Fortune: "Rezeki", Parents: "Orang tua" };
 const BRANCH_INDEX: Record<string, number> = { Zi: 0, Chou: 1, Yin: 2, Mao: 3, Chen: 4, Si: 5, Wu: 6, Wei: 7, Shen: 8, You: 9, Xu: 10, Hai: 11 };
 
-export function ZiWeiGrid({ data }: { data: ZiWeiData }) {
+export function ZiWeiGrid({ data, lang = "id" }: { data: ZiWeiData; lang?: Lang }) {
+  const en = lang === "en";
   const byBranch = new Map(data.palaces.map((p) => [BRANCH_INDEX[p.branch], p]));
   return (
     <div className="grid w-full grid-cols-4 grid-rows-4 overflow-hidden rounded-lg border border-white/15 glass text-[11px]">
@@ -73,7 +75,7 @@ export function ZiWeiGrid({ data }: { data: ZiWeiData }) {
             <div className="mt-1 flex items-end justify-between gap-1 border-t border-dashed border-line pt-1">
               <span className="text-[10px] text-muted">{p.decade ? `${p.decade.from}–${p.decade.to}` : ""}</span>
               <span className="text-right">
-                <span className={cn("block text-[10px] font-semibold", life ? "text-gold" : "text-ink-2")}>{PALACE_ID[p.palace.split(" (")[0]] ?? p.palace}{p.isBody ? " · Tubuh" : ""}</span>
+                <span className={cn("block text-[10px] font-semibold", life ? "text-gold" : "text-ink-2")}>{en ? p.palace.split(" (")[0] : PALACE_ID[p.palace.split(" (")[0]] ?? p.palace}{p.isBody ? (en ? " · Body" : " · Tubuh") : ""}</span>
                 <span className="text-[10px] text-muted">{p.hanzi} {p.branch}</span>
               </span>
             </div>
@@ -82,29 +84,30 @@ export function ZiWeiGrid({ data }: { data: ZiWeiData }) {
       })}
       <div style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }} className="flex flex-col items-center justify-center gap-1 border border-white/10 bg-white/[0.03] p-3 text-center">
         <span className="text-xl text-ink">紫微斗數</span>
-        <span className="text-xs text-muted">Imlek {data.lunar.month}/{data.lunar.day}{data.lunar.leap ? " (kabisat)" : ""} · {data.yearPillar}</span>
-        <span className="text-xs text-muted">Jam {data.hourBranch} · Biro {data.bureau.element} {data.bureau.number}</span>
-        <span className="mt-1 rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-medium text-trad">Chart sebagian</span>
+        <span className="text-xs text-muted">{en ? "Lunar" : "Imlek"} {data.lunar.month}/{data.lunar.day}{data.lunar.leap ? (en ? " (leap)" : " (kabisat)") : ""} · {data.yearPillar}</span>
+        <span className="text-xs text-muted">{en ? "Hour" : "Jam"} {data.hourBranch} · {en ? "Bureau" : "Biro"} {data.bureau.element} {data.bureau.number}</span>
+        <span className="mt-1 rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-medium text-trad">{en ? "Partial chart" : "Chart sebagian"}</span>
       </div>
     </div>
   );
 }
 
-export function BaziPillars({ data }: { data: BaziData }) {
+export function BaziPillars({ data, lang = "id" }: { data: BaziData; lang?: Lang }) {
+  const en = lang === "en";
   const order: PillarDetail[] = [...data.pillars].reverse(); // traditional right-to-left: Hour, Day, Month, Year
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {order.map((p) => (
         <div key={p.position} className={cn("overflow-hidden rounded-xl border glass text-center", p.position === "Day" ? "ring-iridescent border-violet-300/50" : "border-line")}>
-          <div className="border-b border-line bg-white/[0.03] px-2 py-1.5 text-[11px] uppercase tracking-[0.18em] text-muted">{({ Year: "Tahun", Month: "Bulan", Day: "Hari", Hour: "Jam" } as Record<string, string>)[p.position]}</div>
+          <div className="border-b border-line bg-white/[0.03] px-2 py-1.5 text-[11px] uppercase tracking-[0.18em] text-muted">{en ? p.position : ({ Year: "Tahun", Month: "Bulan", Day: "Hari", Hour: "Jam" } as Record<string, string>)[p.position]}</div>
           <div className="px-2 pt-2 text-[10px] text-muted">{p.position === "Day" ? "Day Master" : p.stemTenGod?.split(" (")[0]}</div>
           <div className={cn("mx-3 mt-1 rounded-lg border py-2", elementClass(p.stemElement))}>
             <div className="text-4xl font-medium leading-none">{p.hanzi[0]}</div>
-            <div className="mt-1 text-[11px]">{p.stemPolarity} {eId(p.stemElement)}</div>
+            <div className="mt-1 text-[11px]">{p.stemPolarity} {eL(en, p.stemElement)}</div>
           </div>
           <div className={cn("mx-3 mt-2 rounded-lg border py-2", elementClass(p.branchElement))}>
             <div className="text-4xl font-medium leading-none">{p.hanzi[1]}</div>
-            <div className="mt-1 text-[11px]">{aId(p.animal)} · {eId(p.branchElement)}</div>
+            <div className="mt-1 text-[11px]">{aL(en, p.animal)} · {eL(en, p.branchElement)}</div>
           </div>
           <div className="space-y-0.5 px-2 py-2 text-[10px] text-ink-2">
             {p.hiddenStems.map((h) => (

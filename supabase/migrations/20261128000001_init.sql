@@ -13,7 +13,7 @@ create schema if not exists birth_intel;
 -- Helpers
 -- ---------------------------------------------------------------------------
 create or replace function birth_intel.set_updated_at() returns trigger
-language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+language plpgsql set search_path = birth_intel, pg_temp as $$ begin new.updated_at = now(); return new; end $$;
 
 -- ---------------------------------------------------------------------------
 -- Users

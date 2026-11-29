@@ -29,6 +29,7 @@ export const mayanCalendar: SystemDefinition<MayanData> = {
   id: "mayan",
   name: "Kalender Maya",
   family: "Kalender Mesoamerika",
+  en: { name: "Maya Calendar", family: "Mesoamerican Calendar" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -44,7 +45,7 @@ export const mayanCalendar: SystemDefinition<MayanData> = {
       status: "available",
       data: { ...m, correlation: ctx.options.mayanCorrelation },
       summary: `${m.tzolkin.number} ${m.tzolkin.sign}, ${m.haab.day} ${m.haab.month}`,
-      highlights: { "Long Count": m.longCount, "Tzolk'in": `${m.tzolkin.number} ${m.tzolkin.sign}`, "Haab'": `${m.haab.day} ${m.haab.month}`, Korelasi: ctx.options.mayanCorrelation },
+      highlights: { "Long Count": m.longCount, "Tzolk'in": `${m.tzolkin.number} ${m.tzolkin.sign}`, "Haab'": `${m.haab.day} ${m.haab.month}`, [ctx.options.lang === "en" ? "Correlation" : "Korelasi"]: ctx.options.mayanCorrelation },
       warnings: [],
       arithmetic: [`days = JDN ${ctx.jdn} − ${ctx.options.mayanCorrelation} = ${m.days}`],
     };

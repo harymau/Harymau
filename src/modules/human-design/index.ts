@@ -1,3 +1,4 @@
+import { tr } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { norm360 } from "@/modules/core/math";
 import { PLANETS, eclipticLongitude, meanNorthNode, searchSunLongitude } from "@/services/astronomy/ephemeris";
@@ -106,6 +107,7 @@ export const humanDesign: SystemDefinition<HumanDesignData> = {
   id: "human-design",
   name: "Human Design",
   family: "Sintesis Modern",
+  en: { name: "Human Design", family: "Modern Synthesis" },
   version: "0.9.0",
   requires: { time: true, location: false, sex: false },
   methodology: {
@@ -123,6 +125,7 @@ export const humanDesign: SystemDefinition<HumanDesignData> = {
     ],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
     const sun = eclipticLongitude("Sun", ctx.utc);
     const designDate = searchSunLongitude(norm360(sun - 88), new Date(ctx.utc.getTime() - 100 * 86400e3), 30)!;
     const personality = activations(ctx.utc);
@@ -133,12 +136,12 @@ export const humanDesign: SystemDefinition<HumanDesignData> = {
     const dSun = design[0];
     const profile = `${pSun.line}/${dSun.line}`;
     const angle = ["5/1", "5/2", "6/2", "6/3"].includes(profile) ? "Left Angle" : profile === "4/1" ? "Juxtaposition" : "Right Angle";
-    const warnings = ["Hasil Human Design masih eksperimental dan belum divalidasi terhadap program BodyGraph referensi."];
+    const warnings = [t("Hasil Human Design masih eksperimental dan belum divalidasi terhadap program BodyGraph referensi.", "Human Design results are experimental in this version and have not been validated against a reference BodyGraph program.")];
     const nearEdge = [...personality, ...design].filter((a) => {
       const off = norm360(a.longitude - START) % (GATE_SPAN / 6);
       return off < 0.02 || GATE_SPAN / 6 - off < 0.02;
     });
-    if (nearEdge.length) warnings.push(`${nearEdge.length} aktivasi berada dalam 0,02° dari batas garis.`);
+    if (nearEdge.length) warnings.push(t(`${nearEdge.length} aktivasi berada dalam 0,02° dari batas garis.`, `${nearEdge.length} activation(s) lie within 0.02° of a line boundary.`));
     return {
       status: "partial",
       data: {
@@ -151,10 +154,10 @@ export const humanDesign: SystemDefinition<HumanDesignData> = {
         incarnationCross: { angle, gates: `${pSun.gate}/${personality[1].gate} | ${dSun.gate}/${design[1].gate}`, name: null },
         validation: "unvalidated",
       },
-      summary: `${bg.type}, ${bg.authority}, profil ${profile}`,
+      summary: `${bg.type}, ${bg.authority}, ${t("profil", "profile")} ${profile}`,
       highlights: { Type: bg.type, Strategy: bg.strategy, Authority: bg.authority, Profile: profile, Definition: bg.definition, Cross: `${angle} ${pSun.gate}/${personality[1].gate} | ${dSun.gate}/${design[1].gate}` },
       warnings,
-      missing: ["Nama Incarnation Cross", "Variabel (color/tone/base)"],
+      missing: [t("Nama Incarnation Cross", "Incarnation Cross name"), t("Variabel (color/tone/base)", "Variables (color/tone/base)")],
     };
   },
 };

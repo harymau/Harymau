@@ -1,3 +1,4 @@
+import { tr } from "@/modules/core/i18n";
 import type { CalcContext, SystemDefinition } from "@/modules/core/types";
 import { mod } from "@/modules/core/math";
 import { solarMonthIndex, solarYear } from "@/modules/chinese-calendar";
@@ -35,6 +36,7 @@ export const nineStarKi: SystemDefinition<NineStarData> = {
   id: "nine-star-ki",
   name: "Nine Star Ki",
   family: "Metafisika Jepang/Tionghoa",
+  en: { name: "Nine Star Ki", family: "Japanese / Chinese Metaphysics" },
   version: "1.0.0",
   requires: { time: false, location: false, sex: false },
   methodology: {
@@ -50,6 +52,7 @@ export const nineStarKi: SystemDefinition<NineStarData> = {
     limitations: ["Energy star omitted until a convention is verified."],
   },
   calculate(ctx: CalcContext) {
+    const t = tr(ctx);
     const sy = solarYear(ctx.utc, ctx.local.year).year;
     const main = yearStar(sy);
     const mIdx = solarMonthIndex(ctx.utc);
@@ -67,9 +70,9 @@ export const nineStarKi: SystemDefinition<NineStarData> = {
         monthly: Array.from({ length: 12 }, (_, i) => ({ monthIndex: i, star: monthStar(ann, i) })),
       },
       summary: `${STAR_NAMES[main].name} / ${STAR_NAMES[character].name}`,
-      highlights: { "Bintang utama": STAR_NAMES[main].name, "Bintang karakter": STAR_NAMES[character].name, [`Tahun ${ty}`]: STAR_NAMES[ann].name },
+      highlights: { [t("Bintang utama", "Main star")]: STAR_NAMES[main].name, [t("Bintang karakter", "Character star")]: STAR_NAMES[character].name, [t(`Tahun ${ty}`, `Year ${ty}`)]: STAR_NAMES[ann].name },
       warnings: [],
-      missing: ["Bintang energi (konvensi belum terverifikasi)"],
+      missing: [t("Bintang energi (konvensi belum terverifikasi)", "Energy star (convention not verified)")],
       arithmetic: [`Solar year ${sy}: (11 − ${mod(sy, 9)}) mod 9 = ${main}`, `Solar month index ${mIdx} → character star ${character}`],
     };
   },

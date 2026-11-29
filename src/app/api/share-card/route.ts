@@ -8,6 +8,7 @@ import { userCalcOptions } from "@/lib/data/profiles";
 import { renderShareCard } from "@/services/share/card";
 import { SHARE_FORMATS, type ShareFormat } from "@/services/share/items";
 import { env } from "@/config/env";
+import { getT } from "@/i18n/server";
 
 export const runtime = "nodejs";
 
@@ -25,18 +26,19 @@ const body = z.object({
 export async function POST(req: Request) {
   try {
     rateLimit(`share:${clientKey(req)}`, 30, 60_000);
+    const { lang, t } = await getT();
     const b = body.parse(await req.json());
     let form: BirthProfileForm;
     let options = {};
     if (b.profileId) {
       const { ws, profile } = await loadProfile(b.profileId); // RLS-scoped in live mode
-      if (!profile) throw new ApiError(404, "not_found", "Profil tidak ditemukan");
+      if (!profile) throw new ApiError(404, "not_found", t("Profil tidak ditemukan", "Profile not found"));
       form = profile.form;
       if (ws.mode === "live") options = await userCalcOptions();
     } else if (b.input) form = birthProfileSchema.parse(b.input);
-    else throw new ApiError(422, "validation_error", "profileId atau input wajib diisi");
+    else throw new ApiError(422, "validation_error", t("profileId atau input wajib diisi", "profileId or input is required"));
 
-    const run = calculateAll(toBirthInput(form), options);
+    const run = calculateAll(toBirthInput(form), { ...options, lang });
     // Privacy: no birth date/time/place, signs or names — only an opt-in nickname.
     return renderShareCard(run, { format: b.format, nickname: b.showNickname ? form.preferredName || form.fullName.split(" ")[0] : null, siteUrl: env.appUrl });
   } catch (e) {
