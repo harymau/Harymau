@@ -3,6 +3,7 @@
 import { chance, pick, rint, rupiah } from "./util.js";
 import { ETHNIC, jodohWeton } from "./data.js";
 import { MORE_EVENTS } from "./events_life.js";
+import { joinClub } from "./social.js";
 import { addDebt, addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, person, sweetheart } from "./core.js";
 
 const salaryMonth = (s) => (s.job ? s.job.salary : 0);
@@ -79,14 +80,14 @@ export const EVENTS = [
   },
   // ---------------- Teen ----------------
   {
-    id: "ekskul", minAge: 12, maxAge: 16, weight: 3, once: true,
-    text: () => "Sekolah mewajibkan ikut satu ekstrakurikuler. Pilih yang mana?",
+    id: "ekskul", minAge: 12, maxAge: 16, weight: 3, once: true, when: (s) => !!s.edu.current && !Object.keys(s.school?.clubs ?? {}).length,
+    text: () => "Sekolah mewajibkan ikut minimal satu ekstrakurikuler. Pilih yang mana?",
     choices: [
-      { label: "Pramuka", run: (s) => { s.flags.ekskul = "Pramuka"; return log(s, `Kamu jago tali-temali dan ikut perkemahan Sabtu-Minggu. ${bump(s, { sehat: 3, nama: 3 })}`); } },
-      { label: "Futsal", run: (s) => { s.flags.ekskul = "Futsal"; return log(s, `Kamu masuk tim futsal sekolah. ${bump(s, { sehat: 5, bahagia: 3 })}`); } },
-      { label: "Paskibra", run: (s) => { s.flags.ekskul = "Paskibra"; return log(s, `Latihan baris-berbaris tiap sore di bawah terik matahari. ${bump(s, { sehat: 3, nama: 4 })}`); } },
-      { label: "Band / musik", run: (s) => { s.flags.ekskul = "Band"; return log(s, `Kamu belajar gitar dan manggung di pensi. ${bump(s, { bahagia: 6 })}`); } },
-      { label: "Olimpiade sains", run: (s) => { s.flags.ekskul = "Olimpiade"; return log(s, `Kamu ikut pembinaan olimpiade. ${bump(s, { ilmu: 6, bahagia: -1 })}`); } },
+      { label: "Pramuka", run: (s) => joinClub(s, "pramuka").msg },
+      { label: "Futsal", run: (s) => joinClub(s, "sepakbola").msg },
+      { label: "Paskibra", run: (s) => joinClub(s, "paskibra").msg },
+      { label: "Band / musik", run: (s) => joinClub(s, "band").msg },
+      { label: "KIR / olimpiade sains", run: (s) => joinClub(s, "kir").msg },
     ],
   },
   {

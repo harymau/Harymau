@@ -25,6 +25,14 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
   - Hobi: 16 hobi yang naik level kalau ditekuni. Level 30 membuka komunitas, level 60 lomba, dan level 80 bisa menghasilkan uang. Hobi yang ditinggal akan menurun.
 - Obrolan dengan orang lain berbentuk adegan pendek. Isinya hal sehari-hari yang memang sering terjadi, dan cara bicaranya mengikuti umur, hubungan, dan daerah: sopan ke orang tua dan atasan, santai ke teman, gue–lo di Jabodetabek.
 - Keluarga besar: kakek dan nenek dari pihak ayah dan ibu, paman dan bibi, serta sepupu. Setiap orang punya keterangan yang jelas (Kakak perempuan, Paman · adik ibu, Sepupu · anak Bude Sri) dan panggilan sesuai adat: Mbah Kakung, Pakde, dan Bulik di Jawa; Aki, Nini, Uwa, dan Mang di Sunda; Ompung, Tulang, dan Namboru di Batak; Mamak dan Etek di Minang; Engkong, Encang, dan Encing di Betawi; Akong, Ama, Koko, dan Cici di keluarga Tionghoa. Marga ikut garis keluarga.
+- Kehidupan sekolah dan kampus: tiap jenjang punya wali kelas/dosen pembimbing dan teman sekelas. Ada 20 ekstrakurikuler, mulai pramuka, OSIS, paskibra, basket, band, KIR, robotik, dan jurnalistik sampai BEM dan klub kewirausahaan. Di ekskul kamu bisa naik dari anggota jadi pengurus lalu ketua, dan ikut lomba. Ada juga popularitas di sekolah, ketua kelas, belajar bareng, nongkrong di kantin, dan kepanitiaan.
+- Kehidupan kantor: reputasi kantor, kedekatan dengan atasan dan rekan, makan siang bareng, komunitas kantor, presentasi, bimbing anak magang, networking, dan gosip.
+- Relasi berpengaruh ke masa depan:
+  - Prestasi dan surat rekomendasi guru membantu masuk PTN dan dapat beasiswa.
+  - Jabatan dan prestasi ekskul yang cocok dengan pekerjaan jadi nilai tambah saat melamar.
+  - Teman sekolah, mantan rekan, dan kerabat yang dekat bisa jadi "orang dalam" atau menawarimu kerja.
+  - Kedekatan dengan atasan dan reputasi kantor memengaruhi promosi dan kenaikan gaji. Reputasi tinggi bisa mendatangkan headhunter; reputasi buruk bisa membuatmu dimutasi.
+  - Jaringan yang luas membantu nyaleg dan membuka usaha.
 - Semua disesuaikan dengan umur. Bayi hanya bisa digendong dan tertawa, balita bisa ngoceh, main, dan merengek, dan obrolan baru terbuka penuh setelah usia 5. Bayi dan balita di keluargamu juga tidak bisa diajak curhat atau dinasihati.
 - Lebih dari 100 kejadian acak yang tersebar di setiap tahap umur, dari kata pertama, imunisasi, dan masuk TK; gigi copot dan pentas seni; jerawat, HP disita, dan study tour; ngekos, magang, dan lowongan palsu; tilang, investasi bodong, dan uang pangkal anak; sampai senam lansia, cucu menginap, dan belajar video call.
 - Tidak ada batas jumlah kegiatan per tahun. Kegiatan yang diulang di tahun yang sama efeknya berkurang, dan kegiatan yang menghasilkan uang hanya bisa sekali per tahun.
@@ -51,6 +59,7 @@ node tests/play.e2e.mjs         # memainkan satu kehidupan penuh di browser (but
 - `js/data.js` — suku, nama, kota, adat pernikahan, pekerjaan, jurusan, aset, weton
 - `js/events.js` — kejadian acak beserta pilihannya
 - `js/kin.js` — keluarga besar, keterangan hubungan, dan panggilan adat
+- `js/social.js` — sekolah, ekskul, popularitas, kantor, dan jaringan
 - `js/lifestyle.js` — belanja, liburan, dan hobi
 - `js/stories.js` — adegan dan dialog interaksi
 - `js/engine.js` — aturan permainan (tanpa DOM, bisa dites di Node)

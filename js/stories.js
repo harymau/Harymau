@@ -7,6 +7,7 @@ import { pick } from "./util.js";
 import { inSchool, partner, people, totalDebt } from "./core.js";
 import { callOf, grandCall, relLabel, uncleCall } from "./kin.js";
 import { MAJORS } from "./data.js";
+import { socialLabel } from "./social.js";
 
 const R = Math.random;
 const chance = (p) => R() < p;
@@ -65,6 +66,11 @@ function voice(s, p, side) {
     const call = parentCall(s.ethnic, s.gender === "L" ? "ayah" : "ibu");
     if (playerSpeaks) Object.assign(v, { aku: call, nama: p.age < 12 && chance(0.5) ? "Nak" : listenerName });
     else Object.assign(v, { kamu: call, nama: call, sopan: true });
+  } else if (role === "guru" || (role === "mantan_rekan" && (p.wasBoss || p.contact))) {
+    const call = `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}`;
+    const lecturer = role === "guru" && ["kuliah", "s2"].includes(p.stage);
+    if (playerSpeaks) Object.assign(v, { aku: s.age >= 18 ? "saya" : "aku", kamu: p.gender === "L" ? "Bapak" : "Ibu", nama: call, sopan: true });
+    else Object.assign(v, { reg: "ortu", aku: role === "guru" && !lecturer ? (p.gender === "L" ? "Bapak" : "Ibu") : "saya", nama: listenerName });
   } else if (role === "atasan") {
     const call = p.gender === "L" ? "Bapak" : "Ibu";
     if (playerSpeaks) Object.assign(v, { aku: "saya", kamu: call, nama: `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}`, sopan: true });
@@ -223,6 +229,20 @@ const CHAT = {
     S_([d("{aku} lihat di story, {kamu} lagi di {kota}?"), k("Iya, lagi ada urusan."), d("Kabarin kalau ke sini lagi, nanti {aku} ajak makan.")], (s, p) => s.age >= 18 && p.age >= 18),
     S_([d("Ortu {aku} nanyain kabar ortu {kamu} terus."), k("Baik kok. Nanti {aku} sampaikan.")], (s, p) => s.age >= 15 && p.age >= 15),
   ],
+  guru: [
+    S_([d("{nama}, nilai ulanganmu kemarin naik. Pertahankan ya."), k("Iya, {kamu}. Terima kasih.")], (s) => s.age < 18),
+    S_([d("Kamu sudah mikir mau lanjut ke mana setelah lulus?"), k("Masih bingung, {kamu}."), d("Coba pikirkan dari sekarang. Kalau perlu, nanti {aku} bantu carikan info.")], (s) => s.age >= 15 && s.age < 18),
+    S_([d("{nama}, tugasmu belum dikumpulkan."), k("Maaf, {kamu}. Besok saya kumpulkan."), d("Jangan diulangi ya.")]),
+    S_([d("Bab dua skripsimu sudah saya baca. Tinjauan pustakanya masih kurang."), k("Baik, {kamu}. Saya perbaiki minggu ini."), d("Jangan lupa jadwal bimbingan berikutnya.")], college),
+    S_([d("Dulu waktu kamu kecil, kamu yang paling sering lupa bawa PR."), k("Hehe, masih ingat saja, {kamu}."), d("Sekarang sudah jadi orang. {aku} bangga.")], (s, p) => p.alumni),
+  ],
+  alumni: [
+    S_([d("Eh, lama nggak ketemu! Sekarang kerja di mana?"), k("Masih yang dulu. {kamu} gimana?"), d("Pindah ke tempat baru. Nanti {aku} ceritain.")], (s) => s.age >= 20),
+    S_([d("Grup alumni lagi rame bahas reuni. {kamu} ikut?"), k("Kalau sempat. Kapan?"), d("Akhir bulan depan. Datang ya, biar rame.")], (s) => s.age >= 20),
+    S_([d("Kalau ada info kerjaan, saling kabarin ya."), k("Siap. Kamu juga ya.")], (s) => s.age >= 20),
+    S_([d("Masih ingat nggak, dulu kita dihukum lari keliling lapangan bareng?"), k("Ingat banget. Gara-gara telat upacara."), d("Wkwk, masa-masa itu.")], (s, p) => p.role === "sekelas"),
+    S_([d("Kantor lama sekarang makin kacau sejak {kamu} keluar."), k("Masa sih?"), d("Serius. Nggak ada yang beresin laporan serapi {kamu}.")], (s, p) => p.role === "mantan_rekan" && !p.contact),
+  ],
   rekan: [
     S_([d("Meeting jam empat sore. Siapa sih yang bikin jadwal begini."), k("Pasti bahas target lagi."), d("Fix pulang malam.")]),
     S_([d("{kamu} ambil cuti kapan?"), k("Belum tahu. Kerjaan masih numpuk."), d("Ambil aja, nanti hangus.")]),
@@ -264,7 +284,7 @@ const CHAT = {
     S_([d("Pensiun nanti mau ngapain?"), k("Mungkin berkebun. Atau buka warung kecil."), d("Yang penting badan tetap gerak.")], (s) => s.age >= 45 && s.age < 65),
   ],
 };
-const chatGroup = (p) => (["kakek", "nenek"].includes(p.role) ? "eyang" : ["paman", "bibi"].includes(p.role) ? "om" : p.role === "sepupu" ? "sepupu" : ["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
+const chatGroup = (p) => (p.role === "guru" ? "guru" : p.role === "mantan_rekan" || (p.role === "sekelas" && p.alumni) ? "alumni" : ["kakek", "nenek"].includes(p.role) ? "eyang" : ["paman", "bibi"].includes(p.role) ? "om" : p.role === "sepupu" ? "sepupu" : ["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
   : p.role === "saudara" ? "saudara" : p.role === "rekan" ? "rekan" : p.role === "atasan" ? "atasan" : ["gebetan", "kenalan"].includes(p.role) ? "kenal" : "teman");
 
 // ---------------------------------------------------------------------------------------------
@@ -363,6 +383,26 @@ export function storyFor(s, p, act, o) {
   const youngReg = regOf(Math.min(s.age, p.age));
   let title = "", scene = "", lines = [];
   switch (act) {
+    case "belajar_bareng":
+      title = "Belajar bareng";
+      scene = `Kamu dan ${nm} belajar bareng ${pick(R, ["di perpustakaan sekolah", "lewat video call", "di teras rumahnya sambil makan gorengan", "di kafe dekat kampus"])}.`;
+      lines = [D(pick(R, ["Bagian ini aku nggak ngerti sama sekali.", "Besok ujian, kita baru mulai belajar sekarang.", "Kamu ngerti nggak rumus yang ini?"])), K(pick(R, ["Sini, aku jelasin pelan-pelan.", "Kita kerjain bareng satu-satu.", "Aku juga bingung. Kita cari contoh soalnya."])), D(pick(R, ["Oh, ternyata gitu. Makasih ya.", "Untung belajar bareng kamu."]))];
+      break;
+    case "tanya_guru":
+      title = s.edu.current?.stage === "kuliah" ? "Konsultasi ke dosen" : "Bertanya ke guru";
+      scene = `Selesai ${s.edu.current?.stage === "kuliah" ? "kuliah" : "pelajaran"}, kamu menghampiri ${nm} di ruangannya.`;
+      lines = [K("Permisi, {nama}. Saya mau tanya soal materi tadi."), D("Boleh. Bagian mana yang belum jelas?"), K("Yang ini, {kamu}."), D("Oh, ini memang sering bikin bingung. Begini...")];
+      break;
+    case "rekomendasi":
+      title = "Surat rekomendasi";
+      scene = `Kamu menemui ${nm} untuk minta surat rekomendasi.`;
+      lines = o.ok ? [K("{nama}, saya mau minta tolong dibuatkan surat rekomendasi."), D("Untuk kamu? Tentu. Kamu salah satu murid yang paling rajin."), K("Terima kasih banyak, {kamu}.")] : [K("{nama}, saya mau minta tolong dibuatkan surat rekomendasi."), D("Maaf, saya belum terlalu kenal kamu. Coba lebih aktif di kelas dulu ya."), K("Baik, {kamu}.")];
+      break;
+    case "minta_referensi":
+      title = "Minta info lowongan";
+      scene = `Kamu mengirim chat ke ${nm}, setelah lama tidak menyapa.`;
+      lines = o.ok ? [K(me.sopan ? "Selamat siang, {nama}. Kalau ada lowongan di tempat {kamu}, boleh saya dikabari?" : "{nama}, kalau di tempatmu ada lowongan, kabarin aku ya."), D("Kebetulan lagi ada. Kirim CV-mu, nanti aku titipkan ke HRD."), K("Wah, makasih banyak!")] : [K(me.sopan ? "Selamat siang, {nama}. Kalau ada lowongan di tempat {kamu}, boleh saya dikabari?" : "{nama}, kalau di tempatmu ada lowongan, kabarin aku ya."), D("Lagi nggak ada nih. Nanti kalau ada aku kabarin."), K("Oke, makasih ya.")];
+      break;
     case "manja":
       title = s.age < 2 ? (p.age >= 12 ? "Digendong" : "Cilukba") : "Manja";
       scene = s.age < 2 ? (p.age >= 12 ? `${nm} menggendongmu keliling rumah sambil bersenandung pelan. Matamu mulai berat.` : `${nm} menutup muka pakai kedua tangan, lalu membukanya tiba-tiba.`) : `Kamu memeluk kaki ${nm} dan tidak mau lepas.`;
@@ -569,5 +609,5 @@ export function storyFor(s, p, act, o) {
       title = "Interaksi";
       scene = o.msg ?? "";
   }
-  return { title, scene, lines, result: o.msg, delta: o.relDelta ?? 0, who: { name: p.name, role: p.role, label: relLabel(s, p)?.split(" · ")[0], gender: p.gender, call: them.reg === "bocil" || p.role === "peliharaan" ? short(p.name) : nm } };
+  return { title, scene, lines, result: o.msg, delta: o.relDelta ?? 0, who: { name: p.name, role: p.role, label: relLabel(s, p)?.split(" · ")[0] ?? socialLabel(p), gender: p.gender, call: them.reg === "bocil" || p.role === "peliharaan" ? short(p.name) : nm } };
 }

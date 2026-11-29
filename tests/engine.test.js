@@ -290,3 +290,33 @@ test("family is labelled clearly: kakak/adik, grandparents, uncles and aunts by 
   migrate(old);
   assert.equal(old.people.length, n);
 });
+
+test("school and office relationships shape the future", async () => {
+  const { manage, Social } = await import("../js/engine.js");
+  const rng = seeded(8);
+  const s = newLife({}, rng);
+  while (s.age < 8) { while (s.queue.length) choose(s, 0, rng); ageUp(s, rng); }
+  while (s.queue.length) choose(s, 0, rng);
+  assert.ok(s.people.some((p) => p.role === "sekelas" && p.stage === "sd"), "classmates on the first day of school");
+  assert.ok(s.people.some((p) => p.role === "guru" && p.stage === "sd"), "a homeroom teacher");
+  const club = Social.clubList(s)[0].id;
+  assert.equal(manage(s, "joinClub", club).ok, true);
+  for (let i = 0; i < 8; i++) manage(s, "practiceClub", club);
+  assert.ok(s.school.clubs[club].lvl > 30);
+  const before = s.school.pop;
+  manage(s, "schoolAct", "panitia");
+  assert.ok(s.school.pop >= before);
+  // graduating keeps close classmates as alumni
+  const mate = s.people.find((p) => p.role === "sekelas" && p.stage === "sd");
+  mate.rel = 90;
+  while (s.edu.current?.stage === "sd") { while (s.queue.length) choose(s, 0, rng); ageUp(s, rng); }
+  assert.ok(mate.alumni, "a close classmate stays in your network");
+  // achievements and a recommendation raise the admission score
+  s.school.achievements.push({ text: "Juara olimpiade", tags: ["sains"], age: 16 }, { text: "Ketua OSIS", tags: ["pemimpin"], lead: true, age: 16 });
+  s.school.recs = 1;
+  assert.ok(Social.admissionBonus(s).score >= 9 && Social.admissionBonus(s).scholarship);
+  assert.ok(Social.cvBonus(s, "peneliti").bonus > 0);
+  // an insider with a job helps applications
+  mate.rel = 95; mate.age = 30; mate.salary = 8e6;
+  assert.ok(Social.network(s, 65).includes(mate));
+});

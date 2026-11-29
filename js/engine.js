@@ -13,10 +13,11 @@ import { runBusinesses, runStaff } from "./business.js";
 import { storyFor } from "./stories.js";
 import * as Life from "./lifestyle.js";
 import { addExtendedFamily, KIN_ROLES, relLabel } from "./kin.js";
+import * as Social from "./social.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
-export { Life };
+export { Life, Social };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -35,6 +36,8 @@ export function migrate(s) {
   s.records ??= [];
   s.items ??= [];
   s.hobbies ??= {};
+  Social.ensureSchool(s);
+  if (s.alive && (s.edu.current?.stage ?? null) !== s.school.stage) Social.syncSchool(s);
   if (!s.flags.kin && s.people.some((p) => p.role === "ayah")) {
     // saves from before grandparents/uncles/cousins existed
     const atBirth = (role, d) => { const p = s.people.find((x) => x.role === role); return p?.alive ? p.age - s.age : d; };
@@ -133,15 +136,19 @@ const BUILTIN = [
     choices: MAJORS.map((m) => ({
       label: m.label,
       run: (s, rng) => {
-        const score = s.stats.ilmu + rint(rng, -8, 8);
+        const adm = Social.admissionBonus(s);
+        const score = s.stats.ilmu + rint(rng, -8, 8) + adm.score;
         const ptn = score >= m.minIlmu;
-        const kip = ptn && s.stats.ilmu >= 80 && avgWealth(s) < 1.1;
+        const kip = ptn && ((s.stats.ilmu >= 80 && avgWealth(s) < 1.1) || adm.scholarship);
         const fee = kip ? 0 : ptn ? rint(rng, 5, 12) * 1e6 : rint(rng, 14, 28) * 1e6 * (m.id === "kedokteran" ? 4 : 1);
         if (!ptn && m.id === "kedokteran" && avgWealth(s) < 1.3 && s.money < 50e6) {
           return log(s, "Kamu tidak lolos Kedokteran PTN, dan biaya kedokteran swasta terlalu mahal bagi keluargamu. Coba jurusan lain tahun depan atau kerja dulu.", "bad");
         }
         s.edu.current = { stage: "kuliah", yearsLeft: m.years ?? 4, major: m.id, campus: ptn ? "PTN" : "swasta", fee };
-        return log(s, `${ptn ? "Selamat! Kamu diterima" : "Kamu tidak lolos PTN, jadi masuk"} jurusan ${m.label} di kampus ${ptn ? "negeri" : "swasta"}.${kip ? " Kamu juga dapat beasiswa KIP Kuliah — gratis!" : ` Biaya kuliah ${fmt(fee)}/tahun.`}`, ptn ? "big" : "neutral");
+        const via = adm.score && ptn ? ` Prestasi${adm.rec ? " dan surat rekomendasi wali kelasmu" : "mu"} di sekolah ikut membantu (jalur prestasi).` : "";
+        const out = log(s, `${ptn ? "Selamat! Kamu diterima" : "Kamu tidak lolos PTN, jadi masuk"} jurusan ${m.label} di kampus ${ptn ? "negeri" : "swasta"}.${via}${kip ? ` Kamu juga dapat beasiswa${adm.scholarship ? " prestasi" : " KIP Kuliah"}: kuliah gratis!` : ` Biaya kuliah ${fmt(fee)}/tahun.`}`, ptn ? "big" : "neutral");
+        Social.syncSchool(s, rng);
+        return out;
       },
     })),
   },
@@ -162,10 +169,11 @@ export function ageUp(s, rng = Math.random) {
   s.age += 1;
 
   agePeople(s, rng);
+  Social.networkYear(s);
   if (s.pregnant) birthOfChild(s, rng);
   const wasInPrison = !!s.prison;
   if (wasInPrison) prisonYear(s, rng);
-  else { prisonYear(s, rng); schooling(s, rng); } // prisonYear also handles fugitives
+  else { prisonYear(s, rng); Social.schoolYear(s, rng); schooling(s, rng); Social.syncSchool(s, rng); } // prisonYear also handles fugitives
   finances(s, rng);
   health(s, rng);
   s.energy = ENERGY;
@@ -187,7 +195,7 @@ function agePeople(s, rng) {
       if (p.age >= p.lifespan) personDies(s, p, rng);
       continue;
     }
-    if (["saudara", "teman", "anak", "pasangan", "sepupu"].includes(p.role) && !p.salary && p.age >= 20 && p.age < 60 && chance(rng, 0.4)) {
+    if (["saudara", "teman", "anak", "pasangan", "sepupu", "sekelas"].includes(p.role) && !p.salary && p.age >= 20 && p.age < 60 && chance(rng, 0.4)) {
       const j = pick(rng, JOBS.filter((x) => x.salary < 12e6 && !x.viral && !x.campaign && !x.term));
       p.job = j.title;
       p.salary = Math.round(j.salary * (0.8 + rng() * 0.5));
@@ -535,6 +543,7 @@ export function die(s, cause) {
 }
 
 function cleanupPeople(s) {
+  Social.keepColleagues(s);
   // drop crushes that went nowhere, and coworkers once the job ends
   s.people = s.people.filter((p) => !(p.role === "kenalan" && p.rel < 45) && !(["atasan", "rekan"].includes(p.role) && (!s.job || p.jobId !== s.job.id)));
 }
@@ -643,6 +652,13 @@ export function personActions(s, p) {
     if (p.age >= 5) add("nasihat", "Beri nasihat");
     if (s.age >= 18 && p.age >= 6) add("liburan_bareng", "Ajak liburan (Rp 5 jt)");
   }
+  if (p.role === "sekelas" && !p.alumni && s.edu.current) { add("belajar_bareng", "Belajar bareng"); add("main", "Nongkrong bareng"); }
+  if (p.role === "guru" && !p.alumni && s.edu.current) {
+    add("tanya_guru", s.edu.current.stage === "kuliah" ? "Konsultasi ke dosen" : "Tanya pelajaran");
+    if (s.edu.current.yearsLeft <= 1 && ["sma", "kuliah"].includes(s.edu.current.stage) && !p.recGiven) add("rekomendasi", "Minta surat rekomendasi");
+  }
+  if (["sekelas", "mantan_rekan", "teman", "sepupu", "paman", "bibi"].includes(p.role) && s.age >= 18 && p.age >= 20 && (p.salary || p.contact) && !(s.flags.ref?.until >= s.age)) add("minta_referensi", "Minta info lowongan / dititipkan");
+  if (p.role === "guru") return L.filter((a) => !["ajak", "kasih_uang", "debat", "minta_uang", "pinjam", "main"].includes(a.id));
   if (p.role === "atasan") { add("cari_muka", "Bawakan oleh-oleh & cari perhatian"); add("minta_promosi", "Minta promosi"); }
   if (p.role === "rekan") { add("ngopi", "Ngopi bareng"); add("gosip", "Gosipin kantor"); }
   if (["gebetan", "kenalan"].includes(p.role) && s.age >= 13) { add("pdkt", "PDKT: chat tiap malam"); add("tembak", p.taaruf ? "Lanjut ke tahap kenal lebih jauh" : "Ungkapkan perasaan"); }
@@ -674,7 +690,7 @@ export function interact(s, pid, act, rng = Math.random) {
   const before = p ? { rel: p.rel, role: p.role, money: s.money, preg: s.pregnant } : null;
   const r = interactCore(s, pid, act, rng);
   if (!r.ok || !p || ["weton", "minta_promosi", "lepas"].includes(act)) return r;
-  const ok = act === "ngambek" ? /menyerah/.test(r.msg) : ["minta_uang", "pinjam"].includes(act) ? s.money > before.money : act === "tembak" ? p.role === "pacar" : act === "anak" ? s.pregnant && !before.preg : act === "lamar" ? p.role === "pasangan" : true;
+  const ok = ["rekomendasi", "minta_referensi"].includes(act) ? !!r.success : act === "ngambek" ? /menyerah/.test(r.msg) : ["minta_uang", "pinjam"].includes(act) ? s.money > before.money : act === "tembak" ? p.role === "pacar" : act === "anak" ? s.pregnant && !before.preg : act === "lamar" ? p.role === "pasangan" : true;
   r.story = storyFor(s, p, act, { ok, msg: r.msg, relDelta: p.rel - before.rel });
   return r;
 }
@@ -691,6 +707,16 @@ function interactCore(s, pid, act, rng = Math.random) {
   const up = (n) => { const v = n > 0 ? Math.round(n * (s._scale ?? 1)) : n; p.rel = clamp(p.rel + v); s.touched[p.id] = true; };
   if (times > 4 && ["ngobrol", "curhat", "nasihat", "gosip", "pdkt"].includes(act)) { delete s._scale; return { ok: true, msg: `${p.name} mulai bosan karena kamu terus-terusan mengajaknya bicara tahun ini.` }; }
   switch (act) {
+    case "belajar_bareng": up(rint(rng, 6, 10)); msg = `Kamu belajar bareng ${p.name} sampai materi yang susah akhirnya masuk. ${bump(s, { ilmu: rint(rng, 2, 3) })}`; break;
+    case "tanya_guru": up(rint(rng, 5, 9)); msg = `Kamu bertanya ke ${p.name} soal materi yang belum kamu pahami. ${bump(s, { ilmu: rint(rng, 1, 3) })}`; break;
+    case "rekomendasi": {
+      if (p.rel >= 70) { p.recGiven = true; s.school.recs = (s.school.recs ?? 0) + 1; up(2); return { ok: true, success: true, msg: log(s, `${p.name} bersedia menulis surat rekomendasi untukmu. Ini bisa membantu seleksi kampus, beasiswa, atau lamaran kerja.`, "good") }; }
+      up(-2); return { ok: true, success: false, msg: log(s, `${p.name} belum cukup mengenalmu untuk menulis surat rekomendasi. Coba lebih aktif di kelas dulu.`) };
+    }
+    case "minta_referensi": {
+      if (chance(rng, p.rel / 110)) { s.flags.ref = { name: p.name.split(" ")[0], until: s.age + 1 }; up(-1); return { ok: true, success: true, msg: log(s, `${p.name} siap menitipkan namamu kalau ada lowongan. Lamaran kerjamu tahun ini dan tahun depan lebih berpeluang diterima.`, "good") }; }
+      up(-3); return { ok: true, success: false, msg: log(s, `${p.name} bilang di tempatnya sedang tidak ada lowongan.`) };
+    }
     case "manja": up(rint(rng, 4, 8)); msg = s.age < 2 ? `${p.name} ${p.age >= 12 ? "menggendongmu sambil bersenandung sampai kamu tertidur" : "main cilukba denganmu sampai kamu tertawa keras"}. ${bump(s, { bahagia: 3 })}` : `Kamu gelendotan manja ke ${p.name}. ${bump(s, { bahagia: 3 })}`; break;
     case "senyum": up(rint(rng, 3, 6)); msg = `Kamu tertawa lebar setiap ${p.name} mengajakmu bercanda. ${bump(s, { bahagia: 2 })}`; break;
     case "timang": up(rint(rng, 5, 10)); msg = `Kamu menggendong ${p.name} dan mengajaknya bercanda sampai dia tertawa. ${bump(s, { bahagia: 3 })}`; break;
@@ -849,23 +875,30 @@ export function applyJob(s, id, rng = Math.random) {
   }
   if (j.campaign) {
     pay(s, j.campaign);
-    const win = chance(rng, 0.15 + (s.stats.nama - 75) / 60 + (s.stats.karisma - 60) / 80);
+    const win = chance(rng, 0.15 + (s.stats.nama - 75) / 60 + (s.stats.karisma - 60) / 80 + Social.network(s).length / 80 + (s.school?.fame ?? 0) / 600);
     if (!win) return { ok: true, hired: false, msg: log(s, `Kamu nyaleg dan menghabiskan ${fmt(j.campaign)} untuk baliho, kaos, dan blusukan, tapi suaramu belum cukup. ${bump(s, { bahagia: -12 })}`, "bad") };
   }
   const skillBonus = j.skill ? ((s.skills?.[j.skill[0]] ?? 0) - j.skill[1]) / 80 : 0;
+  // who you know and what you did at school/work count too
+  const cv = Social.cvBonus(s, j.id);
+  const ins = j.campaign ? null : Social.insider(s, j.id, rng);
+  const ref = s.flags.ref && s.flags.ref.until >= s.age ? s.flags.ref : null;
+  const helpBonus = cv.bonus + (ins ? (j.test ? 0.08 : 0.18) : 0) + (ref ? 0.12 : 0) + (j.id === "kreator" ? 0 : (s.job?.rep ?? 50) >= 70 ? 0.05 : 0);
   const p = j.campaign ? 1 : j.test ? 0.1 + (s.stats.ilmu - j.ilmu) / 60 + skillBonus + (j.minSehat ? (s.stats.sehat - j.minSehat) / 100 : 0) : 0.55 + (s.stats.ilmu - j.ilmu) / 120 + (s.stats.nama - 50) / 300 + (s.stats.karisma - 50) / 250 + skillBonus;
-  if (!chance(rng, clamp(p, 0.03, 0.95))) {
+  const helped = [ins && `${ins.name.split(" ")[0]} (${Social.socialLabel(ins) ?? relLabel(s, ins)?.split(" · ")[0] ?? "kenalan"}) ikut merekomendasikanmu`, ref && `${ref.name} sudah menitipkan namamu`, cv.why.length && `pengalamanmu sebagai ${cv.why.join(" dan ").toLowerCase()} menarik perhatian pewawancara`].filter(Boolean);
+  if (!chance(rng, clamp(p + helpBonus, 0.03, 0.95))) {
     return { ok: true, hired: false, msg: log(s, j.test ? `Kamu ikut seleksi ${j.title} bersama ribuan pelamar, tapi nilaimu belum lolos passing grade.` : `Lamaranmu sebagai ${j.title} ditolak. "Kami akan menghubungi Anda kembali."`, "bad") };
   }
   if (s.job) log(s, `Kamu resign dari pekerjaan sebagai ${s.job.title}.`);
   s.job = { id: j.id, title: j.title, salary: Math.round(j.salary * (0.9 + rng() * 0.2)), years: 0, perf: 55, rank: 0, ...(j.term ? { term: j.term } : {}) };
   cleanupPeople(s);
   if (!["pkl", "kreator", "buruh_tani", "nelayan", "ojol", "penyanyi", "pembatik"].includes(j.id)) {
-    const boss = addPerson(s, rng, { role: "atasan", age: s.age + rint(rng, 8, 20), rel: 50, ethnic: rng() < 0.6 ? s.ethnic : pick(rng, Object.keys(ETHNIC)), extra: { jobId: j.id, job: "atasan" } });
-    for (let i = 0; i < 2; i++) addPerson(s, rng, { role: "rekan", age: s.age + rint(rng, -4, 6), rel: 50, ethnic: rng() < 0.6 ? s.ethnic : pick(rng, Object.keys(ETHNIC)), extra: { jobId: j.id, job: "rekan kerja" } });
+    const boss = addPerson(s, rng, { role: "atasan", age: s.age + rint(rng, 8, 20), rel: 50, ethnic: rng() < 0.6 ? s.ethnic : pick(rng, Object.keys(ETHNIC)), extra: { jobId: j.id, job: `atasan ${j.title.toLowerCase()}`, salary: Math.round(j.salary * 1.8) } });
+    for (let i = 0; i < 3; i++) addPerson(s, rng, { role: "rekan", age: s.age + rint(rng, -4, 6), rel: (ins?.jobId === j.id ? 58 : 50), ethnic: rng() < 0.6 ? s.ethnic : pick(rng, Object.keys(ETHNIC)), extra: { jobId: j.id, job: j.title, salary: Math.round(j.salary * (0.85 + rng() * 0.3)) } });
     void boss;
   }
-  return { ok: true, hired: true, msg: log(s, `Kamu diterima sebagai ${j.title} dengan gaji ${fmt(s.job.salary)}/bulan! ${bump(s, { bahagia: 8, nama: 2 })}`, "big") };
+  delete s.flags.ref;
+  return { ok: true, hired: true, msg: log(s, `Kamu diterima sebagai ${j.title} dengan gaji ${fmt(s.job.salary)}/bulan!${helped.length ? ` ${helped.join("; ")}.` : ""} ${bump(s, { bahagia: 8, nama: 2 })}`, "big") };
 }
 
 export const WORK_ACTIONS = [
@@ -878,6 +911,14 @@ export const WORK_ACTIONS = [
   { id: "santai", label: "Kerja santai saja", icon: "😴" },
   { id: "resign", label: "Resign", icon: "🚪" },
 ];
+
+/** How well-liked you are at work: boss relationship, coworkers and office reputation. */
+function officeStanding(s) {
+  const boss = people(s, "atasan")[0];
+  const mates = people(s, "rekan");
+  const avg = mates.length ? mates.reduce((t, p) => t + p.rel, 0) / mates.length : 50;
+  return ((boss?.rel ?? 50) - 50) / 150 + (avg - 50) / 300 + ((s.job?.rep ?? 50) - 50) / 150;
+}
 
 export function work(s, act, rng = Math.random) {
   if (!can(s) || !s.job) return { ok: false, msg: "Kamu belum bekerja." };
@@ -894,11 +935,11 @@ export function work(s, act, rng = Math.random) {
   else if (act === "promosi") {
     const j = JOBS.find((x) => x.id === s.job.id);
     if (j.noPromo || j.term || s.job.rank >= RANKS.length - 1) msg = "Tidak ada jenjang promosi lagi di posisimu.";
-    else if (chance(rng, (s.job.perf - 55) / 50 + s.job.years / 40 + (s.stats.karisma - 50) / 200)) { s.job.rank += 1; s.job.salary = Math.round(s.job.salary * 1.3); s.job.title = j.title + RANKS[s.job.rank]; s.job.perf = 55; msg = `Promosi disetujui! Kamu kini ${s.job.title}, gaji ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 8, nama: 4 })}`; }
+    else if (chance(rng, (s.job.perf - 55) / 50 + s.job.years / 40 + (s.stats.karisma - 50) / 200 + officeStanding(s))) { s.job.rank += 1; s.job.salary = Math.round(s.job.salary * 1.3); s.job.title = j.title + RANKS[s.job.rank]; s.job.perf = 55; msg = `Promosi disetujui! Kamu kini ${s.job.title}, gaji ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 8, nama: 4 })}`; }
     else { s.job.perf = clamp(s.job.perf - 5); msg = `"Belum saatnya," kata atasanmu. Tunjukkan kinerja lebih baik dulu. ${bump(s, { bahagia: -3 })}`; }
   }
   else if (act === "naik_gaji") {
-    if (chance(rng, (s.job.perf - 40) / 80)) { s.job.salary = Math.round(s.job.salary * 1.12); msg = `Permintaanmu disetujui! Gaji jadi ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 5 })}`; }
+    if (chance(rng, (s.job.perf - 40) / 80 + officeStanding(s) / 2)) { s.job.salary = Math.round(s.job.salary * 1.12); msg = `Permintaanmu disetujui! Gaji jadi ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 5 })}`; }
     else { s.job.perf = clamp(s.job.perf - 6); msg = `Atasan bilang "belum ada anggaran". ${bump(s, { bahagia: -3 })}`; }
   } else return { ok: false, msg: "Tidak dikenal." };
   delete s._scale;
@@ -1022,7 +1063,14 @@ export function manage(s, fn, ...args) {
   if (s.prison && !["setLifestyle", "sellBusiness"].includes(fn)) return { ok: false, msg: "Kamu sedang di dalam lapas. Bisnis berjalan tanpa pengawasanmu." };
   migrate(s);
   const { buyItem, sellItem, takeTrip, practiceHobby, cashHobby } = Life;
-  const map = { setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
+  const { joinClub, quitClub, practiceClub, schoolAct, officeAct } = Social;
+  if (fn === "startBusiness") {
+    const r = Biz.startBusiness(s, ...args);
+    const net = Social.network(s, 65).length;
+    if (r.ok && net >= 2) { const b = s.businesses.at(-1); b.rep = clamp(b.rep + Math.min(20, net * 2)); log(s, `${net} teman dan kenalan lama ikut mempromosikan ${b.name} dan jadi pelanggan pertama. Reputasi awal usahamu lebih baik.`, "good"); }
+    return r;
+  }
+  const map = { joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);

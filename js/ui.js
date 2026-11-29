@@ -8,7 +8,7 @@ import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
-  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life,
+  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social,
 } from "./engine.js";
 
 const SAVE = "hyrup.save.v1";
@@ -56,7 +56,7 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $toast.classList.remove("show"), 3600);
 }
-const roleOf = (p) => relLabel(S, p) ?? ROLE[p.role] ?? p.role;
+const roleOf = (p) => relLabel(S, p) ?? Social.socialLabel(p) ?? ROLE[p.role] ?? p.role;
 const ROLE = { kakek: "Kakek", nenek: "Nenek", paman: "Paman", bibi: "Bibi", sepupu: "Sepupu", ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
 const EVENT_IC = {
   lomba_17an: "🇮🇩", dbd: "🦟", sunat: "✂️", dibully: "😠", ekskul: "🏕️", tawuran: "🪨", naksir: "💌", minta_hp: "📱", kkn: "🏡",
@@ -188,7 +188,14 @@ function tabKerja() {
     <div class="sub" style="margin-top:6px">Latih lewat tab Kegiatan. Keahlian membuka pekerjaan seperti chef, penyanyi, atlet, dan kerja sampingan.</div>
     <div class="sub" style="margin-top:4px">Dokumen: SIM ${S.docs.sim ? "✅" : "—"} · Paspor ${S.docs.paspor ? "✅" : "—"}</div></div>`;
   const gigHtml = gigs.length ? `<div class="grid compact">${gigs.map((g) => `<button class="tile" data-gig="${g.id}" ${g.ok && !usedNow(`gig:${g.id}`) ? "" : "disabled"}><span class="ic">${g.icon}</span><b>${g.label}</b><span>${!g.ok ? g.reason : usedNow(`gig:${g.id}`) ? "Sudah diambil tahun ini" : `${rupiah(Math.max(0, g.pay[0]))}–${rupiah(g.pay[1])}`}</span></button>`).join("")}</div>` : "";
-  const tabs = segs("kerja", [["karier", "Karier"], ["lowongan", "Lowongan"], ["sampingan", "Sampingan"], ["keahlian", "Keahlian"]]);
+  const kerjaTabs = [["karier", "Karier"]];
+  if (cur && cur.stage !== "s2") kerjaTabs.push(["sekolah", cur.stage === "kuliah" ? "Kampus" : "Sekolah"]);
+  if (S.job) kerjaTabs.push(["kantor", "Kantor"]);
+  kerjaTabs.push(["lowongan", "Lowongan"], ["sampingan", "Sampingan"], ["keahlian", "Keahlian"]);
+  if (!kerjaTabs.some(([k]) => k === sub.kerja)) sub.kerja = "karier";
+  const tabs = segs("kerja", kerjaTabs);
+  if (sub.kerja === "sekolah") return `${tabs}${panelSekolah()}`;
+  if (sub.kerja === "kantor") return `${tabs}${panelKantor()}`;
   if (sub.kerja === "keahlian") return `${tabs}${skills}`;
   if (sub.kerja === "sampingan") return `${tabs}${gigHtml || `<p class="muted small">Kerja sampingan terbuka mulai usia 12.</p>`}`;
   if (sub.kerja === "lowongan") {
@@ -201,6 +208,46 @@ function tabKerja() {
   }
   return `${tabs}<div class="section-title">Pendidikan</div>${eduCard}
     <div class="section-title">Pekerjaan</div>${job}`;
+}
+
+// ---------- school & office social life ----------
+function panelSekolah() {
+  const sc = S.school;
+  const st = S.edu.current.stage;
+  const clubs = Social.clubList(S);
+  const mine = clubs.filter((c) => c.mine);
+  const mates = S.people.filter((p) => p.alive && p.role === "sekelas" && p.stage === st && !p.alumni);
+  const guru = S.people.find((p) => p.alive && p.role === "guru" && p.stage === st && !p.alumni);
+  const adm = Social.admissionBonus(S);
+  const acts = Social.schoolActs(S);
+  return `<div class="card"><div class="row" style="padding:0"><span style="font-size:26px">${st === "kuliah" ? "🏛️" : "🏫"}</span><div class="grow">
+      <div class="title">Popularitas: ${Social.popLabel(sc.pop)}</div><div class="meter"><i style="width:${sc.pop}%"></i></div>
+      <div class="sub">${sc.pop}/100 · ${mine.length ? mine.map((c) => `${c.mine.pos} ${c.label}`).join(", ") : "belum ikut ekskul"}${sc.achievements.length ? ` · ${sc.achievements.length} prestasi` : ""}</div></div></div></div>
+    <div class="section-title">Kegiatan di ${st === "kuliah" ? "kampus" : "sekolah"}</div>
+    <div class="grid compact">${acts.map((a) => `<button class="tile" data-m="schoolAct" data-args="${esc(JSON.stringify([a.id]))}"><span class="ic">${a.icon}</span><b>${a.label}</b>${(S.used?.[`sekolah:${a.id}`] ?? 0) >= 2 ? `<span>efek berkurang</span>` : ""}</button>`).join("")}</div>
+    <div class="section-title">Ekstrakurikuler ${mine.length ? `(${mine.length}/2)` : ""}</div>
+    ${mine.length ? `<div class="card">${mine.map((c) => `<div class="row"><span style="font-size:22px">${c.icon}</span><div class="grow"><div class="title">${c.label} <span class="muted small">${c.mine.pos}</span></div><div class="meter"><i style="width:${c.mine.lvl}%"></i></div><div class="sub">Level ${c.mine.lvl}/100 · lomba: ${esc(c.contest)}</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">${mbtn("Latihan", "practiceClub", [c.id], "")}${mbtn("Keluar", "quitClub", [c.id])}</div></div>`).join("")}</div>` : ""}
+    <details class="fold"${mine.length ? "" : " open"}><summary>${mine.length ? "Daftar ekskul lain" : "Pilih ekskul"}</summary>
+      <div class="grid compact" style="margin-top:8px">${clubs.filter((c) => !c.mine).map((c) => `<button class="tile" data-m="joinClub" data-args="${esc(JSON.stringify([c.id]))}" ${mine.length >= 2 ? "disabled" : ""}><span class="ic">${c.icon}</span><b>${c.label}</b></button>`).join("")}</div></details>
+    <div class="section-title">Orang-orang di ${st === "kuliah" ? "kampus" : "kelas"}</div>
+    <div class="card">${[guru, ...mates].filter(Boolean).map(personRow).join("") || `<div class="sub">Belum ada.</div>`}</div>
+    ${sc.achievements.length ? `<div class="section-title">Prestasi</div><div class="card"><div class="sub">${sc.achievements.map((a) => `🏅 ${esc(a.text)}`).join("<br>")}</div></div>` : ""}
+    <p class="muted small" style="margin-top:10px">Yang kamu bangun di sini terbawa ke masa depan: prestasi dan surat rekomendasi guru membantu masuk PTN dan dapat beasiswa${adm.score ? ` (saat ini +${adm.score} poin seleksi)` : ""}, jabatan di ekskul jadi nilai tambah di CV, dan teman yang tetap akrab setelah lulus bisa jadi "orang dalam" waktu kamu cari kerja.</p>`;
+}
+function panelKantor() {
+  const j = S.job;
+  j.rep ??= 50;
+  const boss = S.people.find((p) => p.alive && p.role === "atasan");
+  const mates = S.people.filter((p) => p.alive && p.role === "rekan");
+  return `<div class="card"><div class="row" style="padding:0"><span style="font-size:26px">🏢</span><div class="grow">
+      <div class="title">Reputasi kantor: ${Social.repLabel(j.rep)}</div><div class="meter"><i style="width:${j.rep}%"></i></div>
+      <div class="sub">${j.rep}/100 · kinerja ${Math.round(j.perf)}/100${boss ? ` · kedekatan dengan atasan ${boss.rel}/100` : ""}</div></div></div></div>
+    <div class="section-title">Kegiatan di kantor</div>
+    <div class="grid compact">${Social.OFFICE_ACTS.map((a) => `<button class="tile" data-m="officeAct" data-args="${esc(JSON.stringify([a.id]))}"><span class="ic">${a.icon}</span><b>${a.label}</b>${(S.used?.[`kantor:${a.id}`] ?? 0) >= 2 ? `<span>efek berkurang</span>` : ""}</button>`).join("")}</div>
+    <div class="section-title">Orang-orang di kantor</div>
+    <div class="card">${[boss, ...mates].filter(Boolean).map(personRow).join("") || `<div class="sub">Pekerjaanmu tidak punya atasan atau rekan tetap.</div>`}</div>
+    <p class="muted small" style="margin-top:10px">Kedekatan dengan atasan dan rekan, plus reputasimu, ikut menentukan promosi dan kenaikan gaji. Reputasi tinggi bisa mendatangkan tawaran dari perusahaan lain. Rekan yang tetap dekat setelah kamu pindah kerja tetap ada di jaringanmu dan bisa membantu di kemudian hari.</p>`;
 }
 
 function personRow(p) {
@@ -218,11 +265,13 @@ function tabRelasi() {
     ["Asmara & pasangan", ["pasangan", "pacar", "selingkuhan", "gebetan", "kenalan"]],
     ["Anak", ["anak"]],
     ["Teman", ["teman"]],
+    [S.edu.current?.stage === "kuliah" ? "Kampus" : "Sekolah", ["guru", "sekelas"], (p) => !p.alumni],
     ["Kantor", ["atasan", "rekan"]],
+    ["Jaringan & alumni", ["sekelas", "guru", "mantan_rekan"], (p) => p.alumni || p.role === "mantan_rekan"],
     ["Peliharaan", ["peliharaan"]],
   ];
-  const html = groups.map(([t, roles]) => {
-    const list = S.people.filter((p) => roles.includes(p.role)).sort((a, b) => Number(b.alive) - Number(a.alive) || roles.indexOf(a.role) - roles.indexOf(b.role) || (a.side ?? "").localeCompare(b.side ?? "") || b.age - a.age);
+  const html = groups.map(([t, roles, keep]) => {
+    const list = S.people.filter((p) => roles.includes(p.role) && (!keep || keep(p))).sort((a, b) => Number(b.alive) - Number(a.alive) || roles.indexOf(a.role) - roles.indexOf(b.role) || (a.side ?? "").localeCompare(b.side ?? "") || b.age - a.age);
     return list.length ? `<div class="section-title">${t}</div><div class="card">${list.map(personRow).join("")}</div>` : "";
   }).join("");
   return `${energyDots()}${html}${S.age >= 17 && !S.people.some((p) => p.alive && ["pasangan", "pacar"].includes(p.role)) ? `<p class="muted small" style="margin-top:14px">Cari jodoh lewat tab <b>Kegiatan</b>.</p>` : ""}`;

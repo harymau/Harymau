@@ -3,6 +3,8 @@
 // and get lost at the market, teenagers get acne and phones confiscated, adults get ticketed
 // and invited to dodgy investments, grandparents learn video calls.
 import { chance, pick, rint, rupiah } from "./util.js";
+import { EDU_RANK, JOBS } from "./data.js";
+import { network } from "./social.js";
 import { addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, sweetheart } from "./core.js";
 import { parentCall } from "./stories.js";
 
@@ -235,4 +237,39 @@ export const MORE_EVENTS = [
     auto: (s) => { kids(s).forEach((k) => (k.rel = Math.min(100, k.rel + 3))); return log(s, `Anakmu mengajarimu video call. Separuh waktu yang kelihatan cuma jidatmu, tapi kalian tertawa bareng. ${bump(s, { bahagia: 3 })}`); } },
   { id: "ultah_70", icon: "🎂", minAge: 70, maxAge: 70, weight: 40, once: true,
     auto: (s) => { const n = kids(s).length; return log(s, n ? `Anak dan cucu berkumpul merayakan ulang tahunmu yang ke-70. Ada tumpeng, foto keluarga, dan pidato yang bikin semua menangis. ${bump(s, { bahagia: 8 })}` : `Kamu merayakan ulang tahun ke-70 dengan makan bersama tetangga. ${bump(s, { bahagia: 4 })}`, "good"); } },
+
+  // ---------------- Relasi yang berbuah di masa depan ----------------
+  { id: "tawaran_teman", icon: "🤝", minAge: 21, maxAge: 55, weight: 3, when: (s) => !s.job && !s.edu.current && network(s, 65).some((p) => p.salary || p.contact),
+    prepare: (s, rng) => { const p = pick(rng, network(s, 65).filter((x) => x.salary || x.contact)); const j = JOBS.find((x) => x.id === (EDU_RANK[s.edu.level] >= 4 ? "staf" : "admin_gudang")); return { pid: p.id, name: p.name, who: p.role === "sekelas" ? `teman ${p.stage === "kuliah" ? "kuliah" : "sekolah"}mu` : p.role === "mantan_rekan" ? "mantan rekan kerjamu" : "kenalanmu", job: j.id, title: j.title, salary: j.salary }; },
+    text: (s, c) => `${c.name}, ${c.who}, menghubungimu: "Di kantorku lagi butuh ${c.title.toLowerCase()}. Mau aku rekomendasikan? Gajinya sekitar ${fmt(c.salary)}."`,
+    choices: [
+      { label: "Mau, makasih banget!", run: (s, rng, c) => { s.job = { id: c.job, title: c.title, salary: Math.round(c.salary * (0.95 + rng() * 0.1)), years: 0, perf: 58, rank: 0, rep: 55 }; const p = s.people.find((x) => x.id === c.pid); if (p) p.rel = Math.min(100, p.rel + 6); return log(s, `Berkat rekomendasi ${c.name}, kamu langsung diterima sebagai ${c.title}. Relasi yang kamu jaga selama ini terbayar. ${bump(s, { bahagia: 8 })}`, "big"); } },
+      { label: "Tolak dengan sopan", run: (s, rng, c) => log(s, `Kamu berterima kasih ke ${c.name}, tapi memilih mencari jalan sendiri.`) },
+    ] },
+  { id: "ajak_bisnis", icon: "💼", minAge: 24, maxAge: 60, weight: 1.5, when: (s) => s.money > 15e6 && network(s, 70).length > 0,
+    prepare: (s, rng) => { const p = pick(rng, network(s, 70)); return { pid: p.id, name: p.name, biz: pick(rng, ["kedai kopi", "jasa katering", "toko online", "laundry kiloan", "bengkel motor"]) }; },
+    text: (s, c) => `${c.name} mengajakmu patungan membuka ${c.biz}. Kamu diminta setor Rp 10 juta sebagai modal.`,
+    choices: [
+      { label: "Ikut patungan", run: (s, rng, c) => { pay(s, 10e6); const p = s.people.find((x) => x.id === c.pid); const good = chance(rng, 0.35 + (p?.rel ?? 60) / 300); if (good) { const n = rint(rng, 14, 30) * 1e6; earn(s, n); return log(s, `Usaha ${c.biz} bareng ${c.name} jalan. Tahun ini bagi hasilmu ${fmt(n)}. ${bump(s, { bahagia: 6 })}`, "good"); } if (p) p.rel = Math.max(0, p.rel - 15); return log(s, `Usaha ${c.biz} sepi pembeli dan tutup dalam setahun. Modalmu hilang, dan hubunganmu dengan ${c.name} jadi canggung. ${bump(s, { bahagia: -6 })}`, "bad"); } },
+      { label: "Tolak, modalnya buat yang lain", run: (s) => log(s, "Kamu menolak dengan halus. Bisnis bareng teman memang berisiko.") },
+    ] },
+  { id: "headhunter", icon: "🎯", minAge: 26, maxAge: 55, weight: 2, when: (s) => !!s.job && (s.job.rep ?? 50) >= 72 && !s.job.term,
+    text: (s) => `Reputasimu di kantor sampai ke perusahaan lain. Seorang headhunter menawarimu posisi ${s.job.title} di tempat baru dengan gaji 30% lebih tinggi.`,
+    choices: [
+      { label: "Terima tawaran", run: (s) => { s.job.salary = Math.round(s.job.salary * 1.3); s.job.rep = 55; s.job.years = 0; s.people.filter((p) => ["atasan", "rekan"].includes(p.role)).forEach((p) => { if (p.rel >= 60) { p.role = "mantan_rekan"; p.workedAt = p.jobId; delete p.jobId; } else p.gone = true; }); s.people = s.people.filter((p) => !p.gone); return log(s, `Kamu pindah kantor dengan gaji ${fmt(s.job.salary)}/bulan. Rekan-rekan yang dekat tetap jadi bagian jaringanmu. ${bump(s, { bahagia: 6, nama: 2 })}`, "big"); } },
+      { label: "Bertahan, minta kenaikan gaji", run: (s, rng) => { const boss = people(s, "atasan")[0]; if (chance(rng, 0.4 + ((boss?.rel ?? 50) - 50) / 100)) { s.job.salary = Math.round(s.job.salary * 1.15); return log(s, `Atasanmu tidak mau kehilanganmu. Gajimu naik jadi ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 4 })}`, "good"); } return log(s, "Kantor tidak menaikkan gajimu. Kamu bertahan karena sudah nyaman dengan timnya."); } },
+    ] },
+  { id: "mutasi", icon: "📦", minAge: 22, maxAge: 58, weight: 2, when: (s) => !!s.job && (s.job.rep ?? 50) < 28 && people(s, "atasan").length > 0,
+    auto: (s) => { s.job.rep = 45; people(s, "rekan").forEach((p) => (p.rel = Math.max(0, p.rel - 10))); return log(s, `Karena dianggap sulit bekerja sama, kamu dimutasi ke cabang di daerah terpencil. Rekan-rekan lama tidak banyak yang pamit. ${bump(s, { bahagia: -6, nama: -2 })}`, "bad"); } },
+  { id: "rekan_bela", icon: "🛡️", minAge: 20, maxAge: 58, weight: 1.5, when: (s) => !!s.job && people(s, "rekan").some((p) => p.rel >= 75),
+    auto: (s, rng) => { const p = pick(rng, people(s, "rekan").filter((x) => x.rel >= 75)); s.job.perf = Math.min(100, s.job.perf + 6); return log(s, `Waktu proyek timmu bermasalah, ${p.name} pasang badan dan menjelaskan ke atasan bahwa itu bukan salahmu. Punya rekan yang dekat memang penting. ${bump(s, { bahagia: 3 })}`, "good"); } },
+  { id: "guru_kabar", icon: "✉️", minAge: 22, maxAge: 70, weight: 1, when: (s) => s.people.some((p) => p.role === "guru" && p.alumni && p.alive),
+    auto: (s, rng) => { const g = pick(rng, s.people.filter((p) => p.role === "guru" && p.alumni && p.alive)); g.rel = Math.min(100, g.rel + 5); return log(s, `${g.name}, gurumu dulu, mengirim pesan setelah melihat kabarmu di media sosial: "Bangga sama kamu, Nak." ${bump(s, { bahagia: 4 })}`, "good"); } },
+  { id: "dibully_sekolah", icon: "😞", minAge: 9, maxAge: 17, weight: 2, when: (s) => !!s.edu.current && (s.school?.pop ?? 30) < 22,
+    text: () => "Beberapa anak di kelas terus mengejek dan mengucilkanmu.",
+    choices: [
+      { label: "Lapor ke guru BK", run: (s) => log(s, `Guru BK memanggil mereka. Ejekannya berkurang, walau kamu dicap "tukang ngadu". ${bump(s, { bahagia: 1 })}`) },
+      { label: "Cari teman di ekskul", run: (s) => { s.school.pop = Math.min(100, (s.school.pop ?? 20) + 8); return log(s, `Kamu menemukan teman-teman yang cocok di ekskul. Sekolah terasa lebih ramah. ${bump(s, { bahagia: 4 })} +8 Popularitas`, "good"); } },
+      { label: "Diam saja", run: (s) => log(s, `Kamu memendamnya sendiri. ${bump(s, { bahagia: -6, ilmu: -1 })}`, "bad") },
+    ] },
 ];

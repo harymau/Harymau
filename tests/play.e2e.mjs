@@ -63,6 +63,18 @@ await p.click('[data-sub="gaya:liburan"]');
 const trip = p.locator(".tile[data-trip]:not([disabled])").first();
 if (await trip.count()) { await trip.click(); await p.locator("[data-tripopt^='style:']").last().click(); await shot("08-liburan"); await p.click(".sheet [data-act='close']"); }
 await p.click('[data-sub="gaya:punya"]');
+// school / office social life
+await p.click('[data-tab="kerja"]');
+for (const k of ["sekolah", "kantor"]) {
+  const seg = p.locator(`[data-sub="kerja:${k}"]`);
+  if (!(await seg.count())) continue;
+  await seg.click();
+  const join = p.locator('[data-m="joinClub"]:not([disabled])').first();
+  if (await join.count()) { await join.click(); await p.locator('[data-m="practiceClub"]').first().click(); }
+  const act = p.locator('[data-m="schoolAct"], [data-m="officeAct"]').first();
+  if (await act.count()) await act.click();
+  await shot(`09-${k}`);
+}
 // the menu now opens from the avatar
 await p.click(".top [data-tab='menu']");
 await p.click(".sheet [data-act='close']");
