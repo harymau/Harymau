@@ -153,10 +153,12 @@ export const MAJORS = [
   { id: "hukum", label: "Hukum", minIlmu: 58 },
   { id: "pertanian", label: "Agroteknologi", minIlmu: 42 },
   { id: "dkv", label: "Desain Komunikasi Visual", minIlmu: 48 },
+  { id: "sipil", label: "Teknik Sipil & Arsitektur", minIlmu: 60 },
+  { id: "komunikasi", label: "Ilmu Komunikasi", minIlmu: 50 },
 ];
 
-export const EDU_RANK = { none: 0, sd: 1, smp: 2, sma: 3, s1: 4 };
-export const EDU_LABEL = { none: "Belum sekolah", sd: "Lulus SD", smp: "Lulus SMP", sma: "Lulus SMA/SMK", s1: "Sarjana (S1)" };
+export const EDU_RANK = { none: 0, sd: 1, smp: 2, sma: 3, s1: 4, s2: 5 };
+export const EDU_LABEL = { none: "Belum sekolah", sd: "Lulus SD", smp: "Lulus SMP", sma: "Lulus SMA/SMK", s1: "Sarjana (S1)", s2: "Magister (S2)" };
 
 // ---- Jobs (monthly salary in Rupiah) --------------------------------------------
 export const JOBS = [
@@ -181,6 +183,23 @@ export const JOBS = [
   { id: "pengacara", title: "Pengacara", salary: 14e6, edu: "s1", minAge: 24, ilmu: 65, major: "hukum", nama: 2 },
   { id: "penyuluh", title: "Penyuluh pertanian", salary: 5e6, edu: "s1", minAge: 22, ilmu: 40, major: "pertanian", nama: 3 },
   { id: "asn", title: "ASN pemda", salary: 6.5e6, edu: "s1", minAge: 21, ilmu: 58, test: true, nama: 3 },
+  // Selection-based & talent-based careers
+  { id: "polisi", title: "Polisi (Bintara Polri)", salary: 5.4e6, edu: "sma", minAge: 18, maxAge: 23, ilmu: 45, minSehat: 70, test: true, sehatCost: 2, nama: 3 },
+  { id: "tni", title: "Prajurit TNI", salary: 5.1e6, edu: "sma", minAge: 18, maxAge: 23, ilmu: 40, minSehat: 75, test: true, sehatCost: 3, nama: 3 },
+  { id: "barista", title: "Barista kedai kopi", salary: 3.7e6, edu: "sma", minAge: 17, ilmu: 10, sehatCost: 1 },
+  { id: "montir", title: "Montir bengkel", salary: 4.2e6, edu: "sma", minAge: 17, ilmu: 15, sehatCost: 2 },
+  { id: "sopir_truk", title: "Sopir truk ekspedisi", salary: 5e6, edu: "smp", minAge: 21, ilmu: 0, sehatCost: 4, needs: "sim" },
+  { id: "chef", title: "Chef restoran", salary: 5.8e6, edu: "sma", minAge: 18, ilmu: 20, skill: ["masak", 50], sehatCost: 2 },
+  { id: "pembatik", title: "Perajin batik", salary: 3.4e6, edu: "none", minAge: 16, ilmu: 0, skill: ["seni", 45], nama: 2 },
+  { id: "penyanyi", title: "Penyanyi dangdut", salary: 5e6, edu: "none", minAge: 16, ilmu: 0, skill: ["musik", 60], volatile: 0.9, nama: 3 },
+  { id: "atlet", title: "Pemain sepak bola Liga", salary: 18e6, edu: "none", minAge: 17, maxAge: 30, ilmu: 0, skill: ["bola", 65], minSehat: 75, test: true, volatile: 0.3, sehatCost: 4, nama: 4 },
+  { id: "wartawan", title: "Wartawan", salary: 6e6, edu: "s1", minAge: 21, ilmu: 50, nama: 2 },
+  { id: "humas", title: "Staf humas & media sosial", salary: 7e6, edu: "s1", minAge: 21, ilmu: 45, major: "komunikasi" },
+  { id: "akuntan", title: "Akuntan", salary: 9e6, edu: "s1", minAge: 22, ilmu: 60, major: "ekonomi" },
+  { id: "arsitek", title: "Arsitek", salary: 11e6, edu: "s1", minAge: 22, ilmu: 62, major: "sipil" },
+  { id: "dosen", title: "Dosen", salary: 9.5e6, edu: "s2", minAge: 24, ilmu: 70, test: true, nama: 5 },
+  { id: "peneliti", title: "Peneliti lembaga riset", salary: 11e6, edu: "s2", minAge: 24, ilmu: 78, test: true, nama: 4 },
+  { id: "dprd", title: "Anggota DPRD", salary: 25e6, edu: "sma", minAge: 25, ilmu: 40, minNama: 75, campaign: 250e6, nama: 6, term: 5 },
   { id: "kreator", title: "Kreator konten", salary: 1.5e6, edu: "none", minAge: 17, ilmu: 0, volatile: 1.0, viral: true },
 ];
 
@@ -199,3 +218,16 @@ export const ASSETS = [
 ];
 
 export const SAVINGS_RATE = 0.03; // yearly interest on cash, roughly a deposit rate
+
+// ---- Skills (talents trained through activities) -----------------------------------
+export const SKILLS = { musik: "Musik", bola: "Sepak bola", masak: "Memasak", seni: "Seni & batik", kode: "Coding" };
+
+// ---- Pets --------------------------------------------------------------------------------
+export const PETS = [
+  { id: "kucing", label: "Kucing kampung", price: 0, upkeep: 0.6e6, life: [12, 17], names: ["Oyen", "Belang", "Mochi", "Kitty", "Bule"] },
+  { id: "anggora", label: "Kucing anggora", price: 2.5e6, upkeep: 1.5e6, life: [12, 16], names: ["Snowy", "Luna", "Cimol", "Kapas"] },
+  { id: "ayam", label: "Ayam jago", price: 0.6e6, upkeep: 0.3e6, life: [6, 10], names: ["Jalu", "Si Jambul", "Bangkok", "Kukuruyuk"] },
+  { id: "lovebird", label: "Burung lovebird", price: 0.8e6, upkeep: 0.4e6, life: [10, 15], names: ["Cuit", "Kenari", "Pipit", "Lolo"] },
+  { id: "cupang", label: "Ikan cupang", price: 75000, upkeep: 50000, life: [2, 4], names: ["Nemo", "Merah", "Halfmoon", "Si Gagah"] },
+  { id: "anjing", label: "Anjing", price: 1.5e6, upkeep: 2e6, life: [10, 15], names: ["Bruno", "Blacky", "Doggy", "Moli"] },
+];

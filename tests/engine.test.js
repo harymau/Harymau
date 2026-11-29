@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { seeded } from "../js/util.js";
-import { newLife, ageUp, choose, doAction, availableActions, jobBoard, applyJob, personActions, interact, shop, buy, work, obituary } from "../js/engine.js";
+import { newLife, ageUp, choose, doAction, availableActions, jobBoard, applyJob, personActions, interact, shop, buy, work, obituary, gigBoard, gig, adopt, PETS, WORK_ACTIONS } from "../js/engine.js";
 import { weton } from "../js/data.js";
 
 function playLife(seed) {
@@ -16,12 +16,16 @@ function playLife(seed) {
     for (let i = 0; i < 3 && acts.length; i++) doAction(s, acts[Math.floor(rng() * acts.length)].id, rng);
     const jobs = jobBoard(s).filter((j) => j.ok);
     if (!s.job && jobs.length && rng() < 0.6) applyJob(s, jobs[Math.floor(rng() * jobs.length)].id, rng);
-    if (s.job && rng() < 0.3) work(s, ["lembur", "rajin", "naik_gaji"][Math.floor(rng() * 3)], rng);
+    const wa = WORK_ACTIONS.filter((w) => w.id !== "resign");
+    if (s.job && rng() < 0.4) work(s, wa[Math.floor(rng() * wa.length)].id, rng);
+    const gigs = gigBoard(s).filter((g) => g.ok);
+    if (gigs.length && rng() < 0.4) gig(s, gigs[Math.floor(rng() * gigs.length)].id, rng);
+    if (rng() < 0.05) adopt(s, PETS[Math.floor(rng() * PETS.length)].id, rng);
     const ppl = s.people.filter((p) => p.alive && !["mantan"].includes(p.role));
     if (ppl.length) {
       const p = ppl[Math.floor(rng() * ppl.length)];
-      const pa = personActions(s, p).filter((a) => !["cerai", "putus", "debat"].includes(a.id));
-      interact(s, p.id, pa[Math.floor(rng() * pa.length)].id, rng);
+      const pa = personActions(s, p).filter((a) => !["cerai", "putus", "debat", "lepas"].includes(a.id));
+      for (let k = 0; k < 2; k++) interact(s, p.id, pa[Math.floor(rng() * pa.length)].id, rng);
     }
     const buyable = shop(s).filter((a) => a.ok);
     if (buyable.length && rng() < 0.15) buy(s, buyable[Math.floor(rng() * buyable.length)].id);
@@ -42,7 +46,7 @@ test("300 random lives play to the end without errors", () => {
     assert.ok(s.age < 120);
     ages.push(s.age);
     if (s.people.some((p) => p.role === "pasangan")) married++;
-    if (s.edu.level === "s1") graduates++;
+    if (["s1", "s2"].includes(s.edu.level)) graduates++;
     kids += s.people.filter((p) => p.role === "anak").length;
     const o = obituary(s);
     assert.ok(o.name && o.years);
@@ -84,4 +88,32 @@ test("cannot advance with a pending choice", () => {
   const s = newLife({}, rng);
   for (let i = 0; i < 40 && !s.queue.length; i++) ageUp(s, rng);
   if (s.queue.length) assert.throws(() => ageUp(s, rng));
+});
+
+test("every action, gig and person action can run without throwing", () => {
+  const rng = seeded(99);
+  for (let seed = 0; seed < 30; seed++) {
+    const s = newLife({}, seeded(seed));
+    while (s.alive && s.age < 60) {
+      while (s.queue.length) choose(s, 0, rng);
+      if (!s.alive) break;
+      s.money += 50e6; // let every paid option run
+      for (const a of availableActions(s)) { s.energy = 6; doAction(s, a.id, rng); }
+      for (const g of gigBoard(s).filter((x) => x.ok)) { s.energy = 6; gig(s, g.id, rng); }
+      for (const p of s.people.filter((x) => x.alive)) for (const a of personActions(s, p)) { if (["lepas", "cerai", "putus", "lamar"].includes(a.id)) continue; s.energy = 6; interact(s, p.id, a.id, rng); }
+      while (s.queue.length) choose(s, 0, rng);
+      if (s.alive) ageUp(s, rng);
+    }
+  }
+});
+
+test("talent jobs unlock with skills; selection jobs check health", () => {
+  const s = newLife({ ethnic: "jawa" }, seeded(3));
+  s.age = 20; s.edu.level = "sma";
+  const b = (id) => jobBoard(s).find((j) => j.id === id);
+  assert.match(b("penyanyi").reason, /Musik/);
+  s.skills.musik = 70;
+  assert.equal(b("penyanyi").ok, true);
+  s.stats.sehat = 50;
+  assert.match(b("polisi").reason, /Sehat/);
 });

@@ -5,6 +5,7 @@ import { STAT_KEYS, STAT_LABEL, lifeStage, netWorth, currentYear } from "./core.
 import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary,
+  CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
 } from "./engine.js";
 
 const SAVE = "urip.save.v1";
@@ -14,6 +15,7 @@ const $modal = document.getElementById("modal-root");
 const $toast = document.getElementById("toast");
 
 let S = load();
+if (S) migrate(S);
 let tab = "hidup";
 let sheet = null; // { kind: "person", id } | { kind: "menu" } | { kind: "graves" }
 let startForm = { name: "", gender: "", ethnic: "", place: "" };
@@ -46,7 +48,7 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $toast.classList.remove("show"), 3600);
 }
-const ROLE = { ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan" };
+const ROLE = { ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
 const EVENT_IC = {
   lomba_17an: "🇮🇩", dbd: "🦟", sunat: "✂️", dibully: "😠", ekskul: "🏕️", tawuran: "🪨", naksir: "💌", minta_hp: "📱", kkn: "🏡",
   mama_minta_pulsa: "📩", pinjol: "💸", kondangan: "💐", kapan_nikah: "👵", viral: "📹", mlm: "🧴", pinjam_uang: "🤲", reuni: "🎓",
@@ -55,7 +57,7 @@ const EVENT_IC = {
 
 const ICONS = {
   hidup: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
-  kegiatan: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 3v4M17 5h4"/>',
+  kegiatan: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   kerja: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   relasi: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   harta: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16.5" cy="13.5" r="1.3"/>',
@@ -72,7 +74,7 @@ function renderStart() {
   $app.innerHTML = `
     <section class="hero">
       ${bubbles([["72%", "38px", 92, 0], ["86%", "150px", 40, 1.5], ["60%", "190px", 24, 3]])}
-      <p class="eyebrow glass">✦ Simulasi hidup Nusantara</p>
+      <p class="eyebrow glass">Simulasi hidup Nusantara</p>
       <h1 class="serif">Urip<span>.</span></h1>
       <p>Lahir dengan weton, sekolah, ikut lomba 17-an, merantau, kondangan, menikah dengan adat, mudik, sampai jadi kakek-nenek. Satu ketukan = satu tahun hidup.</p>
       ${cont ? `<button class="btn gold block" data-act="continue" style="margin-top:8px">Lanjutkan hidup ${esc(S.name)} (${S.age} th)</button>` : ""}
@@ -91,7 +93,7 @@ function renderStart() {
       <div class="field"><label for="f-place">Kota kelahiran</label>
         <select id="f-place" ${e ? "" : "disabled"}><option value="">Acak</option>${e ? ETHNIC[e].places.map((p) => `<option ${p === startForm.place ? "selected" : ""}>${p}</option>`).join("") : ""}</select>
       </div>
-      <button class="btn block" type="submit">✨ Mulai hidup</button>
+      <button class="btn block" type="submit">Mulai hidup</button>
       ${g.length ? `<button class="btn ghost block" type="button" data-act="graves">🪦 Riwayat ${g.length} kehidupan sebelumnya</button>` : ""}
     </form>
     <footer class="credit">Semua tokoh dan kejadian fiktif. Weton & adat ditampilkan sebagai tradisi budaya, bukan kepastian.</footer>`;
@@ -128,26 +130,37 @@ function tabKegiatan() {
   const acts = availableActions(S);
   return `${energyDots()}
     ${S.sick ? `<div class="card" style="margin-top:12px;border-color:var(--rose)"><b>🤒 Sedang sakit: ${esc(S.sick.name)}</b><div class="small muted">Berobat sebelum makin parah.</div></div>` : ""}
-    <div class="section-title">Kegiatan</div>
-    <div class="grid">${acts.map((a) => `<button class="tile" data-do="${a.id}" ${S.energy <= 0 || (a.cost && S.money < a.cost) ? "disabled" : ""}>
-        <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.cost ? rupiah(a.cost) : "Gratis"}</span></button>`).join("")}</div>
+    ${CATEGORIES.map(([cat, title]) => {
+      const list = acts.filter((a) => a.cat === cat);
+      if (!list.length) return "";
+      const extra = cat === "medsos" ? `<div class="card" style="margin-bottom:10px"><div class="row" style="padding:0"><span style="font-size:24px">📱</span><div class="grow"><div class="title">${formatFollowers(S.social.followers)} pengikut</div><div class="sub">${S.social.followers >= 10000 ? "Sudah bisa terima endorse" : S.social.followers >= 500 ? "Sudah bisa live streaming · endorse mulai 10 rb pengikut" : "Live mulai 500 pengikut · endorse mulai 10 rb"}. Rutin posting agar tidak turun.</div></div></div></div>` : "";
+      return `<div class="section-title">${title}</div>${extra}<div class="grid">${list.map((a) => `<button class="tile" data-do="${a.id}" ${S.energy <= 0 || (a.cost && S.money < a.cost) ? "disabled" : ""}>
+        <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.cost ? rupiah(a.cost) : "Gratis"}</span></button>`).join("")}</div>`;
+    }).join("")}
     ${S.age < 5 ? `<p class="muted small" style="margin-top:14px">Masih balita — tekan <b>Satu Tahun</b> untuk tumbuh besar.</p>` : ""}`;
 }
 
 function tabKerja() {
   const cur = S.edu.current;
   const eduCard = cur
-    ? `<div class="card"><div class="row"><span style="font-size:26px">🏫</span><div class="grow"><div class="title">${cur.stage === "kuliah" ? `Kuliah ${MAJORS.find((m) => m.id === cur.major).label} (${cur.campus})` : `Sekolah ${SCHOOL[cur.stage].label}`}</div><div class="sub">${cur.yearsLeft} tahun lagi · Pendidikan terakhir: ${EDU_LABEL[S.edu.level]}</div></div></div></div>`
+    ? `<div class="card"><div class="row"><span style="font-size:26px">🏫</span><div class="grow"><div class="title">${cur.stage === "kuliah" ? `Kuliah ${MAJORS.find((m) => m.id === cur.major).label} (${cur.campus})` : cur.stage === "s2" ? `Kuliah S2 (${cur.campus})` : `Sekolah ${SCHOOL[cur.stage].label}`}</div><div class="sub">${cur.yearsLeft} tahun lagi · Pendidikan terakhir: ${EDU_LABEL[S.edu.level]}</div></div></div></div>`
     : `<div class="card"><div class="row"><span style="font-size:26px">🎓</span><div class="grow"><div class="title">${EDU_LABEL[S.edu.level]}</div><div class="sub">${S.edu.major ? `Jurusan ${MAJORS.find((m) => m.id === S.edu.major).label}` : S.age < 7 ? "Mulai SD di usia 7" : "Tidak sedang sekolah"}</div></div></div></div>`;
   const job = S.job
     ? `<div class="card"><div class="row"><span style="font-size:26px">💼</span><div class="grow"><div class="title">${esc(S.job.title)}</div><div class="sub">${rupiah(S.job.salary)}/bulan · ${S.job.years} tahun</div><div class="meter"><i style="width:${S.job.perf}%"></i></div><div class="sub">Kinerja ${Math.round(S.job.perf)}/100</div></div></div>
         <div class="grid" style="margin-top:8px">${WORK_ACTIONS.map((w) => `<button class="tile" style="min-height:58px" data-work="${w.id}" ${w.id !== "resign" && S.energy <= 0 ? "disabled" : ""}><span class="ic">${w.icon}</span><b>${w.label}</b></button>`).join("")}</div></div>`
     : `<div class="card muted">Belum bekerja.${S.pension ? ` Uang pensiun ${rupiah(S.pension)}/bulan.` : ""}</div>`;
   const board = S.age >= 15 ? jobBoard(S) : [];
+  const gigs = S.age >= 12 ? gigBoard(S) : [];
+  const skills = `<div class="card">${Object.entries(SKILLS).map(([k, l]) => `<div class="row" style="padding:6px 0"><div class="grow"><div class="sub" style="display:flex;justify-content:space-between"><span>${l}</span><b>${S.skills[k] ?? 0}</b></div><div class="meter"><i style="width:${S.skills[k] ?? 0}%"></i></div></div></div>`).join("")}
+    <div class="sub" style="margin-top:6px">Latih lewat tab Kegiatan. Keahlian membuka pekerjaan seperti chef, penyanyi, atlet, dan kerja sampingan.</div>
+    <div class="sub" style="margin-top:4px">Dokumen: SIM ${S.docs.sim ? "✅" : "—"} · Paspor ${S.docs.paspor ? "✅" : "—"}</div></div>`;
+  const gigHtml = gigs.length ? `<div class="section-title">Kerja sampingan</div><div class="grid">${gigs.map((g) => `<button class="tile" data-gig="${g.id}" ${g.ok && S.energy > 0 ? "" : "disabled"}><span class="ic">${g.icon}</span><b>${g.label}</b><span>${g.ok ? `${rupiah(Math.max(0, g.pay[0]))}–${rupiah(g.pay[1])}` : g.reason}</span></button>`).join("")}</div>` : "";
   return `<div class="section-title">Pendidikan</div>${eduCard}
     <div class="section-title">Pekerjaan</div>${job}
+    <div class="section-title">Keahlian</div>${skills}
+    ${gigHtml}
     ${board.length ? `<div class="section-title">Lowongan</div><div class="card">${board.map((j) => `
-      <div class="row"><div class="grow"><div class="title">${j.title}</div><div class="sub">${rupiah(j.salary)}/bln${j.test ? " · lewat seleksi" : ""}${j.reason ? ` · <span style="color:var(--rose)">${j.reason}</span>` : ""}</div></div>
+      <div class="row"><div class="grow"><div class="title">${j.title}</div><div class="sub">${rupiah(j.salary)}/bln${j.test ? " · lewat seleksi" : ""}${j.campaign ? " · lewat pemilu" : ""}${j.reason ? ` · <span style="color:var(--rose)">${j.reason}</span>` : ""}</div></div>
       <button class="btn ${j.ok ? "" : "ghost"}" data-apply="${j.id}" ${j.ok ? "" : "disabled"}>Lamar</button></div>`).join("")}</div>` : `<p class="muted small" style="margin-top:12px">Lowongan kerja terbuka mulai usia 15.</p>`}`;
 }
 
@@ -165,6 +178,8 @@ function tabRelasi() {
     ["Asmara & pasangan", ["pasangan", "pacar", "gebetan", "kenalan"]],
     ["Anak", ["anak"]],
     ["Teman", ["teman"]],
+    ["Kantor", ["atasan", "rekan"]],
+    ["Peliharaan", ["peliharaan"]],
   ];
   const html = groups.map(([t, roles]) => {
     const list = S.people.filter((p) => roles.includes(p.role)).sort((a, b) => Number(b.alive) - Number(a.alive));
@@ -186,7 +201,11 @@ function tabHarta() {
     <div class="section-title">Beli</div>
     <div class="card">${items.map((a) => `
       <div class="row"><div class="grow"><div class="title">${a.label}</div><div class="sub">${rupiah(a.price)}${a.business ? ` · usaha ±${rupiah(a.business.income)}/bln` : ""}${a.depreciate < 0 ? " · nilainya cenderung naik" : ""}${S.age < a.minAge ? ` · min. usia ${a.minAge}` : a.ok && a.credit ? " · bisa kredit DP 20%" : ""}</div></div>
-      <button class="btn ${a.ok ? "" : "ghost"}" data-buy="${a.id}" ${a.ok ? "" : "disabled"}>Beli</button></div>`).join("")}</div>`;
+      <button class="btn ${a.ok ? "" : "ghost"}" data-buy="${a.id}" ${a.ok ? "" : "disabled"}>Beli</button></div>`).join("")}</div>
+    <div class="section-title">Hewan peliharaan</div>
+    <div class="card">${PETS.map((pt) => `
+      <div class="row"><div class="grow"><div class="title">${pt.label}</div><div class="sub">${pt.price ? rupiah(pt.price) : "Adopsi gratis"} · biaya rawat ±${rupiah(pt.upkeep)}/th</div></div>
+      <button class="btn ${S.age >= 6 && (!pt.price || S.money >= pt.price) ? "" : "ghost"}" data-adopt="${pt.id}" ${S.age >= 6 && (!pt.price || S.money >= pt.price) ? "" : "disabled"}>${pt.price ? "Beli" : "Adopsi"}</button></div>`).join("")}</div>`;
 }
 
 function statsDock() {
@@ -221,7 +240,7 @@ function renderDeath() {
       <dt>Warisan</dt><dd>${rupiah(o.worth)}</dd>
     </dl></div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-      <button class="btn block" data-act="new">✨ Mulai hidup baru</button>
+      <button class="btn block" data-act="new">Mulai hidup baru</button>
       <button class="btn ghost block" data-act="readlife">📖 Baca kisah hidupnya</button>
     </div></section>`;
 }
@@ -232,7 +251,7 @@ function renderModal() {
     const q = S.queue[0];
     $toast.classList.remove("show"); // never cover a new question with the previous result
     $modal.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true">
-      <div class="event-ic">${EVENT_IC[q.id] ?? "✨"}</div>
+      <div class="event-ic">${EVENT_IC[q.id] ?? "📅"}</div>
       <p class="small muted" style="margin:0 0 4px">Usia ${S.age} · ${currentYear(S)}</p>
       <p class="lead">${esc(q.text)}</p>
       <div class="choices">${q.choices.map((c, i) => `<button class="choice" data-choose="${i}">${esc(c)}</button>`).join("")}</div>
@@ -286,7 +305,7 @@ function afterChange(msg) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-gig],[data-adopt]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
@@ -302,6 +321,8 @@ document.addEventListener("click", (ev) => {
   if (d.work) { const r = work(S, d.work); afterChange(r.msg); return; }
   if (d.buy) { const r = buy(S, d.buy); afterChange(r.msg); return; }
   if (d.sell) { const r = sell(S, d.sell); afterChange(r.msg); return; }
+  if (d.gig) { const r = gig(S, d.gig); afterChange(r.msg); return; }
+  if (d.adopt) { const r = adopt(S, d.adopt); afterChange(r.msg); return; }
   switch (d.act) {
     case "ageup": {
       if (!S.alive || S.queue.length) return;

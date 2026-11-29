@@ -5,8 +5,11 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 - Lahir di keluarga Jawa, Sunda, Batak, Minang, Bugis, Bali, Betawi, atau Tionghoa-Indonesia. Nama mengikuti adat: urutan kelahiran Bali (Wayan, Made, Nyoman, Ketut), marga Batak, dan seterusnya.
 - Weton dan neptu dihitung dari tanggal lahir. Bisa juga cek "weton jodoh" (ditampilkan sebagai tradisi, bukan kepastian).
 - Sekolah SD → SMP → SMA/SMK, lalu kuliah (PTN/swasta, beasiswa KIP), BLK, atau merantau.
-- Kerja: ojol, guru honorer, ASN lewat seleksi, programmer, pekerja migran, kreator konten, dan lainnya. Ada lembur, naik jabatan, PHK, THR, dan pensiun.
-- Relasi: orang tua, saudara, teman, gebetan, ta'aruf, lamaran dengan adat masing-masing suku (uang panai, sinamot, seserahan, baralek…), anak, cucu.
+- Kerja: sekitar 38 profesi. Ada yang lewat seleksi (ASN, Polri, TNI, dosen), yang butuh bakat (penyanyi dangdut, atlet, chef, perajin batik), dan nyaleg DPRD lewat pemilu. Ada atasan dan rekan kerja, lembur, pelatihan, cuti, minta promosi, PHK, THR, dan pensiun.
+- Kerja sampingan: jaga warung, jualan takjil, ngamen, les privat, MC kondangan, katering, desain, bikin website, dan lainnya.
+- Keahlian: musik, sepak bola, memasak, seni/batik, coding. Dilatih lewat kegiatan, lalu membuka pekerjaan.
+- Sekitar 50 kegiatan dalam 7 kategori: kesehatan (gym, check-up, psikolog), belajar (OSIS, olimpiade, aksara daerah, S2), hiburan (permainan tradisional, wayang, karaoke, mancing, liburan ke luar negeri), warga (ronda, karang taruna, arisan, donor darah), cinta (aplikasi kencan, ta'aruf, adopsi), media sosial (posting, live, endorse), dan urusan (SIM, paspor, pindah kota).
+- Relasi: orang tua, saudara, teman, gebetan, ta'aruf, lamaran dengan adat masing-masing suku (uang panai, sinamot, seserahan, baralek…), bulan madu, anak (dongeng rakyat, ajari PR), cucu, dan hewan peliharaan.
 - Kejadian acak: lomba 17-an, sunatan, tawuran, KKN, "mama minta pulsa", pinjol, kondangan, "kapan nikah?", banjir, gempa, viral, arisan, dan lainnya.
 - Harta: motor, mobil, emas, tanah, rumah, warung kopi, kos-kosan, kredit dengan DP 20%.
 
