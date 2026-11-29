@@ -8,7 +8,7 @@ import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
-  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs,
+  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs, Edu, Careers,
 } from "./engine.js";
 
 const SAVE = "hyrup.save.v1";
@@ -210,11 +210,13 @@ function tabKerja() {
   if (S.prison) return `<div class="card" style="margin-top:4px"><b>🔒 Kamu sedang menjalani hukuman.</b><div class="sub" style="margin-top:6px">Pekerjaan lama sudah diputus. Setelah bebas, pekerjaan yang butuh SKCK (ASN, aparat, bank, hukum, penerbangan) tertutup, tapi pekerjaan informal dan usaha sendiri tetap terbuka. Manfaatkan pelatihan kerja di lapas.</div></div>`;
   const cur = S.edu.current;
   const eduCard = cur
-    ? `<div class="card"><div class="row"><span style="font-size:26px">🏫</span><div class="grow"><div class="title">${cur.stage === "kuliah" ? `Kuliah ${MAJORS.find((m) => m.id === cur.major).label} (${cur.campus})` : cur.stage === "s2" ? `Kuliah S2 (${cur.campus})` : `Sekolah ${SCHOOL[cur.stage].label}`}</div><div class="sub">${cur.yearsLeft} tahun lagi · Pendidikan terakhir: ${EDU_LABEL[S.edu.level]}</div></div></div></div>`
+    ? `<div class="card"><div class="row"><span style="font-size:26px">🏫</span><div class="grow"><div class="title">${cur.stage === "kuliah" ? `Kuliah ${MAJORS.find((m) => m.id === cur.major).label} (${cur.campus})` : Edu.isPostgrad(cur.stage) ? `${Edu.PROGRAM[cur.stage].label} (${cur.campus})` : `Sekolah ${SCHOOL[cur.stage].label}`}</div><div class="sub">${cur.yearsLeft} tahun lagi · Pendidikan terakhir: ${EDU_LABEL[S.edu.level]}${cur.ipk ? ` · IPK ${String(cur.ipk).replace(".", ",")}` : cur.grades?.length ? ` · rapor terakhir ${cur.grades.at(-1)}` : ""}${cur.probation ? " · ⚠️ masa percobaan" : ""}</div></div></div>
+        ${S.age >= 15 ? `<div style="margin-top:8px">${mbtn("Berhenti sekolah/kuliah", "dropOut", [])}</div>` : ""}</div>`
     : `<div class="card"><div class="row"><span style="font-size:26px">🎓</span><div class="grow"><div class="title">${EDU_LABEL[S.edu.level]}</div><div class="sub">${S.edu.major ? `Jurusan ${MAJORS.find((m) => m.id === S.edu.major).label}` : S.age < 7 ? "Mulai SD di usia 7" : "Tidak sedang sekolah"}</div></div></div></div>`;
   const job = S.job
     ? `<div class="card"><div class="row"><span style="font-size:26px">💼</span><div class="grow"><div class="title">${esc(S.job.title)}</div><div class="sub">${rupiah(S.job.salary)}/bulan · ${S.job.years} tahun</div><div class="meter"><i style="width:${S.job.perf}%"></i></div><div class="sub">Kinerja ${Math.round(S.job.perf)}/100</div></div></div>
-        <div class="grid" style="margin-top:8px">${WORK_ACTIONS.map((w) => `<button class="tile" style="min-height:58px" data-work="${w.id}" ${["lembur", "naik_gaji", "promosi"].includes(w.id) && usedNow(`work:${w.id}`) ? "disabled" : ""}><span class="ic">${w.icon}</span><b>${w.label}</b></button>`).join("")}</div></div>`
+        ${S.job.special ? `<div class="sub" style="margin-top:8px">Karier khusus: kelola di tab <b>Karier khusus</b>.</div><div style="margin-top:8px"><button class="btn ghost" data-work="resign">Berhenti dari karier ini</button></div>` : ""}
+        <div class="grid" style="margin-top:8px;${S.job.special ? "display:none" : ""}">${WORK_ACTIONS.map((w) => `<button class="tile" style="min-height:58px" data-work="${w.id}" ${["lembur", "naik_gaji", "promosi"].includes(w.id) && usedNow(`work:${w.id}`) ? "disabled" : ""}><span class="ic">${w.icon}</span><b>${w.label}</b></button>`).join("")}</div></div>`
     : `<div class="card muted">Belum bekerja.${S.pension ? ` Uang pensiun ${rupiah(S.pension)}/bulan.` : ""}</div>`;
   const board = S.age >= 15 ? jobBoard(S) : [];
   const gigs = S.age >= 12 ? gigBoard(S) : [];
@@ -225,11 +227,12 @@ function tabKerja() {
   const kerjaTabs = [["karier", "Karier"]];
   if (cur && cur.stage !== "s2") kerjaTabs.push(["sekolah", cur.stage === "kuliah" ? "Kampus" : "Sekolah"]);
   if (S.job) kerjaTabs.push(["kantor", "Kantor"]);
-  kerjaTabs.push(["lowongan", "Lowongan"], ["sampingan", "Sampingan"], ["keahlian", "Keahlian"]);
+  kerjaTabs.push(["lowongan", "Lowongan"], ["khusus", "Karier khusus"], ["sampingan", "Sampingan"], ["keahlian", "Keahlian"]);
   if (!kerjaTabs.some(([k]) => k === sub.kerja)) sub.kerja = "karier";
   const tabs = segs("kerja", kerjaTabs);
   if (sub.kerja === "sekolah") return `${tabs}${panelSekolah()}`;
   if (sub.kerja === "kantor") return `${tabs}${panelKantor()}`;
+  if (sub.kerja === "khusus") return `${tabs}${panelKhusus()}`;
   if (sub.kerja === "keahlian") return `${tabs}${skills}`;
   if (sub.kerja === "sampingan") return `${tabs}${gigHtml || `<p class="muted small">Kerja sampingan terbuka mulai usia 12.</p>`}`;
   if (sub.kerja === "lowongan") {
@@ -240,7 +243,10 @@ function tabKerja() {
       <div class="card">${shown.map((j) => `<div class="row"><div class="grow"><div class="title">${j.title}</div><div class="sub">${rupiah(j.salary)}/bln${j.test ? " · lewat seleksi" : ""}${j.campaign ? " · lewat pemilu" : ""}${j.informal ? " · informal" : ""}${j.reason ? ` · <span style="color:var(--bad)">${j.reason}</span>` : ""}</div></div>
       <button class="btn ${j.ok ? "" : "ghost"}" data-apply="${j.id}" ${j.ok ? "" : "disabled"}>Lamar</button></div>`).join("") || `<div class="sub">${f === "bisa" ? "Belum ada yang cocok. Naikkan pendidikan atau keahlian, atau buka tab Semua untuk melihat syaratnya." : "Tidak ada."}</div>`}</div>`;
   }
-  return `${tabs}<div class="section-title">Pendidikan</div>${eduCard}
+  const progs = !cur && ["s1", "s2", "s3"].includes(S.edu.level) ? Edu.programList(S) : [];
+  const progHtml = progs.length ? `<details class="fold"><summary class="section-title" style="margin:14px 0 6px">Lanjut studi (S2, MBA, profesi, spesialis, S3) ›</summary><div class="card">${progs.map((p) => `<div class="row"><div class="grow"><div class="title">${p.label}</div><div class="sub">${p.years} th · ${rupiah(p.fee)}/th${p.note ? ` · ${p.note}` : ""}${p.reason ? ` · <span style="color:var(--bad)">${p.reason}</span>` : ""}</div></div>${mbtn("Daftar", "enrollProgram", [p.id], p.ok ? "" : "ghost", !p.ok)}</div>`).join("")}</div></details>` : "";
+  const certs = (S.edu.certs ?? []).length ? `<div class="sub" style="margin-top:6px">Sertifikat profesi: ${S.edu.certs.join(", ")}</div>` : "";
+  return `${tabs}<div class="section-title">Pendidikan</div>${eduCard}${certs}${progHtml}
     <div class="section-title">Pekerjaan</div>${job}`;
 }
 
@@ -268,6 +274,17 @@ function panelSekolah() {
     <div class="card">${[guru, ...mates].filter(Boolean).map(personRow).join("") || `<div class="sub">Belum ada.</div>`}</div>
     ${sc.achievements.length ? `<div class="section-title">Prestasi</div><div class="card"><div class="sub">${sc.achievements.map((a) => `🏅 ${esc(a.text)}`).join("<br>")}</div></div>` : ""}
     <p class="muted small" style="margin-top:10px">Yang kamu bangun di sini terbawa ke masa depan: prestasi dan surat rekomendasi guru membantu masuk PTN dan dapat beasiswa${adm.score ? ` (saat ini +${adm.score} poin seleksi)` : ""}, jabatan di ekskul jadi nilai tambah di CV, dan teman yang tetap akrab setelah lulus bisa jadi "orang dalam" waktu kamu cari kerja.</p>`;
+}
+function panelKhusus() {
+  const list = Careers.careerList(S);
+  const cur = S.career && S.job?.special ? Careers.CAREERS[S.career.id] : null;
+  const top = cur ? `<div class="card"><div class="row" style="padding:0"><span style="font-size:28px">${cur.icon}</span><div class="grow"><div class="title">${esc(S.job.title)}</div>
+      <div class="sub">${cur.label} · level ${S.career.level + 1}/${cur.levels.length} · ±${rupiah(cur.levels[S.career.level][1])}/th${cur.skill ? ` · ${SKILLS[cur.skill]} ${S.skills[cur.skill] ?? 0}` : ""}${S.career.id === "petarung" ? ` · rekor ${S.career.record.win}-${S.career.record.loss}` : ""}</div>
+      <div class="meter"><i style="width:${((S.career.level + 1) / cur.levels.length) * 100}%"></i></div></div></div>
+      <div class="grid compact" style="margin-top:10px">${cur.acts.map((a) => { const lock = (a.minLevel && S.career.level < a.minLevel) || (a.maxLevel != null && S.career.level > a.maxLevel) || (a.once && usedNow(`karier:${a.id}`)); return `<button class="tile" data-m="careerAct" data-args="${esc(JSON.stringify([a.id]))}" ${lock ? "disabled" : ""}><span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.minLevel && S.career.level < a.minLevel ? `Level ${a.minLevel + 1}+` : a.once && usedNow(`karier:${a.id}`) ? "Sudah tahun ini" : a.cost ? rupiah(a.cost) : ""}</span></button>`; }).join("")}</div></div>` : "";
+  return `${top}<div class="section-title">${cur ? "Ganti karier" : "Pilih karier khusus"}</div>
+    <div class="card">${list.filter((c) => !c.current).map((c) => `<div class="row"><span style="font-size:22px">${c.icon}</span><div class="grow"><div class="title">${c.label}</div><div class="sub">${c.levels.map((l) => l[0]).join(" → ")}${c.reason ? ` · <span style="color:var(--bad)">${c.reason}</span>` : ""}</div></div>${mbtn("Mulai", "startCareer", [c.id], c.ok ? "" : "ghost", !c.ok)}</div>`).join("")}</div>
+    <p class="muted small" style="margin-top:10px">Karier khusus naik level lewat bakat, latihan, dan keberuntungan. Ketenaranmu ikut naik. Kalau tidak aktif setahun, tawaran berkurang dan levelmu bisa turun.</p>`;
 }
 function panelKantor() {
   const j = S.job;

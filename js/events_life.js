@@ -272,4 +272,14 @@ export const MORE_EVENTS = [
       { label: "Cari teman di ekskul", run: (s) => { s.school.pop = Math.min(100, (s.school.pop ?? 20) + 8); return log(s, `Kamu menemukan teman-teman yang cocok di ekskul. Sekolah terasa lebih ramah. ${bump(s, { bahagia: 4 })} +8 Popularitas`, "good"); } },
       { label: "Diam saja", run: (s) => log(s, `Kamu memendamnya sendiri. ${bump(s, { bahagia: -6, ilmu: -1 })}`, "bad") },
     ] },
+
+  // ---------------- Ujian ----------------
+  { id: "ujian", icon: "📝", minAge: 8, maxAge: 30, weight: 4, when: (s) => ["sd", "smp", "sma", "kuliah"].includes(s.edu.current?.stage),
+    text: (s) => `Minggu depan ${s.edu.current.stage === "kuliah" ? "UAS" : s.edu.current.yearsLeft <= 1 ? "ujian kelulusan" : "ujian akhir semester"}. Materinya banyak dan kamu baru baca sedikit.`,
+    choices: [
+      { label: "Belajar mati-matian", run: (s) => { s.edu.current.examBoost = 10; return log(s, `Kamu belajar sampai larut tiap malam. ${bump(s, { ilmu: 2, bahagia: -2, sehat: -1 })}`); } },
+      { label: "Sistem kebut semalam", run: (s, rng) => { s.edu.current.examBoost = chance(rng, 0.5) ? 4 : -4; return log(s, s.edu.current.examBoost > 0 ? "Kebut semalam, dan ternyata soalnya keluar persis yang kamu baca." : "Kebut semalam, tapi soalnya keluar dari bab yang kamu lewati.", s.edu.current.examBoost > 0 ? "good" : "bad"); } },
+      { label: "Belajar kelompok", run: (s) => { s.edu.current.examBoost = 6; (s.people ?? []).filter((p) => p.role === "sekelas" && !p.alumni).forEach((p) => (p.rel = Math.min(100, p.rel + 3))); return log(s, `Kalian belajar bareng sambil makan gorengan. ${bump(s, { ilmu: 1, bahagia: 1 })}`); } },
+      { label: "Pasrah saja", run: (s) => { s.edu.current.examBoost = -8; return log(s, `Kamu main game sampai pagi dan berharap keajaiban. ${bump(s, { bahagia: 2 })}`); } },
+    ] },
 ];

@@ -27,8 +27,8 @@ export const CLUBS = [
   { id: "english", label: "English club & debat", icon: "🗣️", stages: ["smp", "sma", "kuliah"], per: { ilmu: 2, karisma: 1 }, tags: ["bahasa"], contest: "lomba debat bahasa Inggris" },
   { id: "robotik", label: "Robotik & coding", icon: "🤖", stages: ["smp", "sma", "kuliah"], per: { ilmu: 2 }, skill: "kode", tags: ["teknologi"], contest: "kompetisi robotik nasional" },
   { id: "jurnalistik", label: "Jurnalistik & mading", icon: "📰", stages: ["smp", "sma", "kuliah"], per: { ilmu: 1, karisma: 1 }, tags: ["media"], contest: "lomba jurnalistik pelajar" },
-  { id: "teater", label: "Teater", icon: "🎭", stages: ["smp", "sma", "kuliah"], per: { karisma: 2, bahagia: 1 }, skill: "seni", tags: ["seni", "media"], contest: "festival teater", pop: 2 },
-  { id: "silat", label: "Pencak silat", icon: "🥋", stages: ["sd", "smp", "sma"], per: { sehat: 3 }, tags: ["olahraga", "disiplin"], contest: "kejuaraan silat pelajar" },
+  { id: "teater", label: "Teater", icon: "🎭", stages: ["smp", "sma", "kuliah"], per: { karisma: 2, bahagia: 1 }, skill: "akting", tags: ["seni", "media"], contest: "festival teater", pop: 2 },
+  { id: "silat", label: "Pencak silat", icon: "🥋", stages: ["sd", "smp", "sma"], per: { sehat: 3 }, skill: "beladiri", tags: ["olahraga", "disiplin"], contest: "kejuaraan silat pelajar" },
   { id: "pecinta_alam", label: "Pecinta alam", icon: "🏔️", stages: ["sma", "kuliah"], per: { sehat: 3, bahagia: 1 }, tags: ["alam"], contest: "ekspedisi pendakian" },
   { id: "bem", label: "BEM / himpunan mahasiswa", icon: "🏛️", stages: ["kuliah"], per: { karisma: 2, nama: 1, bahagia: -1 }, tags: ["pemimpin"], contest: "program kerja & aksi kampus", pop: 4 },
   { id: "kewirausahaan", label: "Klub kewirausahaan", icon: "💼", stages: ["kuliah"], per: { ilmu: 1, karisma: 1 }, tags: ["bisnis"], contest: "kompetisi rencana bisnis" },
@@ -68,7 +68,7 @@ function enroll(s, rng, stage) {
   sc.stage = stage;
   sc.ketuaKelas = false;
   sc.pop = clamp(Math.round(sc.pop * 0.35 + 15 + (s.stats.karisma - 50) / 3 + (s.stats.penampilan - 50) / 5));
-  if (stage === "s2") return;
+  if (!["sd", "smp", "sma", "kuliah"].includes(stage)) return;
   const g = rng() < 0.5 ? "L" : "P";
   addPerson(s, rng, { role: "guru", gender: g, age: rint(rng, 30, 55), rel: 50, name: uniqueName(s, () => makeName(rng, s.ethnic, g)), extra: { stage, job: TEACHER[stage] } });
   const n = stage === "kuliah" ? 4 : 4;

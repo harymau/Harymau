@@ -159,8 +159,8 @@ export const MAJORS = [
   { id: "psikologi", label: "Psikologi", minIlmu: 58 },
 ];
 
-export const EDU_RANK = { none: 0, sd: 1, smp: 2, sma: 3, s1: 4, s2: 5 };
-export const EDU_LABEL = { none: "Belum sekolah", sd: "Lulus SD", smp: "Lulus SMP", sma: "Lulus SMA/SMK", s1: "Sarjana (S1)", s2: "Magister (S2)" };
+export const EDU_RANK = { none: 0, sd: 1, smp: 2, sma: 3, s1: 4, s2: 5, s3: 6 };
+export const EDU_LABEL = { none: "Belum sekolah", sd: "Lulus SD", smp: "Lulus SMP", sma: "Lulus SMA/SMK", s1: "Sarjana (S1)", s2: "Magister (S2)", s3: "Doktor (S3)" };
 
 // ---- Jobs (monthly salary in Rupiah) --------------------------------------------
 export const JOBS = [
@@ -177,12 +177,14 @@ export const JOBS = [
   { id: "honorer", title: "Guru honorer", salary: 1.3e6, edu: "s1", minAge: 21, ilmu: 40, major: "pendidikan", nama: 4 },
   { id: "asn_guru", title: "Guru ASN (PPPK)", salary: 5.8e6, edu: "s1", minAge: 22, ilmu: 55, major: "pendidikan", test: true, nama: 4 , skck: true },
   { id: "perawat", title: "Perawat", salary: 5.5e6, edu: "s1", minAge: 22, ilmu: 45, major: "keperawatan", sehatCost: 2, nama: 3 , skck: true },
-  { id: "dokter", title: "Dokter umum", salary: 18e6, edu: "s1", minAge: 24, ilmu: 75, major: "kedokteran", sehatCost: 2, nama: 5 , skck: true },
+  { id: "dokter", title: "Dokter umum", salary: 18e6, edu: "s1", minAge: 24, ilmu: 75, major: "kedokteran", cert: "dokter", sehatCost: 2, nama: 5 , skck: true },
+  { id: "dokter_spesialis", title: "Dokter spesialis", salary: 48e6, edu: "s1", minAge: 30, ilmu: 80, major: "kedokteran", cert: "spesialis", sehatCost: 2, nama: 7, skck: true },
+  { id: "insinyur", title: "Insinyur sipil", salary: 11.5e6, edu: "s1", minAge: 22, ilmu: 62, major: "sipil", nama: 2 },
   { id: "staf", title: "Staf administrasi", salary: 6.2e6, edu: "s1", minAge: 21, ilmu: 40 },
   { id: "bank", title: "Pegawai bank", salary: 8e6, edu: "s1", minAge: 22, ilmu: 55, major: "ekonomi" , skck: true },
   { id: "programmer", title: "Programmer", salary: 12e6, edu: "s1", minAge: 21, ilmu: 65, major: "informatika" },
   { id: "desainer", title: "Desainer grafis", salary: 7e6, edu: "s1", minAge: 21, ilmu: 45, major: "dkv" },
-  { id: "pengacara", title: "Pengacara", salary: 14e6, edu: "s1", minAge: 24, ilmu: 65, major: "hukum", nama: 2 , skck: true },
+  { id: "pengacara", title: "Pengacara", salary: 14e6, edu: "s1", minAge: 24, ilmu: 65, major: "hukum", cert: "advokat", nama: 2 , skck: true },
   { id: "penyuluh", title: "Penyuluh pertanian", salary: 5e6, edu: "s1", minAge: 22, ilmu: 40, major: "pertanian", nama: 3 },
   { id: "asn", title: "ASN pemda", salary: 6.5e6, edu: "s1", minAge: 21, ilmu: 58, test: true, nama: 3 , skck: true },
   // Selection-based & talent-based careers
@@ -256,7 +258,7 @@ export const ASSETS = [
 export const SAVINGS_RATE = 0.01; // savings-account interest; deposits and SBN pay more (see economy.js)
 
 // ---- Skills (talents trained through activities) -----------------------------------
-export const SKILLS = { musik: "Musik", bola: "Sepak bola", masak: "Memasak", seni: "Seni & batik", kode: "Coding" };
+export const SKILLS = { musik: "Musik", bola: "Sepak bola", masak: "Memasak", seni: "Seni & batik", kode: "Coding", akting: "Akting", beladiri: "Bela diri" };
 
 // ---- Pets --------------------------------------------------------------------------------
 export const PETS = [

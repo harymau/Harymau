@@ -65,18 +65,11 @@ export const ACTIONS = [
   { id: "coding", cat: "pikiran", label: "Belajar coding", icon: "💻", minAge: 11, cost: 500000, run: (s, rng) => { const lap = (s.items ?? []).some((i) => i.id === "laptop"); return `${lap ? "Dengan laptop sendiri, kamu ngoding tiap malam" : "Kamu ikut bootcamp online pakai laptop pinjaman"} dan bikin aplikasi pertamamu. ${train(s, "kode", rng, lap ? 6 : 4, lap ? 12 : 9)}, ${bump(s, { ilmu: 2 })}`; } },
   { id: "musik", cat: "pikiran", label: "Les musik", icon: "🎸", minAge: 6, cost: 600000, run: (s, rng) => `Kamu latihan ${pick(rng, ["gitar", "keyboard", "kendang", "angklung", "vokal"])}. ${train(s, "musik", rng)}, ${bump(s, { bahagia: 2 })}` },
   { id: "bola", cat: "pikiran", label: "Latihan di SSB / klub bola", icon: "⚽", minAge: 7, maxAge: 30, cost: 150000, run: (s, rng) => `Latihan sore di lapangan. ${train(s, "bola", rng)}, ${bump(s, { sehat: 3 })}` },
+  { id: "kelas_akting", cat: "pikiran", label: "Kelas akting", icon: "🎭", minAge: 8, cost: 500000, run: (s, rng) => `Kamu belajar menghayati peran dan berimprovisasi di depan kelas. ${train(s, "akting", rng)}, ${bump(s, { karisma: 1 })}` },
+  { id: "bela_diri", cat: "pikiran", label: "Latihan bela diri", icon: "🥋", minAge: 7, cost: 200000, run: (s, rng) => `Kamu latihan ${pick(rng, ["pencak silat", "taekwondo", "karate", "tinju", "muay thai"])} sampai keringat bercucuran. ${train(s, "beladiri", rng)}, ${bump(s, { sehat: 2 })}` },
   { id: "masak", cat: "pikiran", label: "Belajar masak", icon: "🍳", minAge: 10, cost: 200000, run: (s, rng) => `Kamu belajar bikin ${pick(rng, ["rendang", "gudeg", "soto", "pempek", "coto Makassar", "sambal matah", "nasi liwet"])}. ${train(s, "masak", rng)}, ${bump(s, { bahagia: 2 })}` },
   { id: "batik", cat: "pikiran", label: "Membatik / melukis", icon: "🎨", minAge: 8, cost: 150000, run: (s, rng) => `Kamu menorehkan malam dengan canting membentuk motif ${pick(rng, ["kawung", "parang", "mega mendung", "truntum", "sekar jagad"])}. ${train(s, "seni", rng)}, ${bump(s, { bahagia: 3 })}` },
   { id: "aksara", cat: "pikiran", label: "Belajar bahasa & aksara daerah", icon: "📜", minAge: 8, run: (s) => `Kamu belajar ${{ jawa: "aksara Jawa (hanacaraka)", sunda: "aksara Sunda", bali: "aksara Bali", batak: "surat Batak", bugis: "aksara Lontara" }[s.ethnic] ?? "pantun dan peribahasa daerah"}. ${bump(s, { ilmu: 2, nama: 2 })}` },
-  {
-    id: "s2", cat: "pikiran", label: "Kuliah S2", icon: "🎓", minAge: 22, when: (s) => s.edu.level === "s1" && !inSchool(s),
-    run: (s, rng) => {
-      if (s.stats.ilmu < 60) return `Kamu belum lolos seleksi magister. Belajar lagi dulu. ${bump(s, { bahagia: -3 })}`;
-      const lpdp = s.stats.ilmu >= 80 && chance(rng, 0.5);
-      s.edu.current = { stage: "s2", yearsLeft: 2, major: s.edu.major, campus: lpdp ? "beasiswa" : "mandiri", fee: lpdp ? 0 : 25e6 };
-      return lpdp ? `Kamu lolos beasiswa penuh untuk S2! ${bump(s, { nama: 6, bahagia: 8 })}` : `Kamu diterima S2 dengan biaya mandiri ${fmt(25e6)}/tahun. ${bump(s, { bahagia: 4 })}`;
-    },
-  },
 
   // ---------------- Hiburan & hobi ----------------
   { id: "nongkrong", cat: "hiburan", label: "Nongkrong di angkringan", icon: "☕", minAge: 15, cost: 50000, run: (s, rng) => { let t = `Ngopi dan ngobrol ngalor-ngidul sampai tengah malam. ${bump(s, { bahagia: 4 })}`; if (chance(rng, 0.25) && people(s, "teman").length < 8) { const f = addPerson(s, rng, { role: "teman", age: s.age + rint(rng, -3, 3), rel: 55 }); t += ` Kamu kenal ${f.name}.`; } return t; } },

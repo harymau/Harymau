@@ -182,7 +182,7 @@ export const EVENTS = [
     auto: (s) => { const n = salaryMonth(s); earn(s, n); return log(s, `THR cair sebesar ${fmt(n)}! Sebagian kamu bagikan ke keponakan. ${bump(s, { bahagia: 4 })}`, "good"); },
   },
   {
-    id: "phk", minAge: 18, maxAge: 65, weight: 1.5, when: (s) => !!s.job && s.job.perf < 40 && !["asn", "asn_guru"].includes(s.job.id),
+    id: "phk", minAge: 18, maxAge: 65, weight: 1.5, when: (s) => !!s.job && !s.job.special && s.job.perf < 40 && !["asn", "asn_guru"].includes(s.job.id),
     auto: (s) => { const t = s.job.title; const pesangon = salaryMonth(s) * Math.min(9, 1 + s.job.years); earn(s, pesangon); s.job = null; return log(s, `Perusahaan melakukan PHK dan kamu termasuk yang terkena. Kamu kehilangan pekerjaan sebagai ${t}, dengan pesangon ${fmt(pesangon)}. ${bump(s, { bahagia: -12 })}`, "bad"); },
   },
   {
