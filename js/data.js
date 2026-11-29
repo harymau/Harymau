@@ -267,5 +267,10 @@ export const PETS = [
   { id: "ayam", label: "Ayam jago", price: 0.6e6, upkeep: 0.3e6, life: [6, 10], names: ["Jalu", "Si Jambul", "Bangkok", "Kukuruyuk"] },
   { id: "lovebird", label: "Burung lovebird", price: 0.8e6, upkeep: 0.4e6, life: [10, 15], names: ["Cuit", "Kenari", "Pipit", "Lolo"] },
   { id: "cupang", label: "Ikan cupang", price: 75000, upkeep: 50000, life: [2, 4], names: ["Nemo", "Merah", "Halfmoon", "Si Gagah"] },
+  { id: "arwana", label: "Ikan arwana super red", price: 12e6, upkeep: 2e6, life: [10, 20], exotic: true, names: ["Naga", "Merah", "Hoki"] },
+  { id: "sugar_glider", label: "Sugar glider", price: 1.2e6, upkeep: 0.8e6, life: [10, 14], exotic: true, names: ["Gliding", "Mungil", "Kiki"] },
+  { id: "iguana", label: "Iguana", price: 1.5e6, upkeep: 1e6, life: [12, 18], exotic: true, names: ["Godzilla", "Hijau", "Iggy"] },
+  { id: "kakatua", label: "Burung kakatua (berizin)", price: 25e6, upkeep: 2.5e6, life: [30, 50], exotic: true, names: ["Jambul", "Koko", "Putih"] },
+  { id: "kuda", label: "Kuda tunggang", price: 60e6, upkeep: 24e6, life: [25, 30], exotic: true, names: ["Bayu", "Gagah", "Lintang"] },
   { id: "anjing", label: "Anjing", price: 1.5e6, upkeep: 2e6, life: [10, 15], names: ["Bruno", "Blacky", "Doggy", "Moli"] },
 ];

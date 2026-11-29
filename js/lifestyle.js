@@ -134,6 +134,9 @@ export const DESTINATIONS = [
   { id: "bromo", region: "domestik", icon: "🌋", label: "Bromo", cost: 4e6, sights: ["sunrise di Penanjakan", "lautan pasir", "naik jip jam tiga pagi"] },
   { id: "labuan_bajo", region: "domestik", icon: "🦎", label: "Labuan Bajo", cost: 12e6, sights: ["komodo di Pulau Rinca", "Pulau Padar", "Pink Beach"] },
   { id: "raja_ampat", region: "domestik", icon: "🐠", label: "Raja Ampat", cost: 25e6, sights: ["Piaynemo", "menyelam di antara terumbu karang", "pulau-pulau karst"] },
+  { id: "maladewa", region: "eksklusif", icon: "🏖️", label: "Resor pulau pribadi di Maladewa", cost: 120e6, sights: ["vila di atas air", "makan malam di bawah laut", "snorkeling bersama pari manta"] },
+  { id: "pesiar", region: "eksklusif", icon: "🛳️", label: "Pelayaran mewah Mediterania", cost: 180e6, sights: ["Santorini saat senja", "kasino di Monako", "suite dengan balkon laut"] },
+  { id: "antartika", region: "eksklusif", icon: "🐧", label: "Ekspedisi Antartika", cost: 350e6, sights: ["koloni penguin kaisar", "gunung es raksasa", "aurora di langit selatan"] },
   { id: "kl", region: "luar", icon: "🏙️", label: "Kuala Lumpur", cost: 6e6, sights: ["Menara Petronas", "Batu Caves", "nasi lemak"] },
   { id: "singapura", region: "luar", icon: "🦁", label: "Singapura", cost: 9e6, sights: ["Marina Bay", "Universal Studios", "hawker centre"] },
   { id: "bangkok", region: "luar", icon: "🛕", label: "Bangkok", cost: 8e6, sights: ["Wat Arun", "pasar Chatuchak", "mango sticky rice"] },
@@ -142,7 +145,7 @@ export const DESTINATIONS = [
   { id: "eropa", region: "luar", icon: "🗺️", label: "Eropa (tur 10 hari)", cost: 55e6, sights: ["Menara Eiffel", "kanal di Amsterdam", "salju di Swiss"] },
 ];
 export const TRIP_STYLES = { hemat: { label: "Hemat (backpacker)", mult: 0.6, joy: 0.8 }, standar: { label: "Standar", mult: 1, joy: 1 }, mewah: { label: "Mewah", mult: 2.4, joy: 1.25 } };
-const REGION_JOY = { lokal: 5, domestik: 9, luar: 12 };
+const REGION_JOY = { lokal: 5, domestik: 9, luar: 12, eksklusif: 18 };
 
 /** Who can come along: alone, partner, family (partner + kids under 18), parents, or friends. */
 export function companions(s) {
@@ -181,7 +184,7 @@ export function takeTrip(s, destId, style = "standar", comp = "sendiri", rng = M
   const d = DESTINATIONS.find((x) => x.id === destId);
   if (!d) return { ok: false, msg: "Tujuan tidak dikenal." };
   if (s.age < 17) return { ok: false, msg: "Liburan sendiri baru bisa mulai usia 17." };
-  if (d.region === "luar" && !s.docs?.paspor) return { ok: false, msg: "Butuh paspor dulu. Urus di Kegiatan → Urusan." };
+  if (["luar", "eksklusif"].includes(d.region) && !s.docs?.paspor) return { ok: false, msg: "Butuh paspor dulu. Urus di Kegiatan → Urusan." };
   const c = companions(s).find((x) => x.id === comp) ?? companions(s)[0];
   const cost = tripCost(s, destId, style, c.id);
   if (s.money < cost) return { ok: false, msg: `Uangmu kurang (butuh ${fmt(cost)}).` };

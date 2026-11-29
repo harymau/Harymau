@@ -362,3 +362,4 @@ button.avatar { position: relative; border: 0; cursor: pointer; font-family: inh
 .moments { margin: 0 0 14px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
 .moments li { margin-bottom: 4px; }
 .sheet .pills { margin-bottom: 4px; }
+.name-input { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--glass-soft); color: var(--ink); font: inherit; font-size: 13px; }

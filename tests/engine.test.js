@@ -373,3 +373,28 @@ test("careers: interview & offer, corporate ladder to CEO, special careers, post
   ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
   assert.ok(s.job?.special === "musisi" || !s.job);
 });
+
+test("assets: rentals pay, vehicles count as transport, auctions, black market, acquisitions", async () => {
+  const { manage } = await import("../js/engine.js");
+  const { hasAsset, netWorth } = await import("../js/core.js");
+  const rng = seeded(77);
+  const s = newLife({}, rng);
+  s.age = 35; s.edu.current = null; s.money = 400e9;
+  assert.equal(manage(s, "buyProperty", "kos", "tunai").ok, true);
+  const pr = s.properties[0];
+  for (let i = 0; i < 6 && !pr.tenant; i++) manage(s, "propertyAction", pr.uid, "sewakan", "murah", rng);
+  assert.ok(pr.tenant, "found a tenant");
+  ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
+  assert.ok(s.ledger.items["Pendapatan sewa properti"] > 0);
+  assert.equal(manage(s, "buyVehicle", "matic", "tunai").ok, true);
+  assert.ok(hasAsset(s, "motor"));
+  assert.equal(manage(s, "buyVehicle", "jet", "tunai").ok, true);
+  const before = netWorth(s);
+  manage(s, "blackMarket", "keris", rng);
+  manage(s, "bid", "lukisan", 4, rng);
+  assert.ok(Number.isFinite(netWorth(s)) && before > 0);
+  assert.equal(manage(s, "acquireBusiness", "kedai_kopi", rng).ok, true);
+  assert.ok(s.businesses[0].staff.length >= 3);
+  assert.equal(manage(s, "renameBusiness", s.businesses[0].uid, "Kopi Senja").ok, true);
+  assert.equal(s.businesses[0].name, "Kopi Senja");
+});

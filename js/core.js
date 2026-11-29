@@ -148,7 +148,8 @@ export function netWorth(s) {
   const invest = Object.values(s.portfolio ?? {}).reduce((t, v) => t + v, 0);
   const biz = (s.businesses ?? []).reduce((t, b) => t + (b.value ?? 0), 0);
   const items = (s.items ?? []).reduce((t, i) => t + (i.fake ? i.value * 0.2 : i.value), 0);
-  return s.money + s.assets.reduce((t, a) => t + a.value, 0) + items + invest + biz - totalDebt(s);
+  const sum = (arr) => (arr ?? []).reduce((t, x) => t + (x.value ?? 0), 0);
+  return s.money + s.assets.reduce((t, a) => t + a.value, 0) + items + invest + biz + sum(s.properties) + sum(s.vehicles) + sum(s.collection) - totalDebt(s);
 }
 
 export function lifeStage(age) {
@@ -161,4 +162,4 @@ export function lifeStage(age) {
 }
 
 export const inSchool = (s) => !!s.edu.current;
-export const hasAsset = (s, id) => s.assets.some((a) => a.id === id);
+export const hasAsset = (s, id) => s.assets.some((a) => a.id === id) || (s.vehicles ?? []).some((v) => v.kind === id) || (id === "rumah" && (s.properties ?? []).length > 0);

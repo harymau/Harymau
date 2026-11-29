@@ -111,6 +111,7 @@ export function growPortfolio(s, rng) {
     const planner = (s.staff ?? []).some((x) => x.type === "k_keuangan");
     let r = inv.mean + (planner && inv.sd > 0.05 ? 0.02 : 0) + inv.sd * (planner ? 0.8 : 1) * gaussian(rng);
     if (inv.id === "kripto" && rng() < (planner ? 0.06 : 0.12)) r = -0.6 - rng() * 0.25; // crypto winter
+    if (s.crisis && ["saham", "reksadana", "kripto"].includes(inv.id)) r -= 0.25;
     r = Math.max(-0.9, r);
     const g = Math.round(v * r);
     s.portfolio[inv.id] = v + g;

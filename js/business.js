@@ -73,6 +73,61 @@ export function startBusiness(s, typeId, rng = Math.random) {
 
 export const findBiz = (s, uid) => (s.businesses ?? []).find((b) => b.uid === uid);
 
+export function renameBusiness(s, uid, name) {
+  const b = findBiz(s, uid);
+  const n = String(name ?? "").trim().slice(0, 40);
+  if (!b || n.length < 2) return { ok: false, msg: "Nama merek minimal 2 huruf." };
+  const old = b.name;
+  b.name = n;
+  b.rep = clamp(b.rep - 3);
+  return { ok: true, msg: log(s, `${old} berganti nama menjadi "${n}". Pelanggan lama butuh waktu untuk terbiasa.`) };
+}
+
+/** Product development: better products sell more and build reputation. */
+export function developProduct(s, uid) {
+  const b = findBiz(s, uid);
+  if (!b) return { ok: false, msg: "Tidak ada." };
+  const cost = Math.round(typeOf(b).setup * 0.25);
+  if (s.money < cost) return { ok: false, msg: `Pengembangan produk butuh ${fmt(cost)}.` };
+  if ((b.quality ?? 50) >= 95) return { ok: false, msg: "Produkmu sudah sangat bagus." };
+  flow(s, "Riset & pengembangan produk", -cost);
+  b.quality = clamp((b.quality ?? 50) + 12);
+  return { ok: true, msg: log(s, `${b.name} mengembangkan produk baru: resep, kemasan, dan layanan diperbarui. Kualitas produk ${b.quality}/100.`, "good") };
+}
+
+/** A production facility (central kitchen, workshop, warehouse) adds capacity. */
+export function buildFacility(s, uid) {
+  const b = findBiz(s, uid);
+  if (!b) return { ok: false, msg: "Tidak ada." };
+  if (b.facility) return { ok: false, msg: "Fasilitas produksi sudah ada." };
+  const cost = Math.round(typeOf(b).setup * 2);
+  if (s.money < cost) return { ok: false, msg: `Membangun fasilitas produksi butuh ${fmt(cost)}.` };
+  flow(s, "Investasi fasilitas produksi", -cost);
+  b.facility = true;
+  b.invested += cost;
+  return { ok: true, msg: log(s, `${b.name} membangun fasilitas produksi sendiri. Kapasitas naik 40% dan bahan baku lebih hemat.`, "big") };
+}
+
+export const STOCK = { tipis: { label: "Stok tipis", cogs: 0.95, cap: 0.88 }, normal: { label: "Stok normal", cogs: 1, cap: 1 }, banyak: { label: "Stok berlimpah", cogs: 1.06, cap: 1.08 } };
+export function setStock(s, uid, k) { const b = findBiz(s, uid); if (!b || !STOCK[k]) return { ok: false, msg: "?" }; b.stock = k; return { ok: true, msg: `${b.name}: ${STOCK[k].label.toLowerCase()}.` }; }
+
+/** Buying an established business: costs more than starting, but it already has customers and staff. */
+export function acquireBusiness(s, typeId, rng = Math.random) {
+  const t = BUSINESS_TYPES.find((x) => x.id === typeId);
+  if (!t) return { ok: false, msg: "Tidak dikenal." };
+  const price = Math.round(t.setup * 3.2);
+  if (s.money < price) return { ok: false, msg: `Akuisisi ${t.label.toLowerCase()} yang sudah berjalan butuh sekitar ${fmt(price)}.` };
+  s.businesses ??= [];
+  if (s.businesses.length >= 5) return { ok: false, msg: "Kamu sudah mengelola 5 bisnis." };
+  s.money -= price;
+  const b = { uid: id("b"), type: t.id, name: `${t.label} ${pick(rng, ["Sederhana", "Jaya", "Barokah", "Sentosa", "Makmur", "Lestari"])}`, branches: rng() < 0.4 ? 2 : 1, price: "normal", promo: 1, rep: rint(rng, 58, 75), staff: [], years: rint(rng, 3, 10), invested: price, last: null, history: [], quality: rint(rng, 50, 70) };
+  for (let i = 0; i < 2 + b.branches; i++) { const c = makeCandidate(s, rng); b.staff.push({ id: c.id, name: c.name, gender: c.gender, skill: c.skill + 10, honesty: c.honesty, salary: c.expect, morale: 60, years: rint(rng, 1, 6), manager: false }); }
+  b.candidates = [0, 1, 2].map(() => makeCandidate(s, rng));
+  b.value = Math.round(price * 0.9);
+  s.businesses.push(b);
+  return { ok: true, msg: log(s, `Kamu mengakuisisi ${b.name} seharga ${fmt(price)}, lengkap dengan ${b.staff.length} karyawan dan pelanggan setia.`, "big") };
+}
+
 export function hire(s, uid, cid) {
   const b = findBiz(s, uid);
   const c = b?.candidates?.find((x) => x.id === cid);
@@ -184,17 +239,18 @@ export function runBusinesses(s, rng) {
     let capacity = workers.reduce((c, e) => c + t.cap * (0.55 + e.skill / 160) * (0.7 + e.morale / 330), 0);
     if (ownerAvailable) capacity += t.cap * (0.5 + ownerSkill / 200);
     const oversight = ownerAvailable ? 1 : manager ? 0.85 + manager.skill / 500 : hasStaff(s, "asisten") ? 0.85 : 0.65; // absent owner without manager loses control
-    capacity *= oversight * (hasStaff(s, "k_bisnis") ? 1.08 : 1);
+    capacity *= oversight * (hasStaff(s, "k_bisnis") ? 1.08 : 1) * (b.facility ? 1.4 : 1) * STOCK[b.stock ?? "normal"].cap;
     // demand
     const priceMult = PRICE[b.price].mult;
     const market = t.volatile ? 1 - t.volatile + rng() * t.volatile * 2 : 0.85 + rng() * 0.3;
     let demand = t.demand * b.branches * Math.pow(b.rep / 50, 0.8) * (1 + PROMO[b.promo].lift) * Math.pow(priceMult, -1.6) * market;
     if (t.online) demand *= 1 + Math.min(2, (s.social?.followers ?? 0) / 50000);
     if (t.growth) demand *= 1 + Math.min(6, b.years * 0.7);
+    demand *= Math.pow((b.quality ?? 50) / 50, 0.6) * (s.crisis ? 0.65 : 1) * (b.competitor ? 0.85 : 1);
     const units = Math.round(Math.min(demand, capacity));
     // money
     const revenue = units * t.price * priceMult;
-    const cogs = units * t.price * t.cogs;
+    const cogs = units * t.price * t.cogs * (b.facility ? 0.92 : 1) * STOCK[b.stock ?? "normal"].cogs * (b.supplyShock ? 1.2 : 1);
     const wages = b.staff.reduce((w, e) => w + e.salary * 12 * 1.1 + e.salary, 0); // +10% BPJS employer, +1 month THR
     const rent = t.rent * 12 * b.branches;
     const promo = PROMO[b.promo].cost * b.branches;
@@ -236,14 +292,27 @@ export function runBusinesses(s, rng) {
       }
     }
     if (chance(rng, 0.1)) {
-      const ev = pick(rng, ["pesaing", "viral", "razia"]);
-      if (ev === "pesaing") { b.rep = clamp(b.rep - 8); log(s, `Pesaing baru dengan harga banting buka di dekat ${b.name}.`, "bad"); }
+      const ev = pick(rng, ["pesaing", "viral", "razia", "bahan", "kritik"]);
+      if (ev === "pesaing") { b.rep = clamp(b.rep - 8); b.competitor = true; log(s, `Pesaing baru dengan harga banting buka di dekat ${b.name}. Kualitas produk dan promosi jadi penentu.`, "bad"); }
+      if (ev === "bahan") { b.supplyShock = true; log(s, `Harga bahan baku ${b.name} naik tajam. Tahun depan biaya produksi lebih mahal.`, "bad"); }
+      if (ev === "kritik") { b.rep = clamp(b.rep - 12); log(s, `Seorang pelanggan menulis ulasan buruk tentang ${b.name} dan ramai dibagikan. Reputasi turun.`, "bad"); }
       if (ev === "viral") { b.rep = clamp(b.rep + 12); log(s, `Ulasan ${b.name} viral di media sosial! Pelanggan berdatangan.`, "good"); }
       if (ev === "razia" && hasStaff(s, "k_pajak")) log(s, `Pemeriksaan izin ${b.name} lancar karena dokumen sudah dirapikan konsultanmu.`, "good");
       else if (ev === "razia") { const f = 2.5e6 * b.branches; flow(s, "Denda perizinan", -f); log(s, `Petugas menemukan izin ${b.name} belum lengkap. Denda ${fmt(f)}.`, "bad"); }
     }
     b.candidates = [0, 1, 2].map(() => makeCandidate(s, rng));
     b.value = valuation(b);
+    if (b.competitor && (b.quality ?? 50) > 70 && chance(rng, 0.4)) { delete b.competitor; log(s, `Pesaing ${b.name} tutup karena kalah kualitas.`, "good"); }
+    if (b.supplyShock && chance(rng, 0.5)) delete b.supplyShock;
+    b.lossYears = profit < 0 ? (b.lossYears ?? 0) + 1 : 0;
+    if (b.lossYears >= 3 && s.money < 0) {
+      const pesangon = b.staff.reduce((t2, e) => t2 + severance(e), 0);
+      flow(s, "Pesangon karyawan (bangkrut)", -pesangon);
+      s.businesses = s.businesses.filter((x) => x !== b);
+      s.flags.bankrupt = (s.flags.bankrupt ?? 0) + 1;
+      log(s, `${b.name} bangkrut setelah tiga tahun merugi dan kas habis. Usaha ditutup, karyawan menerima pesangon ${fmt(pesangon)}. ${bump(s, { bahagia: -12, nama: -5 })}`, "bad");
+      continue;
+    }
     if (profit > 0) log(s, `${b.name}: omzet ${fmt(revenue)}, laba bersih ${fmt(profit)}.`, "good");
     else log(s, `${b.name} rugi ${fmt(-profit)} tahun ini. Cek harga, promosi, dan jumlah karyawan.`, "bad");
   }

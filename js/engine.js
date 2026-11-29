@@ -18,11 +18,12 @@ import * as Legacy from "./legacy.js";
 import * as Rel from "./relations.js";
 import * as Edu from "./edu.js";
 import * as Careers from "./careers.js";
+import * as Assets from "./assets.js";
 import { trait, stat } from "./core.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
-export { Life, Social, Legacy, Edu, Careers };
+export { Life, Social, Legacy, Edu, Careers, Assets };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -190,6 +191,8 @@ export function ageUp(s, rng = Math.random) {
   agePeople(s, rng);
   Social.networkYear(s);
   yearlyTraits(s, rng);
+  s.crisis = s.crisis ? chance(rng, 0.35) : chance(rng, 0.03);
+  if (s.crisis && s.age >= 16) log(s, "Krisis ekonomi melanda: harga-harga naik, banyak usaha sepi, dan pasar saham anjlok.", "bad");
   Rel.relationsYear(s, rng);
   if (s.pregnant) birthOfChild(s, rng);
   const wasInPrison = !!s.prison;
@@ -227,6 +230,7 @@ function agePeople(s, rng) {
     p.age += 1;
     if (!s.touched[p.id] && ["teman", "pacar", "pasangan", "saudara", "anak", "ayah", "ibu", "peliharaan", ...KIN_ROLES].includes(p.role)) p.rel = clamp(p.rel - rint(rng, 0, 3));
     if (p.role === "peliharaan") {
+      if (!s.touched[p.id] && p.rel < 35 && chance(rng, 0.3)) { p.lifespan -= 1; log(s, `${p.name} kurang terurus: makannya tidak teratur dan jarang diajak main. Kondisinya menurun.`, "bad"); }
       if (p.age >= p.lifespan) personDies(s, p, rng);
       continue;
     }
@@ -428,6 +432,9 @@ function finances(s, rng) {
   runStaff(s, rng);
   if (!s.prison) vicesYear(s, rng, flow);
   Careers.careerYear(s, rng, flow);
+  Assets.propertyYear(s, rng, flow);
+  Assets.vehicleYear(s, rng, flow);
+  Assets.collectionYear(s, rng);
   Careers.specialYear(s, rng);
   Life.lifestyleYear(s, rng, flow);
   // cost of living, driven by the chosen lifestyle (none while in prison)
@@ -1110,7 +1117,8 @@ export function work(s, act, rng = Math.random) {
 
 // ============================ Assets ============================
 export function shop(s) {
-  return ASSETS.map((a) => ({ ...a, ok: s.age >= a.minAge && (s.money >= a.price || (s.job && s.money >= a.price * 0.2 && !["emas"].includes(a.id))), credit: s.money < a.price }));
+  // vehicles and houses now have their own systems; the old list keeps land, gold and small businesses
+  return ASSETS.filter((a) => !["motor", "mobil", "rumah"].includes(a.id)).map((a) => ({ ...a, ok: s.age >= a.minAge && (s.money >= a.price || (s.job && s.money >= a.price * 0.2 && !["emas"].includes(a.id))), credit: s.money < a.price }));
 }
 
 export function buy(s, id) {
@@ -1234,7 +1242,7 @@ export function manage(s, fn, ...args) {
     return r;
   }
   if (["buyItem", "takeTrip"].includes(fn)) { const f = fn === "buyItem" ? Life.buyItem : Life.takeTrip; const r = f(s, ...args); if (r.ok) stat(s, fn === "buyItem" ? "items" : "trips"); return r; }
-  const map = { startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
+  const map = { buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);
