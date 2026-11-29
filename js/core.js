@@ -1,0 +1,90 @@
+// State helpers shared by the engine and the event library.
+import { clamp, rint, uid } from "./util.js";
+import { ETHNIC, makeName, familyNameOf } from "./data.js";
+
+export const STAT_KEYS = ["sehat", "bahagia", "ilmu", "nama"];
+export const STAT_LABEL = { sehat: "Sehat", bahagia: "Bahagia", ilmu: "Ilmu", nama: "Nama Baik" };
+
+export const currentYear = (s) => s.birthYear + s.age;
+
+/** Adds a line to this year's diary entry. tone: good | bad | neutral | big */
+export function log(s, text, tone = "neutral") {
+  let entry = s.log[s.log.length - 1];
+  if (!entry || entry.age !== s.age) {
+    entry = { age: s.age, year: currentYear(s), lines: [] };
+    s.log.push(entry);
+  }
+  entry.lines.push({ text, tone });
+  return text;
+}
+
+/** Changes stats, e.g. bump(s, { sehat: -5, bahagia: 3 }). Returns a short "+3 Bahagia" summary. */
+export function bump(s, delta) {
+  const parts = [];
+  for (const [k, v] of Object.entries(delta)) {
+    if (!v) continue;
+    const before = s.stats[k];
+    s.stats[k] = clamp(Math.round(before + v));
+    const d = s.stats[k] - before;
+    if (d) parts.push(`${d > 0 ? "+" : ""}${d} ${STAT_LABEL[k]}`);
+  }
+  return parts.join(", ");
+}
+
+export function pay(s, amount) {
+  s.money = Math.round(s.money - amount);
+}
+export function earn(s, amount) {
+  s.money = Math.round(s.money + amount);
+}
+
+export const people = (s, ...roles) => s.people.filter((p) => p.alive && (!roles.length || roles.includes(p.role)));
+export const person = (s, id) => s.people.find((p) => p.id === id);
+export const parents = (s) => people(s, "ayah", "ibu");
+export const partner = (s) => people(s, "pasangan")[0] ?? null;
+export const sweetheart = (s) => people(s, "pacar")[0] ?? null;
+
+export function addPerson(s, rng, { role, gender, age, ethnic = s.ethnic, rel = 60, name, extra = {} }) {
+  const g = gender ?? (rng() < 0.5 ? "L" : "P");
+  const p = {
+    id: uid("p"),
+    role,
+    name: name ?? makeName(rng, ethnic, g, rint(rng, 0, 3)),
+    gender: g,
+    age,
+    ethnic,
+    rel: clamp(rel),
+    alive: true,
+    neptu: rint(rng, 7, 18),
+    ...extra,
+  };
+  s.people.push(p);
+  return p;
+}
+
+/** Child name: keeps Batak marga / Tionghoa / Minang family names; Balinese birth order. */
+export function childName(s, rng, gender) {
+  const kids = s.people.filter((p) => p.role === "anak").length;
+  const base = makeName(rng, s.ethnic, gender, kids);
+  const fam = familyNameOf(s.name, s.ethnic);
+  if (!fam || s.ethnic === "minang") return base; // Minang lineage follows the mother's suku, keep generated name
+  return `${base.split(" ")[0]} ${fam}`;
+}
+
+export const ethnicLabel = (e) => ETHNIC[e]?.label ?? e;
+
+export function netWorth(s) {
+  return s.money + s.assets.reduce((t, a) => t + a.value, 0);
+}
+
+export function lifeStage(age) {
+  if (age < 6) return "Balita";
+  if (age < 13) return "Anak-anak";
+  if (age < 18) return "Remaja";
+  if (age < 30) return "Dewasa muda";
+  if (age < 55) return "Dewasa";
+  return "Lansia";
+}
+
+export const inSchool = (s) => !!s.edu.current;
+export const hasAsset = (s, id) => s.assets.some((a) => a.id === id);

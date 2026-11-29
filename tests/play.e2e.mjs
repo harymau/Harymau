@@ -1,0 +1,60 @@
+// Browser smoke test: plays a whole life by tapping through the UI.
+// Usage: serve the folder (e.g. `python3 -m http.server 5173`) then `node tests/play.e2e.mjs [outDir]`
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require("playwright");
+
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5173/";
+const OUT = process.argv[2];
+const b = await chromium.launch();
+const ctx = await b.newContext({ ...devices["iPhone 13"] });
+const p = await ctx.newPage();
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+p.on("console", (m) => m.type() === "error" && !/fonts\.(googleapis|gstatic)/.test(m.text()) && errors.push(m.text()));
+const shot = async (n) => OUT && p.screenshot({ path: `${OUT}/${n}.png` });
+
+await p.goto(BASE);
+await shot("01-start");
+await p.selectOption("#f-eth", "sunda");
+await p.click("text=Mulai hidup");
+await p.waitForSelector(".ageup");
+
+const resolve = async () => {
+  for (let i = 0; i < 5 && (await p.locator(".choice[data-choose]").count()); i++) await p.locator(".choice[data-choose]").first().click();
+};
+for (let year = 0; year < 22; year++) {
+  await resolve();
+  if (await p.locator(".tomb").count()) break; // died young — still a valid run
+  await p.click(".ageup");
+  await resolve();
+}
+if (await p.locator(".tomb").count()) { await p.click("text=Mulai hidup baru"); await p.click("text=Mulai hidup"); for (let y = 0; y < 18; y++) { await resolve(); if (!(await p.locator(".ageup").count())) break; await p.click(".ageup"); } await resolve(); }
+await shot("02-diary");
+for (const t of ["kegiatan", "kerja", "relasi", "harta"]) {
+  await p.click(`[data-tab="${t}"]`);
+  await shot(`03-${t}`);
+}
+// do an activity and open a person
+await p.click('[data-tab="kegiatan"]');
+const tile = p.locator(".tile:not([disabled])").first();
+if (await tile.count()) await tile.click();
+await p.click('[data-tab="relasi"]');
+await p.locator("[data-person]").first().click();
+await shot("04-person");
+await p.locator("[data-act='close-overlay']").click({ position: { x: 5, y: 5 } });
+
+// play until death
+let guard = 0;
+while (!(await p.locator(".tomb").count()) && guard++ < 140) {
+  await resolve();
+  if (await p.locator(".tomb").count()) break;
+  await p.click(".ageup");
+}
+await resolve();
+await shot("05-obituary");
+const dead = await p.locator(".tomb").count();
+console.log(dead ? "life finished: " + (await p.locator(".stone b").textContent()) : "did not finish");
+console.log(errors.length ? "ERRORS:\n" + errors.join("\n") : "no page errors");
+await b.close();
+process.exit(errors.length || !dead ? 1 : 0);
