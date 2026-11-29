@@ -97,6 +97,7 @@ export const TRIAL = {
 };
 
 function sentence(s, c, months, rng, intro) {
+  if ((s.staff ?? []).some((x) => x.type === "k_hukum")) { if (chance(rng, 0.3)) return log(s, `Pengacara pribadimu membongkar kelemahan dakwaan. Kamu divonis bebas. ${bump(s, { bahagia: 10 })}`, "big"); months = Math.max(1, Math.round(months * 0.6)); intro += " Pengacara pribadimu mendampingi sejak penyidikan."; }
   const minor = s.age < 18;
   if (minor) months = Math.max(1, Math.round(months / 2)); // UU SPPA: max half the adult sentence, served in an LPKA
   const lapas = minor ? "LPKA (lembaga pembinaan khusus anak)" : pick(rng, ["Lapas Cipinang", "Lapas Sukamiskin", "Lapas Kelas IIA", "Rutan setempat", "Lapas Nusakambangan"].slice(0, c.id === "korupsi" ? 2 : 4));

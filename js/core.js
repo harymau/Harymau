@@ -7,6 +7,16 @@ export const STAT_LABEL = { sehat: "Sehat", bahagia: "Bahagia", ilmu: "Ilmu", pe
 
 export const currentYear = (s) => s.birthYear + s.age;
 
+/** Marks an activity as done this year and sets the diminishing-returns scale for its effects. */
+const SCALE = [1, 0.6, 0.35, 0.2, 0.1];
+export function repeat(s, key) {
+  s.used ??= {};
+  const n = (s.used[key] = (s.used[key] ?? 0) + 1);
+  s._scale = SCALE[Math.min(n - 1, SCALE.length - 1)];
+  return n;
+}
+export const doneThisYear = (s, key) => (s.used?.[key] ?? 0) > 0;
+
 /** Adds a line to this year's diary entry. tone: good | bad | neutral | big */
 export function log(s, text, tone = "neutral") {
   let entry = s.log[s.log.length - 1];
@@ -21,7 +31,9 @@ export function log(s, text, tone = "neutral") {
 /** Changes stats, e.g. bump(s, { sehat: -5, bahagia: 3 }). Returns a short "+3 Bahagia" summary. */
 export function bump(s, delta) {
   const parts = [];
-  for (const [k, v] of Object.entries(delta)) {
+  for (let [k, v] of Object.entries(delta)) {
+    if (!v) continue;
+    if (v > 0 && s._scale != null) v = Math.round(v * s._scale); // repeating an activity in the same year gives less
     if (!v) continue;
     const before = s.stats[k];
     s.stats[k] = clamp(Math.round(before + v));

@@ -17,6 +17,9 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 - Keuangan: gaya hidup (hemat sampai mewah), asuransi kesehatan, investasi (deposito, SBN, reksa dana, saham, kripto) dengan imbal hasil dan risiko berbeda, dana darurat, dan laporan arus kas tahunan.
 - Bisnis UMKM (11 jenis): permintaan vs kapasitas, harga, promosi, reputasi, HPP, sewa, gaji + BPJS + THR, dan pajak (PPh final 0,5% atau PPh badan 22%). Bisa buka cabang dan dijual sesuai valuasi.
 - Pekerja: rekrut dari pelamar (skill, gaji yang diminta, petunjuk kejujuran), atur gaji, bonus, dan pelatihan. PHK dengan pesangon ala PP 35/2021. Karyawan bisa resign kalau semangatnya rendah, atau menggelapkan kas. Bisa juga punya ART, sopir, pengasuh, dan satpam rumah.
+- Staf pribadi: pembantu, koki, sopir, pengasuh, satpam, pengawal, dan asisten pribadi. Konsultan: perencana keuangan, konsultan pajak dan bisnis, pengacara, dokter, personal trainer, stylist, dan psikolog. Masing-masing punya efek nyata (vonis lebih ringan, pajak lebih kecil, aman dari perampokan, dan lainnya).
+- Kenakalan & godaan: merokok, minuman keras, balapan liar, clubbing, selingkuh, dan jasa PSK. Semuanya non-eksplisit dan punya konsekuensi: kecanduan dengan biaya tahunan, kesehatan, razia, penyakit menular seksual, dan perceraian. Ada pilihan berhenti atau rehabilitasi.
+- Tidak ada batas jumlah kegiatan per tahun. Kegiatan yang diulang di tahun yang sama efeknya berkurang, dan kegiatan yang menghasilkan uang hanya bisa sekali per tahun.
 
 ## Menjalankan
 

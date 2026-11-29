@@ -283,6 +283,17 @@ export const EVENTS = [
   },
 ];
 
+EVENTS.push({
+  id: "rampok", minAge: 18, maxAge: 110, weight: 1.5, when: (s) => s.money > 30e6,
+  auto: (s, rng) => {
+    const guard = (s.staff ?? []).find((x) => ["pengawal", "satpam"].includes(x.type));
+    if (guard) return log(s, `Sekelompok orang mencoba merampok rumahmu malam hari, tapi ${guard.name} (${guard.label.toLowerCase()}) sigap menghalau mereka. ${bump(s, { bahagia: 2 })}`, "good");
+    const loss = Math.min(60e6, Math.round(s.money * (0.02 + rng() * 0.08)));
+    pay(s, loss);
+    return log(s, `Rumahmu dibobol maling saat kalian mudik. Kerugian ${fmt(loss)}. Pertimbangkan satpam atau pengawal. ${bump(s, { bahagia: -6, sehat: -2 })}`, "bad");
+  },
+});
+
 export function avgWealth(s) {
   const ps = parents(s);
   return ps.length ? ps.reduce((t, p) => t + (p.wealth ?? 1), 0) / ps.length : 0.6;

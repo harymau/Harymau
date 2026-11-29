@@ -2,9 +2,9 @@
 // Pure logic on a plain JSON state — no DOM — so it can be tested in Node.
 import { chance, clamp, pick, rint, rupiah, weightedPick } from "./util.js";
 import { ASSETS, EDU_LABEL, EDU_RANK, ETHNIC, JOBS, MAJORS, PARENT_JOBS, RANKS, SAVINGS_RATE, SCHOOL, jodohWeton, makeName, weton } from "./data.js";
-import { STAT_LABEL, addDebt, totalDebt, addPerson, bump, childName, currentYear, earn, hasAsset, inSchool, log, netWorth, parents, partner, pay, people, person, sweetheart } from "./core.js";
+import { STAT_LABEL, repeat, doneThisYear, addDebt, totalDebt, addPerson, bump, childName, currentYear, earn, hasAsset, inSchool, log, netWorth, parents, partner, pay, people, person, sweetheart } from "./core.js";
 import { EVENTS, avgWealth, getEvent, retire } from "./events.js";
-import { ACTIONS, CATEGORIES, GIGS, gigBoard, doGig, adoptPet, formatFollowers } from "./activities.js";
+import { ACTIONS, CATEGORIES, GIGS, gigBoard, doGig, adoptPet, formatFollowers, vicesYear } from "./activities.js";
 import { PETS, SKILLS } from "./data.js";
 
 import { flow, LIFESTYLES, pph21, bpjsEmployee, insurancePremium, growPortfolio, lifestyleEffect, setLifestyle, invest, withdraw, toggleInsurance, INVESTMENTS, portfolioValue, emergencyMonths } from "./economy.js";
@@ -146,6 +146,7 @@ export function ageUp(s, rng = Math.random) {
   if (!s.alive) throw new Error("dead");
   if (s.queue.length) throw new Error("pending choice");
   migrate(s);
+  delete s._scale;
   s.age += 1;
 
   agePeople(s, rng);
@@ -155,7 +156,8 @@ export function ageUp(s, rng = Math.random) {
   else { prisonYear(s, rng); schooling(s, rng); } // prisonYear also handles fugitives
   finances(s, rng);
   health(s, rng);
-  s.energy = ENERGY + (s.prison ? 0 : s.staffEnergy ?? 0);
+  s.energy = ENERGY;
+  s.used = {};
   if (!s.alive) return s;
   if (!s.prison && !wasInPrison) randomEvents(s, rng);
   s.touched = {};
@@ -360,7 +362,8 @@ function finances(s, rng) {
   const before = s.money;
   runBusinesses(s, rng);
   yearIncome += Math.max(0, s.money - before);
-  s.staffEnergy = runStaff(s, rng);
+  runStaff(s, rng);
+  if (!s.prison) vicesYear(s, rng, flow);
   // cost of living, driven by the chosen lifestyle (none while in prison)
   if (independent(s) && !s.prison) {
     const ls = LIFESTYLES[s.lifestyle ?? "sederhana"];
@@ -519,7 +522,7 @@ function cleanupPeople(s) {
 }
 
 // ============================ Actions ============================
-const can = (s) => s.alive && !s.queue.length;
+const can = (s) => { delete s._scale; return s.alive && !s.queue.length; };
 
 export function availableActions(s) {
   migrate(s);
@@ -531,11 +534,13 @@ export function doAction(s, id, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
   const a = availableActions(s).find((x) => x.id === id);
   if (!a) return { ok: false, msg: "Belum bisa dilakukan." };
-  if (s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis. Lanjut ke tahun berikutnya." };
+  if (a.once && doneThisYear(s, a.id)) return { ok: false, msg: "Sudah dilakukan tahun ini. Coba lagi tahun depan." };
   if (a.cost && s.money < a.cost) return { ok: false, msg: `Uangmu kurang (butuh ${fmt(a.cost)}).` };
   if (a.cost) pay(s, a.cost);
-  s.energy -= 1;
-  const msg = a.run(s, rng);
+  const n = repeat(s, a.id);
+  let msg = a.run(s, rng);
+  delete s._scale;
+  if (n === 3) msg += " (Efeknya makin kecil kalau diulang terus tahun ini.)";
   log(s, msg, "neutral");
   return { ok: true, msg };
 }
@@ -547,8 +552,9 @@ export function gig(s, id, rng = Math.random) {
   migrate(s);
   const g = gigBoard(s).find((x) => x.id === id);
   if (!g || !g.ok) return { ok: false, msg: g?.reason ?? "Tidak tersedia." };
-  if (s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis." };
-  s.energy -= 1;
+  if (doneThisYear(s, `gig:${id}`)) return { ok: false, msg: "Kerja sampingan ini sudah diambil tahun ini." };
+  repeat(s, `gig:${id}`);
+  delete s._scale;
   const msg = doGig(s, g, rng);
   log(s, msg, "good");
   return { ok: true, msg };
@@ -603,6 +609,7 @@ export function personActions(s, p) {
   if (p.role === "atasan") { add("cari_muka", "Bawakan oleh-oleh & cari perhatian"); add("minta_promosi", "Minta promosi"); }
   if (p.role === "rekan") { add("ngopi", "Ngopi bareng"); add("gosip", "Gosipin kantor"); }
   if (["gebetan", "kenalan"].includes(p.role) && s.age >= 13) { add("pdkt", "PDKT: chat tiap malam"); add("tembak", p.taaruf ? "Lanjut ke tahap kenal lebih jauh" : "Ungkapkan perasaan"); }
+  if (p.role === "selingkuhan") { add("kencan", "Ketemuan diam-diam (Rp 250 rb)"); add("putus", "Akhiri hubungan gelap"); return L; }
   if (p.role === "pacar") { add("kencan", "Kencan"); if (s.age >= 18) add("liburan_bareng", "Ajak liburan (Rp 5 jt)"); }
   if ((p.role === "pacar" || (p.role === "gebetan" && p.taaruf)) && s.age >= 19) add("lamar", `Lamar (adat ${ETHNIC[p.ethnic].wedding.name})`);
   if (["pacar", "gebetan"].includes(p.role)) add("weton", "Hitung weton jodoh");
@@ -623,11 +630,13 @@ export function interact(s, pid, act, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
   const p = person(s, pid);
   if (!p || !p.alive) return { ok: false, msg: "Tidak ada." };
-  const free = ["weton"].includes(act);
-  if (!free && s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis." };
   const need = (n) => (s.money < n ? { ok: false, msg: `Uangmu kurang (butuh ${fmt(n)}).` } : null);
+  const key = `${p.id}:${act}`;
+  if (["minta_uang", "pinjam", "bulan_madu"].includes(act) && doneThisYear(s, key)) return { ok: false, msg: `Kamu sudah ${act === "pinjam" ? "meminjam ke" : "meminta uang ke"} ${p.name} tahun ini.` };
+  const times = repeat(s, key);
   let msg;
-  const up = (n) => { p.rel = clamp(p.rel + n); s.touched[p.id] = true; };
+  const up = (n) => { const v = n > 0 ? Math.round(n * (s._scale ?? 1)) : n; p.rel = clamp(p.rel + v); s.touched[p.id] = true; };
+  if (times > 4 && ["ngobrol", "curhat", "nasihat", "gosip", "pdkt"].includes(act)) { delete s._scale; return { ok: true, msg: `${p.name} mulai bosan karena kamu terus-terusan mengajaknya bicara tahun ini.` }; }
   switch (act) {
     case "ngobrol": up(rint(rng, 3, 8)); msg = `Kamu ngobrol panjang dengan ${p.name}. ${bump(s, { bahagia: 2 })}`; break;
     case "curhat": up(rint(rng, 4, 9)); msg = `Kamu curhat ke ${p.name} dan merasa jauh lebih lega. ${bump(s, { bahagia: 4 })}`; break;
@@ -708,7 +717,7 @@ export function interact(s, pid, act, rng = Math.random) {
     case "debat": up(-rint(rng, 8, 18)); msg = `Kamu bertengkar hebat dengan ${p.name}. ${bump(s, { bahagia: -3 })}`; break;
     default: return { ok: false, msg: "Tidak dikenal." };
   }
-  s.energy -= 1;
+  delete s._scale;
   log(s, msg);
   cleanupPeople(s);
   return { ok: true, msg };
@@ -725,8 +734,7 @@ function propose(s, p, rng) {
   if (simple && s.money < simpleCost) return { ok: false, msg: `Biaya ${custom.name} sekitar ${fmt(cost)} (bagianmu ${fmt(yours)}). Pernikahan sederhana pun butuh minimal ${fmt(simpleCost)}. Nabung dulu.` };
   if (!chance(rng, (p.rel - 25) / 60 + (p.taaruf ? 0.25 : 0) + (s.stats.karisma - 50) / 400)) {
     p.rel = clamp(p.rel - 10);
-    s.energy -= 1;
-    return { ok: true, msg: log(s, `Keluarga ${p.name} meminta waktu untuk berpikir. Lamaranmu belum diterima. ${bump(s, { bahagia: -6 })}`, "bad") };
+      return { ok: true, msg: log(s, `Keluarga ${p.name} meminta waktu untuk berpikir. Lamaranmu belum diterima. ${bump(s, { bahagia: -6 })}`, "bad") };
   }
   pay(s, simple ? simpleCost : yours);
   p.role = "pasangan";
@@ -734,7 +742,6 @@ function propose(s, p, rng) {
   delete p.taaruf;
   const jobs = JOBS.filter((j) => j.salary < 9e6 && !j.abroad && !j.viral);
   if (chance(rng, 0.6)) { const j = pick(rng, jobs); p.job = j.title; p.salary = j.salary; }
-  s.energy -= 1;
   const mixed = p.ethnic !== s.ethnic ? ` Pernikahan dua budaya: ${own.name} bertemu ${custom.name}.` : "";
   if (simple) return { ok: true, msg: log(s, `Kamu menikah dengan ${p.name} secara sederhana, hanya dihadiri keluarga inti (${fmt(simpleCost)}). Tetangga sedikit berbisik, tapi kalian bahagia. ${bump(s, { bahagia: 14, nama: -1 })}`, "big") };
   return { ok: true, msg: log(s, `Kamu menikah dengan ${p.name}! Acara ${custom.name} digelar meriah, ${custom.note}.${mixed} Total biaya ${fmt(cost)}, kamu menanggung ${fmt(yours)}. ${bump(s, { bahagia: 18, nama: 5 })}`, "big") };
@@ -814,8 +821,8 @@ export function work(s, act, rng = Math.random) {
   if (!can(s) || !s.job) return { ok: false, msg: "Kamu belum bekerja." };
   if (act === "resign") { const t = s.job.title; s.job = null; return { ok: true, msg: log(s, `Kamu resign dari pekerjaan sebagai ${t}. ${bump(s, { bahagia: 3 })}`) }; }
   if (act === "pensiun") return { ok: true, msg: retire(s) };
-  if (s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis." };
-  s.energy -= 1;
+  if (["lembur", "naik_gaji", "promosi"].includes(act) && doneThisYear(s, `work:${act}`)) return { ok: false, msg: "Sudah dilakukan tahun ini." };
+  repeat(s, `work:${act}`);
   let msg;
   if (act === "lembur") { const n = Math.round(s.job.salary * 0.4); earn(s, n); s.job.perf = clamp(s.job.perf + 4); msg = `Lembur berminggu-minggu menghasilkan ${fmt(n)}. ${bump(s, { sehat: -3, bahagia: -2 })}`; }
   else if (act === "rajin") { s.job.perf = clamp(s.job.perf + rint(rng, 6, 12)); msg = `Atasanmu mulai memperhatikan kinerjamu. ${bump(s, { bahagia: -1 })}`; }
@@ -831,7 +838,8 @@ export function work(s, act, rng = Math.random) {
   else if (act === "naik_gaji") {
     if (chance(rng, (s.job.perf - 40) / 80)) { s.job.salary = Math.round(s.job.salary * 1.12); msg = `Permintaanmu disetujui! Gaji jadi ${fmt(s.job.salary)}/bulan. ${bump(s, { bahagia: 5 })}`; }
     else { s.job.perf = clamp(s.job.perf - 6); msg = `Atasan bilang "belum ada anggaran". ${bump(s, { bahagia: -3 })}`; }
-  } else { s.energy += 1; return { ok: false, msg: "Tidak dikenal." }; }
+  } else return { ok: false, msg: "Tidak dikenal." };
+  delete s._scale;
   log(s, msg);
   return { ok: true, msg };
 }
@@ -942,9 +950,7 @@ export { totalDebt };
 // ============================ Crime, business & finance wrappers ============================
 export function crime(s, id, rng = Math.random) {
   if (!can(s)) return { ok: false, msg: "Selesaikan pilihan yang tertunda dulu." };
-  if (s.energy <= 0) return { ok: false, msg: "Waktu luangmu tahun ini sudah habis." };
   const r = commitCrime(s, id, rng);
-  if (r.ok) s.energy -= 1;
   return r;
 }
 

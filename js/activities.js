@@ -24,6 +24,7 @@ export const CATEGORIES = [
   ["pikiran", "Belajar & keahlian"],
   ["hiburan", "Hiburan & hobi"],
   ["sosial", "Warga & sosial"],
+  ["nakal", "Kenakalan & godaan"],
   ["cinta", "Cinta & keluarga"],
   ["medsos", "Media sosial"],
   ["urusan", "Urusan & dokumen"],
@@ -97,12 +98,12 @@ export const ACTIONS = [
   { id: "kerja_bakti", cat: "sosial", label: "Kerja bakti kampung", icon: "🧹", minAge: 12, run: (s) => `Bersih-bersih selokan bareng warga, ditutup makan gorengan. ${bump(s, { nama: 4, sehat: 1 })}` },
   { id: "ronda", cat: "sosial", label: "Ronda malam", icon: "🔦", minAge: 17, run: (s, rng) => chance(rng, 0.1) ? `Kamu memergoki maling ayam dan jadi pahlawan kampung! ${bump(s, { nama: 9, bahagia: 3 })}` : `Jaga pos ronda sambil main gaple dan pukul kentongan. ${bump(s, { nama: 3, sehat: -1 })}` },
   { id: "karang_taruna", cat: "sosial", label: "Aktif di karang taruna", icon: "🤝", minAge: 15, maxAge: 35, run: (s, rng) => { let t = `Kamu ikut menyiapkan lomba 17-an dan bazar kampung. ${bump(s, { nama: 4, bahagia: 2, karisma: rint(rng, 1, 3) })}`; if (chance(rng, 0.3)) { const f = addPerson(s, rng, { role: "teman", age: s.age + rint(rng, -3, 3), rel: 60 }); t += ` Kamu akrab dengan ${f.name}.`; } return t; } },
-  { id: "arisan", cat: "sosial", label: "Ikut arisan", icon: "🫖", minAge: 20, cost: 1.2e6, run: (s, rng) => { if (chance(rng, 0.25)) { earn(s, 12e6); return `Namamu keluar di kocokan arisan! Kamu dapat ${fmt(12e6)}. ${bump(s, { bahagia: 6 })}`; } return `Iuran arisan setahun dibayar, sambil gosip hangat. ${bump(s, { nama: 2, bahagia: 1 })}`; } },
+  { id: "arisan", once: true, cat: "sosial", label: "Ikut arisan", icon: "🫖", minAge: 20, cost: 1.2e6, run: (s, rng) => { if (chance(rng, 0.25)) { earn(s, 12e6); return `Namamu keluar di kocokan arisan! Kamu dapat ${fmt(12e6)}. ${bump(s, { bahagia: 6 })}`; } return `Iuran arisan setahun dibayar, sambil gosip hangat. ${bump(s, { nama: 2, bahagia: 1 })}`; } },
   { id: "donor", cat: "sosial", label: "Donor darah PMI", icon: "🩸", minAge: 17, when: (s) => s.stats.sehat >= 60, run: (s) => `Kamu donor darah dan dapat mi instan plus susu. ${bump(s, { nama: 4, sehat: -1, bahagia: 2 })}` },
   { id: "berbagi", cat: "sosial", label: "Berbagi ke panti asuhan", icon: "🎁", minAge: 15, cost: 500000, run: (s) => `Kamu membawa sembako dan main bareng anak-anak panti. ${bump(s, { nama: 5, bahagia: 3 })}` },
   { id: "relawan", cat: "sosial", label: "Jadi relawan bencana", icon: "⛑️", minAge: 17, run: (s) => `Kamu membantu dapur umum korban ${["banjir", "gempa", "erupsi"][s.age % 3]}. ${bump(s, { nama: 7, sehat: -2, bahagia: 3 })}` },
-  { id: "syukuran", cat: "sosial", label: "Bikin syukuran / selamatan", icon: "🍚", minAge: 20, cost: 1.5e6, run: (s) => `Kamu mengundang tetangga makan nasi tumpeng dan berdoa bersama. ${bump(s, { nama: 6, bahagia: 3 })}` },
-  { id: "mudik", cat: "sosial", label: "Mudik hari raya", icon: "🚌", minAge: 18, cost: 2e6, when: (s) => parents(s).length > 0, run: (s) => { parents(s).forEach((p) => { p.rel = clamp(p.rel + 10); s.touched[p.id] = true; }); return `Mudik penuh macet, tapi sungkem ke orang tua membuat semua lelah hilang. ${bump(s, { bahagia: 7 })}`; } },
+  { id: "syukuran", once: true, cat: "sosial", label: "Bikin syukuran / selamatan", icon: "🍚", minAge: 20, cost: 1.5e6, run: (s) => `Kamu mengundang tetangga makan nasi tumpeng dan berdoa bersama. ${bump(s, { nama: 6, bahagia: 3 })}` },
+  { id: "mudik", once: true, cat: "sosial", label: "Mudik hari raya", icon: "🚌", minAge: 18, cost: 2e6, when: (s) => parents(s).length > 0, run: (s) => { parents(s).forEach((p) => { p.rel = clamp(p.rel + 10); s.touched[p.id] = true; }); return `Mudik penuh macet, tapi sungkem ke orang tua membuat semua lelah hilang. ${bump(s, { bahagia: 7 })}`; } },
   { id: "ziarah", cat: "sosial", label: "Ziarah ke makam keluarga", icon: "🌸", minAge: 8, when: (s) => s.people.some((p) => !p.alive && ["ayah", "ibu", "saudara", "pasangan", "anak"].includes(p.role)), run: (s) => `Kamu membersihkan makam dan menabur bunga. ${bump(s, { bahagia: 3 })}` },
 
   // ---------------- Cinta & keluarga ----------------
@@ -113,14 +114,71 @@ export const ACTIONS = [
 
   // ---------------- Media sosial ----------------
   { id: "posting", cat: "medsos", label: "Posting di media sosial", icon: "📸", minAge: 13, run: (s, rng) => postContent(s, rng, false) },
-  { id: "live", cat: "medsos", label: "Live streaming", icon: "🔴", minAge: 17, when: (s) => (s.social?.followers ?? 0) >= 500, run: (s, rng) => { const n = Math.round((s.social.followers * rint(rng, 10, 40)) / 10); earn(s, n); return `Live dua jam, dapat gift ${fmt(n)} dari penonton. ${bump(s, { bahagia: 2, sehat: -1 })}`; } },
-  { id: "endorse", cat: "medsos", label: "Terima endorse", icon: "🤳", minAge: 16, when: (s) => (s.social?.followers ?? 0) >= 10000, run: (s, rng) => { const n = Math.round(s.social.followers * rint(rng, 60, 140)); earn(s, n); if (chance(rng, 0.12)) return `Endorse produk ${fmt(n)}, tapi produknya ternyata abal-abal dan kamu kena hujat. ${bump(s, { nama: -8 })}`; return `Kamu mengulas produk lokal dan dibayar ${fmt(n)}. ${bump(s, { bahagia: 3 })}`; } },
+  { id: "live", once: true, cat: "medsos", label: "Live streaming", icon: "🔴", minAge: 17, when: (s) => (s.social?.followers ?? 0) >= 500, run: (s, rng) => { const n = Math.round((s.social.followers * rint(rng, 10, 40)) / 10); earn(s, n); return `Live dua jam, dapat gift ${fmt(n)} dari penonton. ${bump(s, { bahagia: 2, sehat: -1 })}`; } },
+  { id: "endorse", once: true, cat: "medsos", label: "Terima endorse", icon: "🤳", minAge: 16, when: (s) => (s.social?.followers ?? 0) >= 10000, run: (s, rng) => { const n = Math.round(s.social.followers * rint(rng, 60, 140)); earn(s, n); if (chance(rng, 0.12)) return `Endorse produk ${fmt(n)}, tapi produknya ternyata abal-abal dan kamu kena hujat. ${bump(s, { nama: -8 })}`; return `Kamu mengulas produk lokal dan dibayar ${fmt(n)}. ${bump(s, { bahagia: 3 })}`; } },
 
   // ---------------- Urusan & dokumen ----------------
   { id: "sim", cat: "urusan", label: "Bikin SIM", icon: "🪪", minAge: 17, cost: 300000, when: (s) => !s.docs?.sim, run: (s, rng) => { if (chance(rng, 0.45 + s.stats.ilmu / 250)) { s.docs.sim = true; return `Kamu lulus ujian teori dan praktik zig-zag. SIM jadi! ${bump(s, { bahagia: 4 })}`; } return `Gagal di ujian praktik angka 8. Coba lagi tahun depan. ${bump(s, { bahagia: -2 })}`; } },
   { id: "paspor", cat: "urusan", label: "Bikin paspor", icon: "📘", minAge: 17, cost: 650000, when: (s) => !s.docs?.paspor, run: (s) => { s.docs.paspor = true; return `Antre sejak subuh di kantor imigrasi, paspor akhirnya jadi. ${bump(s, { bahagia: 2 })}`; } },
   { id: "pindah", cat: "urusan", label: "Pindah ke kota lain", icon: "🧳", minAge: 18, cost: 3e6, when: (s) => !inSchool(s), run: (s, rng) => { const from = s.place; const all = Object.values(ETHNIC).flatMap((e) => e.places); s.place = pick(rng, all.filter((x) => x !== from)); return `Kamu pindah dari ${from} ke ${s.place}. Lingkungan baru, semangat baru. ${bump(s, { bahagia: 3 })}`; } },
+  // ---------------- Kenakalan & godaan (vices with lasting consequences) ----------------
+  { id: "rokok", cat: "nakal", label: "Merokok", icon: "🚬", minAge: 13, cost: 30000, run: (s, rng) => { hab(s, "rokok", rng, 8, 14); if (s.age < 18 && chance(rng, 0.35)) { parents(s).forEach((p) => (p.rel = clamp(p.rel - 8))); return `Orang tuamu mencium bau rokok di bajumu dan marah besar. ${bump(s, { bahagia: -3 })}`; } return `Sebatang rokok kretek di pinggir jalan. Lama-lama jadi kebiasaan. ${bump(s, { bahagia: 2, sehat: -1 })}`; } },
+  { id: "miras", cat: "nakal", label: "Minum minuman keras", icon: "🍺", minAge: 17, cost: 150000, run: (s, rng) => { hab(s, "miras", rng, 10, 16); if (chance(rng, 0.15)) return `Kamu mabuk berat dan bikin ribut di kampung. Warga melapor ke Pak RT. ${bump(s, { nama: -6, sehat: -3 })}`; if (hasAsset(s, "motor") && chance(rng, 0.08)) return `Kamu nekat pulang naik motor dalam keadaan mabuk dan jatuh. ${bump(s, { sehat: -15, nama: -3 })}`; return `Minum-minum bareng tongkrongan sampai larut. ${bump(s, { bahagia: 4, sehat: -2 })}`; } },
+  { id: "begadang", cat: "nakal", label: "Begadang sampai subuh", icon: "🌃", minAge: 14, run: (s) => `Main kartu dan ngobrol sampai azan subuh. ${bump(s, { bahagia: 3, sehat: -2, ilmu: -1 })}` },
+  { id: "balap", cat: "nakal", label: "Balapan liar", icon: "🏍️", minAge: 15, when: (s) => hasAsset(s, "motor"), run: (s, rng) => {
+    const r = rng();
+    if (r < 0.2) { const i = s.assets.findIndex((a) => a.id === "motor"); if (i >= 0) s.assets.splice(i, 1); pay(s, 500000); return `Razia polisi! Motormu disita dan kamu didenda. ${bump(s, { nama: -6, bahagia: -5 })}`; }
+    if (r < 0.45) return `Kamu jatuh di tikungan dan dilarikan ke IGD. ${bump(s, { sehat: -rint(rng, 10, 30), bahagia: -4 })}`;
+    return `Kamu menang taruhan balapan. Teman-teman bersorak. ${bump(s, { bahagia: 6, karisma: 2, nama: -2 })}`;
+  } },
+  { id: "clubbing", cat: "nakal", label: "Clubbing / dugem", icon: "🪩", minAge: 18, cost: 750000, run: (s, rng) => { hab(s, "miras", rng, 3, 7); let t = `Malam panjang di klub dengan musik keras. ${bump(s, { bahagia: 6, sehat: -2 })}`; if (single(s) && chance(rng, 0.25)) { const p = crush(s, rng, {}, 0.4); t += ` Kamu berkenalan dengan ${p.name}.`; } return t; } },
+  { id: "selingkuh", cat: "nakal", label: "Selingkuh", icon: "💔", minAge: 18, when: (s) => !single(s) && !people(s, "selingkuhan").length, run: (s, rng) => { const p = addPerson(s, rng, { role: "selingkuhan", gender: s.gender === "L" ? "P" : "L", age: Math.max(18, s.age + rint(rng, -8, 3)), rel: 55 }); return `Kamu diam-diam menjalin hubungan dengan ${p.name}. Sekali ketahuan, rumah tanggamu bisa hancur. ${bump(s, { bahagia: 3 })}`; } },
+  { id: "psk", cat: "nakal", label: "Pakai jasa PSK", icon: "🏨", minAge: 18, cost: 1.5e6, run: (s, rng) => {
+    const r = rng();
+    let t = "Kamu menyewa jasa PSK. Uangnya habis, dan setelahnya yang tersisa rasa bersalah.";
+    if (r < 0.08) { pay(s, 2e6); t = `Razia Satpol PP di hotel! Namamu dicatat dan kamu didenda. Kabarnya menyebar di kampung. ${bump(s, { nama: -15, bahagia: -8 })}`; }
+    else if (r < 0.15) { s.sick = { name: "infeksi menular seksual", sev: 5 }; t += " Beberapa minggu kemudian muncul gejala infeksi menular seksual. Segera berobat."; }
+    const sp = partner(s) ?? sweetheart(s);
+    if (sp && chance(rng, 0.2)) { sp.rel = clamp(sp.rel - 50); t += ` ${sp.name} menemukan buktinya di ponselmu.`; if (sp.role === "pasangan" && chance(rng, 0.6)) { sp.role = "mantan"; t += " Kalian bercerai."; } else if (sp.role === "pacar") { sp.role = "mantan"; t += " Kalian putus."; } }
+    return `${t} ${bump(s, { bahagia: -2, nama: -1 })}`;
+  } },
+  { id: "berhenti", cat: "nakal", label: "Berhenti merokok / minum", icon: "🚭", minAge: 13, when: (s) => (s.habits?.rokok ?? 0) + (s.habits?.miras ?? 0) > 0, run: (s, rng) => { const k = (s.habits.rokok ?? 0) >= (s.habits.miras ?? 0) ? "rokok" : "miras"; const before = s.habits[k]; const ok = chance(rng, 0.75 - before / 200); s.habits[k] = ok ? Math.max(0, before - rint(rng, 25, 45)) : before; return ok ? `Kamu berusaha keras mengurangi ${k === "rokok" ? "rokok" : "minuman keras"}. Ketergantungan turun ke ${s.habits[k]}/100. ${bump(s, { bahagia: -3, sehat: 2 })}` : `Kamu mencoba berhenti tapi kambuh lagi. ${bump(s, { bahagia: -4 })}`; } },
+  { id: "rehab", cat: "nakal", label: "Ikut rehabilitasi", icon: "🏥", minAge: 15, cost: 8e6, when: (s) => (s.habits?.rokok ?? 0) >= 50 || (s.habits?.miras ?? 0) >= 50, run: (s, rng) => { s.habits.rokok = Math.max(0, (s.habits.rokok ?? 0) - rint(rng, 40, 70)); s.habits.miras = Math.max(0, (s.habits.miras ?? 0) - rint(rng, 40, 70)); return `Tiga bulan program rehabilitasi dengan pendampingan. Kamu jauh lebih bersih sekarang. ${bump(s, { sehat: 6, bahagia: 2, nama: 3 })}`; } },
 ];
+
+/** Raises an addiction level (0–100). Addictions cost money and health every year until quit. */
+export function hab(s, k, rng, lo, hi) {
+  s.habits ??= {};
+  s.habits[k] = clamp((s.habits[k] ?? 0) + rint(rng, lo, hi));
+}
+
+/** Yearly effect of habits and affairs. */
+export function vicesYear(s, rng, flowFn) {
+  const h = s.habits ?? {};
+  if (h.rokok > 0) {
+    flowFn(s, "Rokok", -Math.round((h.rokok / 100) * 11e6));
+    bump(s, { sehat: -Math.ceil(h.rokok / 30), penampilan: h.rokok > 60 ? -1 : 0 });
+    if (h.rokok < 50) h.rokok = Math.max(0, h.rokok - 6);
+  }
+  if (h.miras > 0) {
+    flowFn(s, "Minuman keras", -Math.round((h.miras / 100) * 15e6));
+    bump(s, { sehat: -Math.ceil(h.miras / 25) });
+    if (h.miras > 60 && chance(rng, 0.2)) { log(s, `Kecanduan alkohol mulai merusak hidupmu: ribut di rumah dan sering bolos kerja. ${bump(s, { nama: -5, bahagia: -5 })}`, "bad"); if (s.job) s.job.perf = clamp(s.job.perf - 15); }
+    if (h.miras < 50) h.miras = Math.max(0, h.miras - 8);
+  }
+  const affair = people(s, "selingkuhan")[0];
+  if (affair) {
+    const sp = partner(s) ?? sweetheart(s);
+    if (!sp) affair.role = "pacar";
+    else if (chance(rng, 0.35)) {
+      log(s, `${sp.name} memergoki perselingkuhanmu dengan ${affair.name}. ${bump(s, { bahagia: -12, nama: -10 })}`, "bad");
+      sp.rel = clamp(sp.rel - 45);
+      affair.role = "mantan";
+      if (sp.role === "pasangan" && chance(rng, 0.55)) { sp.role = "mantan"; log(s, `${sp.name} menggugat cerai. Anak-anak ikut terluka.`, "bad"); people(s, "anak").forEach((k) => (k.rel = clamp(k.rel - 15))); }
+      else if (sp.role === "pacar") sp.role = "mantan";
+    }
+  }
+}
 
 export function postContent(s, rng) {
   s.social ??= { followers: 0 };

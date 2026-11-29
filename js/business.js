@@ -183,8 +183,8 @@ export function runBusinesses(s, rng) {
     // capacity
     let capacity = workers.reduce((c, e) => c + t.cap * (0.55 + e.skill / 160) * (0.7 + e.morale / 330), 0);
     if (ownerAvailable) capacity += t.cap * (0.5 + ownerSkill / 200);
-    const oversight = ownerAvailable ? 1 : manager ? 0.85 + manager.skill / 500 : 0.65; // absent owner without manager loses control
-    capacity *= oversight;
+    const oversight = ownerAvailable ? 1 : manager ? 0.85 + manager.skill / 500 : hasStaff(s, "asisten") ? 0.85 : 0.65; // absent owner without manager loses control
+    capacity *= oversight * (hasStaff(s, "k_bisnis") ? 1.08 : 1);
     // demand
     const priceMult = PRICE[b.price].mult;
     const market = t.volatile ? 1 - t.volatile + rng() * t.volatile * 2 : 0.85 + rng() * 0.3;
@@ -209,7 +209,7 @@ export function runBusinesses(s, rng) {
       }
     }
     const pre = revenue - cogs - wages - rent - promo - upkeep - theft;
-    const tax = revenue <= 4.8e9 ? Math.round(revenue * 0.005) : Math.max(0, Math.round(pre * 0.22)); // PPh final UMKM 0,5% / PPh badan 22%
+    const tax = Math.round((revenue <= 4.8e9 ? revenue * 0.005 : Math.max(0, pre * 0.22)) * (hasStaff(s, "k_pajak") ? 0.85 : 1)); // PPh final UMKM 0,5% / PPh badan 22%
     let profit = Math.round(pre - tax);
     if (t.risky && chance(rng, 0.08)) {
       const loss = Math.round(cogs * 0.4);
@@ -224,7 +224,7 @@ export function runBusinesses(s, rng) {
     const quality = (workers.length ? workers.reduce((q, e) => q + e.skill, 0) / workers.length : 40) * (ownerAvailable ? 0.7 : 1) + (ownerAvailable ? ownerSkill * 0.3 : 0);
     let dRep = (quality - 55) / 8 + (b.price === "murah" ? 2 : b.price === "premium" ? (quality > 70 ? 1 : -3) : 0) + rint(rng, -3, 3);
     if (demand > capacity * 1.25) dRep -= 3; // long queues and late orders
-    b.rep = clamp(Math.round(b.rep + dRep), 5, 100);
+    b.rep = clamp(Math.round(b.rep + dRep + (hasStaff(s, "k_bisnis") ? 3 : 0)), 5, 100);
     const busy = demand > capacity;
     for (const e of [...b.staff]) {
       e.years += 1;
@@ -239,7 +239,8 @@ export function runBusinesses(s, rng) {
       const ev = pick(rng, ["pesaing", "viral", "razia"]);
       if (ev === "pesaing") { b.rep = clamp(b.rep - 8); log(s, `Pesaing baru dengan harga banting buka di dekat ${b.name}.`, "bad"); }
       if (ev === "viral") { b.rep = clamp(b.rep + 12); log(s, `Ulasan ${b.name} viral di media sosial! Pelanggan berdatangan.`, "good"); }
-      if (ev === "razia") { const f = 2.5e6 * b.branches; flow(s, "Denda perizinan", -f); log(s, `Petugas menemukan izin ${b.name} belum lengkap. Denda ${fmt(f)}.`, "bad"); }
+      if (ev === "razia" && hasStaff(s, "k_pajak")) log(s, `Pemeriksaan izin ${b.name} lancar karena dokumen sudah dirapikan konsultanmu.`, "good");
+      else if (ev === "razia") { const f = 2.5e6 * b.branches; flow(s, "Denda perizinan", -f); log(s, `Petugas menemukan izin ${b.name} belum lengkap. Denda ${fmt(f)}.`, "bad"); }
     }
     b.candidates = [0, 1, 2].map(() => makeCandidate(s, rng));
     b.value = valuation(b);
@@ -250,12 +251,26 @@ export function runBusinesses(s, rng) {
 
 // ---------------- Household staff ----------------
 export const STAFF_TYPES = [
-  { id: "art", label: "Asisten rumah tangga (ART)", base: 2.6e6, energy: 1, bahagia: 2, desc: "Waktu luang +1 per tahun" },
-  { id: "sopir", label: "Sopir pribadi", base: 3.6e6, energy: 1, sehat: 1, needs: "mobil", desc: "Waktu luang +1, tidak capek nyetir" },
-  { id: "pengasuh", label: "Pengasuh anak (babysitter)", base: 3e6, energy: 1, needsKids: true, desc: "Waktu luang +1, anak terurus" },
-  { id: "satpam", label: "Satpam rumah", base: 3.4e6, needs: "rumah", nama: 1, desc: "Rumah aman dari maling" },
-  { id: "tukang_kebun", label: "Tukang kebun", base: 2.2e6, bahagia: 1, needs: "rumah", desc: "Halaman asri" },
+  // Household & personal staff (monthly salary + THR)
+  { id: "art", group: "rumah", label: "Pembantu / ART", base: 2.6e6, bahagia: 2, sehat: 1, desc: "Rumah bersih, makan teratur" },
+  { id: "koki", group: "rumah", label: "Koki pribadi", base: 5e6, sehat: 2, bahagia: 1, desc: "Makanan sehat setiap hari" },
+  { id: "sopir", group: "rumah", label: "Sopir pribadi", base: 3.6e6, sehat: 1, bahagia: 1, needs: "mobil", desc: "Tidak capek menyetir, lebih aman di jalan" },
+  { id: "pengasuh", group: "rumah", label: "Pengasuh anak (babysitter)", base: 3e6, bahagia: 1, needsKids: true, desc: "Anak terurus, kedekatan dengan anak terjaga" },
+  { id: "satpam", group: "rumah", label: "Satpam rumah", base: 3.4e6, needs: "rumah", desc: "Rumah aman dari maling dan perampok" },
+  { id: "tukang_kebun", group: "rumah", label: "Tukang kebun", base: 2.2e6, bahagia: 1, needs: "rumah", desc: "Halaman asri" },
+  { id: "pengawal", group: "rumah", label: "Pengawal pribadi (bodyguard)", base: 8e6, karisma: 1, desc: "Melindungi dari perampokan dan ancaman, menambah wibawa" },
+  { id: "asisten", group: "rumah", label: "Asisten pribadi", base: 7e6, desc: "Mengatur jadwal; bisnis tetap terawasi walau kamu bekerja di tempat lain" },
+  // Personal consultants (monthly retainer, no THR, on contract)
+  { id: "k_keuangan", group: "konsultan", label: "Perencana keuangan", base: 5e6, desc: "Portofolio lebih terarah: imbal hasil +2%/th, risiko kripto berkurang" },
+  { id: "k_pajak", group: "konsultan", label: "Konsultan pajak", base: 4e6, desc: "Perencanaan pajak legal: pajak bisnis turun ±15%, terhindar denda" },
+  { id: "k_bisnis", group: "konsultan", label: "Konsultan bisnis", base: 9e6, desc: "Semua bisnis: kapasitas +8%, reputasi +3/th" },
+  { id: "k_hukum", group: "konsultan", label: "Pengacara pribadi", base: 10e6, desc: "Pendampingan hukum: vonis lebih ringan, peluang bebas lebih besar" },
+  { id: "k_dokter", group: "konsultan", label: "Dokter pribadi", base: 12e6, sehat: 3, desc: "Penyakit langsung ditangani, check-up rutin" },
+  { id: "k_trainer", group: "konsultan", label: "Personal trainer", base: 4e6, sehat: 3, penampilan: 2, desc: "Badan bugar dan proporsional" },
+  { id: "k_stylist", group: "konsultan", label: "Stylist & image consultant", base: 5e6, penampilan: 3, karisma: 2, desc: "Penampilan dan citra diri meningkat" },
+  { id: "k_psikolog", group: "konsultan", label: "Psikolog pribadi", base: 3.5e6, bahagia: 4, desc: "Kesehatan mental terjaga, kecanduan berkurang" },
 ];
+export const hasStaff = (s, id) => (s.staff ?? []).some((x) => x.type === id);
 
 export function hireStaff(s, typeId, rng = Math.random) {
   const t = STAFF_TYPES.find((x) => x.id === typeId);
@@ -264,10 +279,11 @@ export function hireStaff(s, typeId, rng = Math.random) {
   s.staff ??= [];
   if (s.staff.some((x) => x.type === typeId)) return { ok: false, msg: "Sudah punya." };
   if (t.needs && !s.assets.some((a) => a.id === t.needs)) return { ok: false, msg: `Butuh ${t.needs} dulu.` };
+  if (t.needsKids && !s.people.some((p) => p.alive && p.role === "anak" && p.age < 12)) return { ok: false, msg: "Butuh anak di bawah 12 tahun." };
   const salary = Math.round((Math.max(t.base, umk(s) * 0.6) * (0.9 + rng() * 0.25)) / 50000) * 50000;
-  const p = { id: id("st"), type: typeId, label: t.label, name: makeName(rng, s.ethnic, rng() < 0.6 ? "P" : "L"), salary, morale: 60, years: 0 };
+  const p = { id: id("st"), type: typeId, group: t.group, label: t.label, name: makeName(rng, s.ethnic, t.id === "pengawal" ? "L" : rng() < 0.6 ? "P" : "L"), salary, morale: 60, years: 0 };
   s.staff.push(p);
-  return { ok: true, msg: log(s, `${p.name} mulai bekerja sebagai ${t.label.toLowerCase()} dengan gaji ${fmt(salary)}/bulan.`) };
+  return { ok: true, msg: log(s, t.group === "konsultan" ? `Kamu mengontrak ${p.name} sebagai ${t.label.toLowerCase()} dengan biaya ${fmt(salary)}/bulan.` : `${p.name} mulai bekerja sebagai ${t.label.toLowerCase()} dengan gaji ${fmt(salary)}/bulan.`) };
 }
 
 export function fireStaff(s, sid) {
@@ -287,19 +303,21 @@ export function raiseStaff(s, sid) {
 }
 
 export function runStaff(s, rng) {
-  let energy = 0;
   for (const p of [...(s.staff ?? [])]) {
     const t = STAFF_TYPES.find((x) => x.id === p.type);
-    flow(s, "Gaji pekerja rumah", -(p.salary * 13));
+    const consultant = t.group === "konsultan";
+    flow(s, consultant ? "Honor konsultan" : "Gaji pekerja rumah", -(p.salary * (consultant ? 12 : 13)));
     p.years += 1;
-    p.morale = clamp(Math.round(p.morale + (p.salary / (t.base) - 1) * 25 + (50 - p.morale) * 0.15 + rint(rng, -8, 6)));
-    if (p.morale < 28 && chance(rng, 0.5)) { s.staff = s.staff.filter((x) => x !== p); log(s, `${p.name} (${t.label.toLowerCase()}) pamit berhenti bekerja.`, "bad"); continue; }
+    if (!consultant) {
+      p.morale = clamp(Math.round(p.morale + (p.salary / t.base - 1) * 25 + (50 - p.morale) * 0.15 + rint(rng, -8, 6)));
+      if (p.morale < 28 && chance(rng, 0.5)) { s.staff = s.staff.filter((x) => x !== p); log(s, `${p.name} (${t.label.toLowerCase()}) pamit berhenti bekerja.`, "bad"); continue; }
+    }
     const st = {};
-    if (t.bahagia) st.bahagia = t.bahagia;
-    if (t.sehat) st.sehat = t.sehat;
-    if (t.nama) st.nama = t.nama;
+    for (const k of ["bahagia", "sehat", "penampilan", "karisma", "nama"]) if (t[k]) st[k] = t[k];
     bump(s, st);
-    energy += t.energy ?? 0;
+    if (t.id === "pengasuh") s.people.filter((k) => k.alive && k.role === "anak" && k.age < 12).forEach((k) => (k.rel = clamp(k.rel + 4)));
+    if (t.id === "k_psikolog" && s.habits) for (const h of Object.keys(s.habits)) s.habits[h] = Math.max(0, s.habits[h] - 10);
+    if (t.id === "k_dokter" && s.sick) { log(s, `Dokter pribadimu menangani ${s.sick.name} sejak dini.`, "good"); s.sick = null; }
   }
-  return Math.min(2, energy);
+  return 0;
 }

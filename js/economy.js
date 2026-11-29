@@ -107,8 +107,9 @@ export function growPortfolio(s, rng) {
   for (const inv of INVESTMENTS) {
     const v = s.portfolio?.[inv.id] ?? 0;
     if (v <= 0) continue;
-    let r = inv.mean + inv.sd * gaussian(rng);
-    if (inv.id === "kripto" && rng() < 0.12) r = -0.6 - rng() * 0.25; // crypto winter
+    const planner = (s.staff ?? []).some((x) => x.type === "k_keuangan");
+    let r = inv.mean + (planner && inv.sd > 0.05 ? 0.02 : 0) + inv.sd * (planner ? 0.8 : 1) * gaussian(rng);
+    if (inv.id === "kripto" && rng() < (planner ? 0.06 : 0.12)) r = -0.6 - rng() * 0.25; // crypto winter
     r = Math.max(-0.9, r);
     const g = Math.round(v * r);
     s.portfolio[inv.id] = v + g;

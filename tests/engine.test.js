@@ -195,3 +195,26 @@ test("finance: PPh 21 brackets and investments", async () => {
   assert.equal(invest(s, "deposito", 5e6).ok, true);
   assert.equal(s.money, 5e6);
 });
+
+test("vices cost money every year; consultants and bodyguards have real effects; no yearly action cap", async () => {
+  const { manage } = await import("../js/engine.js");
+  const rng = seeded(21);
+  const s = newLife({}, rng);
+  s.age = 25; s.edu.current = null; s.money = 500e6;
+  for (let i = 0; i < 12; i++) doAction(s, "rokok", rng); // unlimited, but effects shrink
+  assert.ok(s.habits.rokok >= 50);
+  assert.ok(s.used.rokok === 12);
+  ageUp(s, rng);
+  while (s.queue.length) choose(s, 0, rng);
+  assert.ok(s.ledger.items.Rokok < 0, "smoking shows up in the cash-flow report");
+  assert.equal(manage(s, "hireStaff", "pengawal").ok, true);
+  assert.equal(manage(s, "hireStaff", "k_keuangan").ok, true);
+  ageUp(s, rng);
+  while (s.queue.length) choose(s, 0, rng);
+  assert.ok(s.ledger.items["Honor konsultan"] < 0 && s.ledger.items["Gaji pekerja rumah"] < 0);
+  const { EVENTS } = await import("../js/events.js");
+  const rob = EVENTS.find((e) => e.id === "rampok");
+  const before = s.money;
+  rob.auto(s, rng);
+  assert.equal(s.money, before, "bodyguard prevents the robbery");
+});
