@@ -166,7 +166,7 @@ function tabKegiatan() {
       return `${chips}${extra}<div class="grid compact">${list.map((a) => `<button class="tile" data-do="${a.id}" ${(a.cost && S.money < a.cost) || (a.once && usedNow(a.id)) ? "disabled" : ""}>
         <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.once && usedNow(a.id) ? "Sudah tahun ini" : a.cost ? rupiah(a.cost) : "Gratis"}${S.used?.[a.id] >= 2 ? " · efek berkurang" : ""}</span></button>`).join("")}</div>`;
     })()}
-    ${S.age < 5 ? `<p class="muted small" style="margin-top:14px">Masih balita — tekan <b>Satu Tahun</b> untuk tumbuh besar.</p>` : ""}`;
+    ${S.age < 2 ? `<p class="muted small" style="margin-top:14px">Masih bayi: belum banyak yang bisa dilakukan selain digendong dan tertawa (lihat tab Relasi). Tekan <b>+1 Tahun</b> untuk tumbuh.</p>` : ""}`;
 }
 
 function tabKerja() {
@@ -428,7 +428,7 @@ function renderModal() {
     const q = S.queue[0];
     $toast.classList.remove("show"); // never cover a new question with the previous result
     $modal.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true">
-      <div class="event-ic">${EVENT_IC[q.id] ?? "📅"}</div>
+      <div class="event-ic">${EVENT_IC[q.id] ?? q.icon ?? "📅"}</div>
       <p class="small muted" style="margin:0 0 4px">Usia ${S.age} · ${currentYear(S)}</p>
       <p class="lead">${esc(q.text)}</p>
       <div class="choices">${q.choices.map((c, i) => `<button class="choice" data-choose="${i}">${esc(c)}</button>`).join("")}</div>

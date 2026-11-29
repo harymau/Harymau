@@ -249,3 +249,17 @@ test("lifestyle: shopping wears out, holidays cost per person, hobbies level up 
   assert.ok((s.hobbies.fotografi?.lvl ?? 0) < lvl, "neglected hobbies fade");
   JSON.parse(JSON.stringify(s));
 });
+
+test("what you can do with people depends on age: babies can't talk", () => {
+  const s = newLife({}, seeded(5));
+  const mom = s.people.find((p) => p.role === "ibu");
+  const ids = () => personActions(s, mom).map((a) => a.id);
+  assert.ok(!ids().includes("ngobrol") && ids().includes("senyum"), "a newborn only smiles and gets carried");
+  s.age = 3;
+  assert.ok(ids().includes("ngobrol") && !ids().includes("curhat") && !ids().includes("debat"));
+  s.age = 12;
+  assert.ok(ids().includes("curhat") && ids().includes("debat"));
+  const baby = { id: "bb", role: "anak", name: "Bayi", gender: "L", age: 0, rel: 90, alive: true };
+  s.age = 30; s.people.push(baby);
+  assert.deepEqual(personActions(s, baby).map((a) => a.id).filter((x) => ["ngobrol", "curhat", "nasihat", "debat"].includes(x)), []);
+});

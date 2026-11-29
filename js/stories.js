@@ -86,7 +86,7 @@ function speak(v, text, ctx) {
 /** Picks an exchange whose condition fits. Each script: { when?, lines: [["d"|"k", text], ...] } */
 function script(list, s, p) {
   const ok = list.filter((x) => !x.when || x.when(s, p));
-  return ok.length ? pick(R, ok).lines : pick(R, SAFE);
+  return ok.length ? pick(R, ok).lines : pick(R, s.age < 7 || p.age < 7 ? SAFE_KID : SAFE);
 }
 const S_ = (lines, when) => ({ lines, when });
 const d = (t) => ["d", t];
@@ -108,11 +108,22 @@ const SAFE = [
   [d("Eh, tadi lewat depan pasar, macet parah."), k("Ada apa?"), d("Ada truk mogok.")],
 ];
 
+const SAFE_KID = [
+  [d("Main yuk!"), k("Ayo! Main apa?"), d("Petak umpet!")],
+  [d("Lihat, ada semut banyak."), k("Mereka mau ke mana?"), d("Pulang ke rumahnya.")],
+  [d("Aku punya permen. Mau?"), k("Mau!"), d("Satu aja ya.")],
+];
+
 // ---------------------------------------------------------------------------------------------
 // Everyday exchanges for "Ngobrol", by relationship.
 const CHAT = {
   // a parent talking with the player
   ortu: [
+    S_([d("{nama}, sudah mandi belum?"), k("Belum! Ndak mau mandi!"), d("Habis mandi nanti nonton kartun."), k("Oke deh.")], (s) => s.age < 6),
+    S_([d("Ini warna apa, {nama}?"), k("Melah!"), d("Pintar. Merah.")], (s) => s.age < 5),
+    S_([k("{kamu}, itu apa?"), d("Itu kupu-kupu."), k("Kupu-kupu mau ke mana?"), d("Pulang ke rumahnya.")], (s) => s.age < 6),
+    S_([d("Tadi di TK main apa?"), k("Main ayunan. Sama nyanyi."), d("Nyanyi apa?"), k("Balonku ada lima!")], (s) => s.age >= 4 && s.age < 7),
+    S_([k("{kamu}, aku mau adek."), d("Lho, kenapa?"), k("Biar ada temen main.")], (s) => s.age >= 3 && s.age < 7),
     S_([d("Tadi di sekolah belajar apa?"), k("Perkalian. Susah."), d("Coba, tujuh kali delapan berapa?"), k("Lima puluh... enam?"), d("Pintar. Sekarang cuci kaki, terus tidur.")], (s) => s.age >= 6 && s.age < 12),
     S_([d("{nama}, mainannya diberesin dulu."), k("Bentar lagi, lagi seru."), d("{aku} hitung sampai tiga ya. Satu... dua..."), k("Iya, iya, ini diberesin!")], (s) => s.age < 11),
     S_([d("Kok cemberut? Ada apa di sekolah?"), k("Temanku ngejek sepatuku."), d("Sepatumu masih bagus. Yang penting kamu jangan ikut-ikutan ngejek orang.")], (s) => s.age >= 6 && s.age < 13),
@@ -135,6 +146,9 @@ const CHAT = {
   ],
   // the player's own child talking with the player
   anak: [
+    S_([d("{kamu}, mamam!"), k("Lapar ya? Sebentar, {aku} ambilkan.")], (s, p) => p.age >= 2 && p.age < 4),
+    S_([d("{kamu}, gendong!"), k("Sini, sini."), d("Lagi! Putal-putal!")], (s, p) => p.age >= 2 && p.age < 5),
+    S_([d("Itu apa?"), k("Itu kucing."), d("Cing! Cing!")], (s, p) => p.age >= 2 && p.age < 4),
     S_([d("{kamu}, kenapa langit warnanya biru?"), k("Hmm... karena sinar matahari dipantulkan udara."), d("Kenapa dipantulkan?"), k("Nanti kita cari di buku ya.")], (s, p) => p.age >= 3 && p.age < 9),
     S_([d("{kamu}, aku mau es krim."), k("Tadi kan sudah makan permen."), d("Satu aja. Yang kecil."), k("Ya sudah, tapi habis itu gosok gigi.")], (s, p) => p.age >= 3 && p.age < 10),
     S_([d("{kamu}, teman-teman aku udah punya HP sendiri."), k("Kamu masih kecil. Nanti kalau sudah SMP."), d("Tapi semua udah punya..."), k("Pakai HP {aku} saja kalau mau video call sama nenek.")], (s, p) => p.age >= 7 && p.age < 12),
@@ -311,8 +325,29 @@ export function storyFor(s, p, act, o) {
   const youngReg = regOf(Math.min(s.age, p.age));
   let title = "", scene = "", lines = [];
   switch (act) {
+    case "manja":
+      title = s.age < 2 ? (p.age >= 12 ? "Digendong" : "Cilukba") : "Manja";
+      scene = s.age < 2 ? (p.age >= 12 ? `${nm} menggendongmu keliling rumah sambil bersenandung pelan. Matamu mulai berat.` : `${nm} menutup muka pakai kedua tangan, lalu membukanya tiba-tiba.`) : `Kamu memeluk kaki ${nm} dan tidak mau lepas.`;
+      lines = s.age < 2 ? (p.age >= 12 ? [D("Nina bobo, oh nina bobo..."), K("*menguap, lalu tertidur di pundak*")] : [D("Ciluuuk... ba!"), K("*tertawa terbahak-bahak*")]) : [K("{kamu}, gendong..."), D(p.age >= 14 ? "Ya ampun, berat juga kamu sekarang. Sini." : "Ih, manja banget.")];
+      break;
+    case "senyum":
+      title = "Tawa bayi";
+      scene = `${nm} membuat suara-suara lucu di depan mukamu.`;
+      lines = [D(p.age >= 14 ? pick(R, ["Mana senyumnya? Mana?", "Ih, ketawa! Lucu banget."]) : "Hehe, adek ketawa!"), K("*tertawa sambil menendang-nendang kaki*")];
+      break;
+    case "timang":
+      title = "Menimang si kecil";
+      scene = `Kamu menggendong ${nm} dan mengajaknya bercanda.`;
+      lines = [K(pick(R, ["Ciluuuk... ba!", "Mana hidungnya? Ini hidungnya!", "Siapa yang wangi? Siapa?"])), D(pick(R, ["*tertawa sampai cegukan*", "*menarik-narik rambutmu*", "*mengoceh: ba... ba... ba...*"]))];
+      break;
+    case "ngambek": {
+      title = "Merengek";
+      scene = `Di depan kasir minimarket, kamu menunjuk-nunjuk rak jajanan.`;
+      lines = [K("Mau itu! Mauuu!"), D(o.ok ? "Ya sudah, satu saja. Tapi jangan nangis lagi." : "Nggak. Tadi kan sudah janji nggak minta jajan."), K(o.ok ? "Yeay!" : "*menangis sambil guling-guling*")];
+      break;
+    }
     case "ngobrol":
-      title = s.prison ? "Jam besuk" : "Ngobrol";
+      title = s.prison ? "Jam besuk" : s.age < 5 || p.age < 5 ? "Ngoceh" : "Ngobrol";
       scene = s.prison ? `${nm} datang menjenguk. Kalian duduk berhadapan di ruang besuk.` : `Kamu dan ${nm} ngobrol ${place}.`;
       lines = s.prison
         ? [D(parentLike ? "Kamu sehat di dalam? Makannya cukup?" : "Gimana di dalam? Aman?"), K("Aman. Jangan khawatir."), D(parentLike ? "{aku} doakan terus. Yang sabar ya, {nama}." : "Kuat-kuat ya. Nanti {aku} datang lagi.")]
@@ -379,12 +414,14 @@ export function storyFor(s, p, act, o) {
     case "main":
       if (p.role === "anak") {
         title = "Main bareng anak";
-        scene = `Kamu menemani ${nm} main ${pick(R, ["layangan di lapangan", "lego di ruang tengah", "sepeda keliling kompleks", "petak umpet", "gim di HP"])}.`;
-        lines = [D("{kamu}, sekali lagi! Sekali lagi!"), K("Oke, tapi habis ini mandi ya."), D("Yeay!")];
+        scene = `Kamu menemani ${nm} main ${pick(R, p.age < 5 ? ["balok di ruang tengah", "air di ember besar", "kejar-kejaran di halaman", "boneka dan mobil-mobilan"] : ["layangan di lapangan", "lego di ruang tengah", "sepeda keliling kompleks", "petak umpet", "gim di HP"])}.`;
+        lines = p.age < 5 ? [D("Lagi! Lagi!"), K("Oke, sekali lagi ya.")] : [D("{kamu}, sekali lagi! Sekali lagi!"), K("Oke, tapi habis ini mandi ya."), D("Yeay!")];
       } else {
         title = "Main bareng";
-        scene = `Kamu dan ${nm} ${pick(R, s.age < 13 ? ["main sepeda keliling kampung", "main bola di lapangan", "main gim di HP"] : ["mabar sampai lupa waktu", "nongkrong di angkringan", "nobar timnas", "keliling naik motor cari jajanan"])}.`;
-        lines = [D(pick(R, ["Sekali lagi. Kali ini pasti menang.", "Seru juga ya, udah lama nggak gini.", "Kapan-kapan gini lagi ya."])), K(pick(R, ["Gas.", "Iya, harus sering-sering.", "Iya, kangen juga."]))];
+        scene = s.age < 5 ? `${nm} mengajakmu ${pick(R, ["menyusun balok jadi menara", "main air di ember", "kejar-kejaran di halaman", "menyusun puzzle hewan"])}.` : `Kamu dan ${nm} ${pick(R, s.age < 13 ? ["main sepeda keliling kampung", "main bola di lapangan", "main gim di HP"] : ["mabar sampai lupa waktu", "nongkrong di angkringan", "nobar timnas", "keliling naik motor cari jajanan"])}.`;
+        lines = s.age < 5 ? [D(pick(R, ["Wah, menaranya tinggi!", "Awas, nanti basah semua!", "Tangkap aku kalau bisa!"])), K("Lagi! Lagi!")]
+          : s.age < 12 ? [D(pick(R, ["Sekali lagi! Kali ini aku yang jaga.", "Besok main lagi ya!"])), K(pick(R, ["Ayo!", "Janji ya!"]))]
+          : [D(pick(R, ["Sekali lagi. Kali ini pasti menang.", "Seru juga ya, udah lama nggak gini.", "Kapan-kapan gini lagi ya."])), K(pick(R, ["Gas.", "Iya, harus sering-sering.", "Iya, kangen juga."]))];
       }
       break;
     case "dongeng": {

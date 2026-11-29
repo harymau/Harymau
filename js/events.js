@@ -2,6 +2,7 @@
 // player to choose (`choices`). `prepare` builds serialisable context (names etc.).
 import { chance, pick, rint, rupiah } from "./util.js";
 import { ETHNIC, jodohWeton } from "./data.js";
+import { MORE_EVENTS } from "./events_life.js";
 import { addDebt, addPerson, bump, earn, hasAsset, log, parents, partner, pay, people, person, sweetheart } from "./core.js";
 
 const salaryMonth = (s) => (s.job ? s.job.salary : 0);
@@ -278,7 +279,7 @@ export const EVENTS = [
     text: (s, c) => `Nenekmu bersikeras menghitung weton kamu dan ${c.name} sebelum hubungan berlanjut. Hasilnya: "${c.j.name}", ${c.j.text}.`,
     choices: [
       { label: "Hormati, tapi tetap jalan", run: (s, rng, c) => { s.flags.cekWeton = true; return log(s, `Kamu berterima kasih pada nenek dan tetap menjalani hubungan. ${bump(s, { nama: 1 })}`); } },
-      { label: "Ikuti saran nenek", run: (s, rng, c) => { s.flags.cekWeton = true; if (c.j.good) return log(s, `Nenek merestui! ${bump(s, { bahagia: 5 })}`, "good"); const p = sweetheart(s); p.role = "mantan"; return log(s, `Dengan berat hati kamu dan ${c.name} berpisah. ${bump(s, { bahagia: -10 })}`, "bad"); } },
+      { label: "Ikuti saran nenek", run: (s, rng, c) => { s.flags.cekWeton = true; if (c.j.good) return log(s, `Nenek merestui! ${bump(s, { bahagia: 5 })}`, "good"); const p = sweetheart(s); if (p) p.role = "mantan"; return log(s, `Dengan berat hati kamu dan ${c.name} berpisah. ${bump(s, { bahagia: -10 })}`, "bad"); } },
     ],
   },
 ];
@@ -360,6 +361,8 @@ EVENTS.push(
     ],
   },
 );
+
+EVENTS.push(...MORE_EVENTS);
 
 export function avgWealth(s) {
   const ps = parents(s);

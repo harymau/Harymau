@@ -143,7 +143,7 @@ const BUILTIN = [
 const getDef = (id) => BUILTIN.find((b) => b.id === id) ?? (id === TRIAL.id ? TRIAL : getEvent(id));
 
 function makeItem(s, def, ctx, rng) {
-  return { id: def.id, ctx, text: def.text(s, ctx), choices: def.choices.map((c) => c.label) };
+  return { id: def.id, icon: def.icon, ctx, text: def.text(s, ctx), choices: def.choices.map((c) => c.label) };
 }
 
 // ============================ Year advance ============================
@@ -204,7 +204,11 @@ function agePeople(s, rng) {
     const g = rng() < 0.5 ? "L" : "P";
     const order = people(s, "saudara").length + 1;
     const fam = s.name.split(" ").slice(-1)[0];
-    const nm = s.ethnic === "bali" ? makeName(rng, "bali", g, order) : ["batak", "tionghoa"].includes(s.ethnic) ? `${pick(rng, ETHNIC[s.ethnic][g === "L" ? "male" : "female"])} ${fam}` : makeName(rng, s.ethnic, g);
+    const gen = () => (s.ethnic === "bali" ? makeName(rng, "bali", g, order) : ["batak", "tionghoa"].includes(s.ethnic) ? `${pick(rng, ETHNIC[s.ethnic][g === "L" ? "male" : "female"])} ${fam}` : makeName(rng, s.ethnic, g));
+    // don't give the baby the same given name as someone already in the family
+    const taken = new Set([s.name, ...s.people.map((p) => p.name)].map((n) => n.split(" ").filter((w) => !["I", "Ni", "Wayan", "Made", "Nyoman", "Ketut", "Putu", "Kadek", "Komang", "Gede"].includes(w))[0]));
+    let nm = gen();
+    for (let i = 0; i < 12 && taken.has(nm.split(" ").filter((w) => !["I", "Ni", "Wayan", "Made", "Nyoman", "Ketut", "Putu", "Kadek", "Komang", "Gede"].includes(w))[0]); i++) nm = gen();
     const a = addPerson(s, rng, { role: "saudara", gender: g, age: 0, rel: 70, name: nm });
     log(s, `Kamu punya adik baru: ${a.name}. ${bump(s, { bahagia: 4 })}`, "big");
   }
@@ -588,11 +592,29 @@ export function personActions(s, p) {
     if (["ayah", "ibu", "pasangan", "anak", "saudara", "teman", "pacar"].includes(p.role)) { add("ngobrol", "Ngobrol saat jam besuk"); add("curhat", "Curhat saat jam besuk"); }
     return L;
   }
-  add("ngobrol", "Ngobrol");
+  // Babies and toddlers can't hold a conversation: what they can do depends on their age.
+  if (s.age < 2) {
+    if (p.age >= 5) add("manja", p.age >= 12 ? "Minta digendong" : "Ajak main cilukba");
+    add("senyum", "Senyum & tertawa");
+    return L;
+  }
+  if (s.age < 5) {
+    add("manja", ["ayah", "ibu"].includes(p.role) || p.age >= 14 ? "Minta digendong & dipeluk" : "Gelendotan manja");
+    if (s.age >= 3) add("ngobrol", "Ngoceh");
+    add("main", "Main bareng");
+    if (["ayah", "ibu", "saudara"].includes(p.role) && p.age >= 5) add("ngambek", "Merengek minta sesuatu");
+    return L;
+  }
+  if (p.age < 2) {
+    add("timang", "Gendong & ajak bercanda");
+    if (s.age >= 15) add("hadiah", "Belikan mainan (Rp 500 rb)");
+    return L;
+  }
+  add("ngobrol", p.age < 5 ? "Ajak ngoceh" : "Ngobrol");
   if (s.age >= 10) add("curhat", "Curhat");
   if (s.age >= 12) add("ajak", "Ajak makan bareng (Rp 150 rb)");
   if (s.age >= 15) add("hadiah", "Beri hadiah (Rp 500 rb)");
-  if (s.age >= 18 && s.money >= 1e6 && p.role !== "atasan") add("kasih_uang", "Kasih uang (Rp 1 jt)");
+  if (s.age >= 18 && s.money >= 1e6 && p.role !== "atasan" && p.age >= 10) add("kasih_uang", "Kasih uang (Rp 1 jt)");
   if (["ayah", "ibu"].includes(p.role)) {
 
     if (s.age >= 10) add("pijat", "Pijat orang tua");
@@ -606,10 +628,10 @@ export function personActions(s, p) {
   if (owe) add("bayar", `Bayar utang ${fmt(owe.amount)}`);
   if (p.role === "anak") {
     if (p.age < 12) add("main", "Ajak main");
-    if (p.age < 9) add("dongeng", "Bacakan dongeng");
+    if (p.age >= 2 && p.age < 9) add("dongeng", "Bacakan dongeng");
     if (p.age >= 6 && p.age <= 17) add("ajari", "Ajari PR");
     if (p.age >= 6 && p.age <= 22) add("jajan", "Kasih uang jajan / kuliah (Rp 1 jt)");
-    add("nasihat", "Beri nasihat");
+    if (p.age >= 5) add("nasihat", "Beri nasihat");
     if (s.age >= 18 && p.age >= 6) add("liburan_bareng", "Ajak liburan (Rp 5 jt)");
   }
   if (p.role === "atasan") { add("cari_muka", "Bawakan oleh-oleh & cari perhatian"); add("minta_promosi", "Minta promosi"); }
@@ -629,6 +651,11 @@ export function personActions(s, p) {
   if (p.role === "pacar") add("putus", "Putus");
   if (p.role === "pasangan") add("cerai", "Cerai");
   add("debat", "Bertengkar");
+  if (p.age < 5) {
+    // a toddler can't be argued with, reasoned with or asked for money
+    const drop = new Set(["curhat", "debat", "maaf", "nasihat", "kasih_uang", "ajak", "minta_uang", "pinjam"]);
+    return L.filter((a) => !drop.has(a.id));
+  }
   return L;
 }
 
@@ -638,7 +665,7 @@ export function interact(s, pid, act, rng = Math.random) {
   const before = p ? { rel: p.rel, role: p.role, money: s.money, preg: s.pregnant } : null;
   const r = interactCore(s, pid, act, rng);
   if (!r.ok || !p || ["weton", "minta_promosi", "lepas"].includes(act)) return r;
-  const ok = ["minta_uang", "pinjam"].includes(act) ? s.money > before.money : act === "tembak" ? p.role === "pacar" : act === "anak" ? s.pregnant && !before.preg : act === "lamar" ? p.role === "pasangan" : true;
+  const ok = act === "ngambek" ? /menyerah/.test(r.msg) : ["minta_uang", "pinjam"].includes(act) ? s.money > before.money : act === "tembak" ? p.role === "pacar" : act === "anak" ? s.pregnant && !before.preg : act === "lamar" ? p.role === "pasangan" : true;
   r.story = storyFor(s, p, act, { ok, msg: r.msg, relDelta: p.rel - before.rel });
   return r;
 }
@@ -655,6 +682,15 @@ function interactCore(s, pid, act, rng = Math.random) {
   const up = (n) => { const v = n > 0 ? Math.round(n * (s._scale ?? 1)) : n; p.rel = clamp(p.rel + v); s.touched[p.id] = true; };
   if (times > 4 && ["ngobrol", "curhat", "nasihat", "gosip", "pdkt"].includes(act)) { delete s._scale; return { ok: true, msg: `${p.name} mulai bosan karena kamu terus-terusan mengajaknya bicara tahun ini.` }; }
   switch (act) {
+    case "manja": up(rint(rng, 4, 8)); msg = s.age < 2 ? `${p.name} ${p.age >= 12 ? "menggendongmu sambil bersenandung sampai kamu tertidur" : "main cilukba denganmu sampai kamu tertawa keras"}. ${bump(s, { bahagia: 3 })}` : `Kamu gelendotan manja ke ${p.name}. ${bump(s, { bahagia: 3 })}`; break;
+    case "senyum": up(rint(rng, 3, 6)); msg = `Kamu tertawa lebar setiap ${p.name} mengajakmu bercanda. ${bump(s, { bahagia: 2 })}`; break;
+    case "timang": up(rint(rng, 5, 10)); msg = `Kamu menggendong ${p.name} dan mengajaknya bercanda sampai dia tertawa. ${bump(s, { bahagia: 3 })}`; break;
+    case "ngambek": {
+      const want = pick(rng, ["es krim", "mainan di minimarket", "main HP", "balon", "jajan permen"]);
+      if (chance(rng, 0.45)) { up(-1); msg = `Kamu merengek minta ${want} sampai guling-guling di lantai. ${p.name} akhirnya menyerah. ${bump(s, { bahagia: 3 })}`; }
+      else { up(-3); msg = `Kamu merengek minta ${want}, tapi ${p.name} tetap bilang tidak. Kamu menangis sampai tertidur. ${bump(s, { bahagia: -2 })}`; }
+      break;
+    }
     case "ngobrol": up(rint(rng, 3, 8)); msg = `Kamu ngobrol panjang dengan ${p.name}. ${bump(s, { bahagia: 2 })}`; break;
     case "curhat": up(rint(rng, 4, 9)); msg = `Kamu curhat ke ${p.name} dan merasa jauh lebih lega. ${bump(s, { bahagia: 4 })}`; break;
     case "ajak": { const e = need(150000); if (e) return e; pay(s, 150000); up(rint(rng, 6, 12)); msg = `Kamu mengajak ${p.name} makan ${pick(rng, ["bakso", "sate padang", "seblak", "pecel lele", "mie ayam", "nasi padang", "gudeg", "coto Makassar"])}. ${bump(s, { bahagia: 3 })}`; break; }
