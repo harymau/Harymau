@@ -2,6 +2,8 @@
 import { rupiah } from "./util.js";
 import { ETHNIC, EDU_LABEL, MAJORS, SCHOOL } from "./data.js";
 import { STAT_KEYS, STAT_LABEL, lifeStage, netWorth, currentYear } from "./core.js";
+import { relLabel, callOf } from "./kin.js";
+import { parentCall } from "./stories.js";
 import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
@@ -54,7 +56,8 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $toast.classList.remove("show"), 3600);
 }
-const ROLE = { ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
+const roleOf = (p) => relLabel(S, p) ?? ROLE[p.role] ?? p.role;
+const ROLE = { kakek: "Kakek", nenek: "Nenek", paman: "Paman", bibi: "Bibi", sepupu: "Sepupu", ayah: "Ayah", ibu: "Ibu", saudara: "Saudara", teman: "Teman", gebetan: "Gebetan", kenalan: "Kenalan", pacar: "Pacar", pasangan: "Pasangan", anak: "Anak", mantan: "Mantan", selingkuhan: "Selingkuhan", atasan: "Atasan", rekan: "Rekan kerja", peliharaan: "Peliharaan" };
 const EVENT_IC = {
   lomba_17an: "🇮🇩", dbd: "🦟", sunat: "✂️", dibully: "😠", ekskul: "🏕️", tawuran: "🪨", naksir: "💌", minta_hp: "📱", kkn: "🏡",
   mama_minta_pulsa: "📩", pinjol: "💸", kondangan: "💐", kapan_nikah: "👵", viral: "📹", mlm: "🧴", pinjam_uang: "🤲", reuni: "🎓",
@@ -203,14 +206,15 @@ function tabKerja() {
 function personRow(p) {
   return `<button class="row" style="width:100%;text-align:left" data-person="${p.id}">
     <div class="face ${p.gender} ${p.alive ? "" : "dead"}">${esc(initials(p.name))}</div>
-    <div class="grow"><div class="title">${esc(p.name)}</div><div class="sub">${ROLE[p.role] ?? p.role} · ${p.alive ? `${p.age} th` : "almarhum"}${p.job ? ` · ${esc(p.job)}` : ""}</div>
+    <div class="grow"><div class="title">${esc(p.name)}</div><div class="sub">${roleOf(p)} · ${p.alive ? `${p.age} th` : "almarhum"}${p.job ? ` · ${esc(p.job)}` : ""}</div>
       ${p.alive ? `<div class="meter relbar"><i style="width:${p.rel}%"></i></div>` : ""}</div>
     <span class="muted">›</span></button>`;
 }
 
 function tabRelasi() {
   const groups = [
-    ["Keluarga", ["ayah", "ibu", "saudara"]],
+    ["Keluarga inti", ["ayah", "ibu", "saudara"]],
+    ["Keluarga besar", ["kakek", "nenek", "paman", "bibi", "sepupu"]],
     ["Asmara & pasangan", ["pasangan", "pacar", "selingkuhan", "gebetan", "kenalan"]],
     ["Anak", ["anak"]],
     ["Teman", ["teman"]],
@@ -218,7 +222,7 @@ function tabRelasi() {
     ["Peliharaan", ["peliharaan"]],
   ];
   const html = groups.map(([t, roles]) => {
-    const list = S.people.filter((p) => roles.includes(p.role)).sort((a, b) => Number(b.alive) - Number(a.alive));
+    const list = S.people.filter((p) => roles.includes(p.role)).sort((a, b) => Number(b.alive) - Number(a.alive) || roles.indexOf(a.role) - roles.indexOf(b.role) || (a.side ?? "").localeCompare(b.side ?? "") || b.age - a.age);
     return list.length ? `<div class="section-title">${t}</div><div class="card">${list.map(personRow).join("")}</div>` : "";
   }).join("");
   return `${energyDots()}${html}${S.age >= 17 && !S.people.some((p) => p.alive && ["pasangan", "pacar"].includes(p.role)) ? `<p class="muted small" style="margin-top:14px">Cari jodoh lewat tab <b>Kegiatan</b>.</p>` : ""}`;
@@ -442,7 +446,7 @@ function renderModal() {
     if (!p) { sheet = null; $modal.innerHTML = ""; return; }
     const acts = p.alive ? personActions(S, p) : [];
     inner = `<div class="row" style="padding-top:0"><div class="face ${p.gender}" style="width:54px;height:54px;font-size:18px">${esc(initials(p.name))}</div>
-      <div class="grow"><h2 class="serif">${esc(p.name)}</h2><div class="sub">${ROLE[p.role] ?? p.role} · ${p.alive ? `${p.age} th` : "almarhum"} · ${ETHNIC[p.ethnic]?.label ?? ""}${p.job ? ` · ${esc(p.job)}` : ""}</div></div></div>
+      <div class="grow"><h2 class="serif">${esc(p.name)}</h2><div class="sub">${roleOf(p)} · ${p.alive ? `${p.age} th` : "almarhum"} · ${ETHNIC[p.ethnic]?.label ?? ""}${p.job ? ` · ${esc(p.job)}` : ""}</div>${(() => { const c = callOf(S, p) ?? (["ayah", "ibu"].includes(p.role) ? parentCall(S.ethnic, p.role) : null); return c ? `<div class="sub">Kamu memanggilnya <b>${esc(c)}</b></div>` : ""; })()}</div></div>
       ${p.alive ? `<div class="small muted">Kedekatan ${p.rel}/100</div><div class="meter relbar" style="margin-bottom:16px"><i style="width:${p.rel}%"></i></div>` : ""}
       ${energyDots()}
       <div class="choices" style="margin-top:12px">${acts.map((a) => `<button class="choice" data-interact="${a.id}" data-pid="${p.id}">${esc(a.label)}</button>`).join("") || `<p class="muted">Semoga tenang di sisi-Nya.</p>`}</div>`;
@@ -452,7 +456,7 @@ function renderModal() {
     const money = st.result.match(/Rp [\d.,]+ (?:rb|jt|M)/);
     inner = `<div class="story">
       <div class="row" style="padding:0 0 4px"><div class="face ${st.who.gender}" style="width:52px;height:52px;font-size:17px">${esc(initials(st.who.name))}</div>
-        <div class="grow"><p class="small muted" style="margin:0">${ROLE[st.who.role] ?? ""} · ${esc(st.who.call)}</p><h2 class="serif" style="margin:2px 0 0">${esc(st.title)}</h2></div></div>
+        <div class="grow"><p class="small muted" style="margin:0">${esc(st.who.label ?? ROLE[st.who.role] ?? "")} · ${esc(st.who.call)}</p><h2 class="serif" style="margin:2px 0 0">${esc(st.title)}</h2></div></div>
       <p class="scene">${esc(st.scene)}</p>
       ${st.moments?.length ? `<ul class="moments">${st.moments.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
       <div class="dialog">${st.lines.map((l) => `<div class="say ${l.who === "kamu" ? "me" : "them"}"><span>${l.who === "kamu" ? "Kamu" : esc(st.who.call)}</span>${esc(l.text)}</div>`).join("")}</div>

@@ -2,7 +2,7 @@
 // Pure logic on a plain JSON state — no DOM — so it can be tested in Node.
 import { chance, clamp, pick, rint, rupiah, weightedPick } from "./util.js";
 import { ASSETS, EDU_LABEL, EDU_RANK, ETHNIC, JOBS, MAJORS, PARENT_JOBS, RANKS, SAVINGS_RATE, SCHOOL, jodohWeton, makeName, weton } from "./data.js";
-import { STAT_LABEL, repeat, doneThisYear, addDebt, totalDebt, addPerson, bump, childName, currentYear, earn, hasAsset, inSchool, log, netWorth, parents, partner, pay, people, person, sweetheart } from "./core.js";
+import { uniqueName, STAT_LABEL, repeat, doneThisYear, addDebt, totalDebt, addPerson, bump, childName, currentYear, earn, hasAsset, inSchool, log, netWorth, parents, partner, pay, people, person, sweetheart } from "./core.js";
 import { EVENTS, avgWealth, getEvent, retire } from "./events.js";
 import { ACTIONS, CATEGORIES, GIGS, gigBoard, doGig, adoptPet, formatFollowers, vicesYear } from "./activities.js";
 import { PETS, SKILLS } from "./data.js";
@@ -12,6 +12,7 @@ import * as Biz from "./business.js";
 import { runBusinesses, runStaff } from "./business.js";
 import { storyFor } from "./stories.js";
 import * as Life from "./lifestyle.js";
+import { addExtendedFamily, KIN_ROLES, relLabel } from "./kin.js";
 import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, fmtMonths } from "./crime.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
@@ -34,6 +35,11 @@ export function migrate(s) {
   s.records ??= [];
   s.items ??= [];
   s.hobbies ??= {};
+  if (!s.flags.kin && s.people.some((p) => p.role === "ayah")) {
+    // saves from before grandparents/uncles/cousins existed
+    const atBirth = (role, d) => { const p = s.people.find((x) => x.role === role); return p?.alive ? p.age - s.age : d; };
+    addExtendedFamily(s, Math.random, [atBirth("ayah", 30), atBirth("ibu", 27)]);
+  }
   if (s.debt > 0) { addDebt(s, { type: "pinjol", label: "Pinjol", amount: s.debt, rate: 0.5 }); s.debt = 0; }
   return s;
 }
@@ -84,7 +90,7 @@ export function newLife(opts = {}, rng = Math.random) {
     log: [],
   };
 
-  const ayahJob = pick(rng, PARENT_JOBS.filter((j) => j.title !== "ibu rumah tangga"));
+  const ayahJob = pick(rng, PARENT_JOBS.filter((j) => !["ibu rumah tangga", "bidan"].includes(j.title)));
   const ibuJob = pick(rng, PARENT_JOBS);
   const fam = e.family.length ? pick(rng, e.family) : null;
   const ayahName = ethnic === "bali" ? makeName(rng, ethnic, "L", rint(rng, 0, 3)) : fam && ethnic !== "minang" ? `${pick(rng, e.male)} ${fam}` : makeName(rng, ethnic, "L");
@@ -93,17 +99,18 @@ export function newLife(opts = {}, rng = Math.random) {
   const older = rint(rng, 0, 3);
   for (let i = 0; i < older; i++) {
     const g = rng() < 0.5 ? "L" : "P";
-    const nm = ethnic === "bali" ? makeName(rng, ethnic, g, i) : fam && ["batak", "tionghoa"].includes(ethnic) ? `${pick(rng, e[g === "L" ? "male" : "female"])} ${fam}` : makeName(rng, ethnic, g);
+    const nm = uniqueName(s, () => (ethnic === "bali" ? makeName(rng, ethnic, g, i) : fam && ["batak", "tionghoa"].includes(ethnic) ? `${pick(rng, e[g === "L" ? "male" : "female"])} ${fam}` : makeName(rng, ethnic, g)));
     addPerson(s, rng, { role: "saudara", gender: g, age: rint(rng, 1 + i * 2, 3 + i * 3), rel: rint(rng, 50, 85), name: nm });
   }
   if (opts.name) s.name = opts.name;
-  else if (ethnic === "bali") s.name = makeName(rng, ethnic, gender, older);
-  else if (fam && ["batak", "tionghoa"].includes(ethnic)) s.name = `${pick(rng, e[gender === "L" ? "male" : "female"])} ${fam}`;
-  else s.name = makeName(rng, ethnic, gender);
+  else s.name = uniqueName({ people: s.people }, () => (ethnic === "bali" ? makeName(rng, ethnic, gender, older) : fam && ["batak", "tionghoa"].includes(ethnic) ? `${pick(rng, e[gender === "L" ? "male" : "female"])} ${fam}` : makeName(rng, ethnic, gender)));
 
   const [ay, ib] = parents(s);
+  const kin = addExtendedFamily(s, rng, [ay.age, ib.age]);
   log(s, `Kamu lahir di ${place} sebagai anak ${gender === "L" ? "laki-laki" : "perempuan"} keluarga ${e.label}, pada hari ${w.name} (neptu ${w.neptu}). Namamu ${s.name}.`, "big");
   log(s, `Ayahmu ${ay.name} (${ay.age} th) bekerja sebagai ${ay.job}; ibumu ${ib.name} (${ib.age} th) ${ib.job === "ibu rumah tangga" ? "ibu rumah tangga" : `bekerja sebagai ${ib.job}`}.${older ? ` Kamu anak ke-${older + 1} dari ${older + 1} bersaudara.` : " Kamu anak pertama."}`);
+  const gp = kin.filter((p) => ["kakek", "nenek"].includes(p.role));
+  if (gp.length) log(s, `${gp.length === 4 ? "Keempat" : gp.length === 1 ? "Satu" : gp.length === 2 ? "Dua" : "Tiga"} kakek-nenekmu masih ada dan langsung datang menjengukmu. Kamu juga punya ${kin.filter((p) => ["paman", "bibi"].includes(p.role)).length} paman/bibi dan ${kin.filter((p) => p.role === "sepupu").length} sepupu.`);
   if (ethnic === "bali") log(s, "Namamu mengikuti urutan kelahiran khas Bali.");
   return s;
 }
@@ -175,12 +182,12 @@ function agePeople(s, rng) {
   for (const p of s.people) {
     if (!p.alive) continue;
     p.age += 1;
-    if (!s.touched[p.id] && ["teman", "pacar", "pasangan", "saudara", "anak", "ayah", "ibu", "peliharaan"].includes(p.role)) p.rel = clamp(p.rel - rint(rng, 0, 3));
+    if (!s.touched[p.id] && ["teman", "pacar", "pasangan", "saudara", "anak", "ayah", "ibu", "peliharaan", ...KIN_ROLES].includes(p.role)) p.rel = clamp(p.rel - rint(rng, 0, 3));
     if (p.role === "peliharaan") {
       if (p.age >= p.lifespan) personDies(s, p, rng);
       continue;
     }
-    if (["saudara", "teman", "anak", "pasangan"].includes(p.role) && !p.salary && p.age >= 20 && p.age < 60 && chance(rng, 0.4)) {
+    if (["saudara", "teman", "anak", "pasangan", "sepupu"].includes(p.role) && !p.salary && p.age >= 20 && p.age < 60 && chance(rng, 0.4)) {
       const j = pick(rng, JOBS.filter((x) => x.salary < 12e6 && !x.viral && !x.campaign && !x.term));
       p.job = j.title;
       p.salary = Math.round(j.salary * (0.8 + rng() * 0.5));
@@ -220,8 +227,9 @@ function personDies(s, p, rng) {
     log(s, `${p.job} kesayanganmu, ${p.name}, mati di usia ${p.age} tahun. Kamu menguburnya di halaman belakang. ${bump(s, { bahagia: -6 })}`, "bad");
     return;
   }
-  const roleTxt = { ayah: "Ayahmu", ibu: "Ibumu", saudara: "Saudaramu", pasangan: "Pasanganmu", anak: "Anakmu", teman: "Temanmu", pacar: "Kekasihmu", atasan: "Atasanmu", rekan: "Rekan kerjamu" }[p.role] ?? "Kenalanmu";
-  const hit = { ayah: -15, ibu: -15, pasangan: -22, anak: -28, saudara: -10, pacar: -12 }[p.role] ?? -3;
+  const kinTxt = relLabel(s, p);
+  const roleTxt = kinTxt ? `${kinTxt.split(" · ")[0]}mu` : { ayah: "Ayahmu", ibu: "Ibumu", saudara: "Saudaramu", pasangan: "Pasanganmu", anak: "Anakmu", teman: "Temanmu", pacar: "Kekasihmu", atasan: "Atasanmu", rekan: "Rekan kerjamu" }[p.role] ?? "Kenalanmu";
+  const hit = { ayah: -15, ibu: -15, pasangan: -22, anak: -28, saudara: -10, pacar: -12, kakek: -7, nenek: -7, paman: -4, bibi: -4, sepupu: -4 }[p.role] ?? -3;
   log(s, `${roleTxt} ${p.name} meninggal dunia di usia ${p.age} tahun. Tahlilan/doa bersama diadakan dan tetangga datang melayat. ${bump(s, { bahagia: hit })}`, "bad");
   if ((p.role === "ayah" || p.role === "ibu") && (p.wealth ?? 0) >= 1 && s.age >= 15) {
     const heirs = 1 + people(s, "saudara").length;
@@ -589,7 +597,7 @@ export function personActions(s, p) {
     return L;
   }
   if (s.prison) {
-    if (["ayah", "ibu", "pasangan", "anak", "saudara", "teman", "pacar"].includes(p.role)) { add("ngobrol", "Ngobrol saat jam besuk"); add("curhat", "Curhat saat jam besuk"); }
+    if (["ayah", "ibu", "pasangan", "anak", "saudara", "teman", "pacar", "kakek", "nenek"].includes(p.role)) { add("ngobrol", "Ngobrol saat jam besuk"); add("curhat", "Curhat saat jam besuk"); }
     return L;
   }
   // Babies and toddlers can't hold a conversation: what they can do depends on their age.
@@ -602,7 +610,7 @@ export function personActions(s, p) {
     add("manja", ["ayah", "ibu"].includes(p.role) || p.age >= 14 ? "Minta digendong & dipeluk" : "Gelendotan manja");
     if (s.age >= 3) add("ngobrol", "Ngoceh");
     add("main", "Main bareng");
-    if (["ayah", "ibu", "saudara"].includes(p.role) && p.age >= 5) add("ngambek", "Merengek minta sesuatu");
+    if (["ayah", "ibu", "saudara", "kakek", "nenek"].includes(p.role) && p.age >= 5) add("ngambek", "Merengek minta sesuatu");
     return L;
   }
   if (p.age < 2) {
@@ -620,7 +628,8 @@ export function personActions(s, p) {
     if (s.age >= 10) add("pijat", "Pijat orang tua");
     if (s.age >= 18) add("liburan_bareng", "Ajak liburan (Rp 5 jt)");
   }
-  if (p.role === "saudara") add("main", "Main bareng");
+  if (p.role === "saudara" || (p.role === "sepupu" && Math.abs(p.age - s.age) <= 12)) add("main", "Main bareng");
+  if (["kakek", "nenek"].includes(p.role) && s.age >= 10) add("pijat", `Pijat ${p.role}`);
   if (p.role === "teman") add("main", "Nongkrong bareng");
   if (hasIncome(p) && s.age >= 6) add("minta_uang", "Minta uang");
   if (hasIncome(p) && s.age >= 17 && !["atasan"].includes(p.role)) add("pinjam", "Pinjam uang (utang)");

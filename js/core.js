@@ -56,12 +56,22 @@ export const parents = (s) => people(s, "ayah", "ibu");
 export const partner = (s) => people(s, "pasangan")[0] ?? null;
 export const sweetheart = (s) => people(s, "pacar")[0] ?? null;
 
+const TITLES = ["I", "Ni", "Muhammad", "Siti", "Andi", "Wayan", "Made", "Nyoman", "Ketut", "Putu", "Kadek", "Komang", "Gede"];
+const given = (n) => n.split(" ").find((w) => !TITLES.includes(w)) ?? n;
+/** Calls gen() until it gives a first name nobody in the family/circle already has. */
+export function uniqueName(s, gen) {
+  const taken = new Set([s.name, ...(s.people ?? []).map((p) => p.name)].filter(Boolean).map(given));
+  let n = gen();
+  for (let i = 0; i < 15 && taken.has(given(n)); i++) n = gen();
+  return n;
+}
+
 export function addPerson(s, rng, { role, gender, age, ethnic = s.ethnic, rel = 60, name, extra = {} }) {
   const g = gender ?? (rng() < 0.5 ? "L" : "P");
   const p = {
     id: uid("p"),
     role,
-    name: name ?? makeName(rng, ethnic, g, rint(rng, 0, 3)),
+    name: name ?? uniqueName(s, () => makeName(rng, ethnic, g, rint(rng, 0, 3))),
     gender: g,
     age,
     ethnic,

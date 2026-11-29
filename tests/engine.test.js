@@ -263,3 +263,30 @@ test("what you can do with people depends on age: babies can't talk", () => {
   s.age = 30; s.people.push(baby);
   assert.deepEqual(personActions(s, baby).map((a) => a.id).filter((x) => ["ngobrol", "curhat", "nasihat", "debat"].includes(x)), []);
 });
+
+test("family is labelled clearly: kakak/adik, grandparents, uncles and aunts by side, cousins", async () => {
+  const { relLabel, callOf } = await import("../js/kin.js");
+  let kin = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = newLife({ ethnic: "jawa" }, seeded(seed));
+    for (const p of s.people.filter((x) => x.role === "saudara")) assert.match(relLabel(s, p), /^(Kakak|Adik|Saudara kembar) (laki-laki|perempuan)$/);
+    for (const p of s.people.filter((x) => ["paman", "bibi"].includes(x.role))) {
+      assert.match(relLabel(s, p), /· (kakak|adik) (ayah|ibu)$/);
+      assert.match(callOf(s, p), /^(Pakde|Paklik|Bude|Bulik) /);
+      kin++;
+    }
+    const first = (n) => n.split(" ").find((w) => !["Siti", "Muhammad"].includes(w));
+    assert.ok(!s.people.map((p) => first(p.name)).includes(first(s.name)), "nobody shares the player's given name");
+  }
+  assert.ok(kin > 30);
+  // old saves get relatives added once
+  const { migrate } = await import("../js/engine.js");
+  const old = newLife({}, seeded(3));
+  old.people = old.people.filter((p) => !["kakek", "nenek", "paman", "bibi", "sepupu"].includes(p.role));
+  delete old.flags.kin;
+  migrate(old);
+  assert.ok(old.people.some((p) => ["paman", "bibi"].includes(p.role)));
+  const n = old.people.length;
+  migrate(old);
+  assert.equal(old.people.length, n);
+});

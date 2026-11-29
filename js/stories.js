@@ -5,6 +5,8 @@
 // relaxed with peers, gue–lo among young people in Jabodetabek.
 import { pick } from "./util.js";
 import { inSchool, partner, people, totalDebt } from "./core.js";
+import { callOf, grandCall, relLabel, uncleCall } from "./kin.js";
+import { MAJORS } from "./data.js";
 
 const R = Math.random;
 const chance = (p) => R() < p;
@@ -51,6 +53,14 @@ function voice(s, p, side) {
     const call = parentCall(s.ethnic, role);
     if (playerSpeaks) Object.assign(v, { kamu: call, nama: call, sopan: true });
     else Object.assign(v, { aku: call, nama: s.age < 14 || chance(0.5) ? "Nak" : listenerName });
+  } else if (["kakek", "nenek"].includes(role)) {
+    const call = grandCall(s.ethnic, p.gender);
+    if (playerSpeaks) Object.assign(v, { kamu: call, nama: call, sopan: true });
+    else Object.assign(v, { reg: "ortu", aku: call, nama: pick(R, ["Cu", listenerName]) });
+  } else if (["paman", "bibi"].includes(role)) {
+    const call = uncleCall(s.ethnic, p.gender, p.side, p.older);
+    if (playerSpeaks) Object.assign(v, { kamu: call, nama: call, sopan: true });
+    else Object.assign(v, { aku: call, nama: listenerName });
   } else if (role === "anak") {
     const call = parentCall(s.ethnic, s.gender === "L" ? "ayah" : "ibu");
     if (playerSpeaks) Object.assign(v, { aku: call, nama: p.age < 12 && chance(0.5) ? "Nak" : listenerName });
@@ -62,7 +72,7 @@ function voice(s, p, side) {
   } else if (["pasangan", "pacar", "selingkuhan"].includes(role)) {
     const pet = age < 30 ? pick(R, ["Yang", "Sayang", listenerName]) : age < 50 ? pick(R, ["Sayang", "Yang", listenerName]) : pick(R, (playerSpeaks ? p.gender : s.gender) === "L" ? ["Pak", "Mas"] : ["Bu", "Dik"]);
     Object.assign(v, { nama: pet });
-  } else if (role === "saudara") {
+  } else if (role === "saudara" || role === "sepupu") {
     const iAmOlder = playerSpeaks ? s.age > p.age : p.age > s.age;
     const listenerGender = playerSpeaks ? p.gender : s.gender;
     Object.assign(v, { aku: gueLo ? "gue" : "aku", kamu: gueLo ? "lo" : "kamu", nama: iAmOlder ? (age < 12 ? listenerName : pick(R, ["Dek", listenerName])) : elderTitle(ethnic, listenerGender) });
@@ -79,6 +89,7 @@ function speak(v, text, ctx) {
   let t = text
     .replace(/\{aku\}/g, v.aku).replace(/\{kamu\}/g, v.kamu).replace(/\{nama\}/g, v.nama)
     .replace(/\{orang\}/g, ctx.orang).replace(/\{kota\}/g, ctx.kota).replace(/\{ibu\}/g, ctx.ibu).replace(/\{ayah\}/g, ctx.ayah)
+    .replace(/\{kakek\}/g, ctx.kakek).replace(/\{om\}/g, ctx.om).replace(/\{kelas\}/g, ctx.kelas).replace(/\{jurusan\}/g, ctx.jurusan)
     .replace(/\{hariraya\}/g, ctx.hariraya).replace(/\{perlu\}/g, ctx.perlu).replace(/\{asal\}/g, ctx.asal);
   return t.replace(/(^|[^.][.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase());
 }
@@ -187,6 +198,31 @@ const CHAT = {
     S_([d("Kayaknya kita harus mulai patungan buat {ibu} sama {ayah}. Obatnya makin banyak."), k("Iya, {aku} juga kepikiran."), d("Berapa-berapa enaknya?"), k("Nanti kita hitung bareng.")], (s, p) => s.age >= 25 && p.age >= 25 && parentsAlive(s)),
     S_([d("Anak {aku} sekarang susah dilepas dari HP."), k("Sama kayak kita dulu sama TV."), d("Iya juga sih.")], (s, p) => p.age >= 30),
   ],
+  eyang: [
+    S_([d("Sini, {nama}. {aku} punya permen jahe."), k("Pedes, {kamu}!"), d("Biar badanmu hangat.")], (s) => s.age < 12),
+    S_([d("Wah, cucu {aku} sudah besar. Dulu masih {aku} gendong-gendong."), k("Iya, {kamu}."), d("Sekarang sudah kelas berapa?")], (s) => s.age >= 6 && s.age < 18),
+    S_([d("Dulu zaman {aku} muda, sekolah jalan kaki lima kilo, nyeker."), k("Nggak capek, {kamu}?"), d("Capek. Tapi nggak ada yang ngeluh. Kalian sekarang enak.")], (s) => s.age >= 7),
+    S_([d("{aku} tanam cabai di belakang. Nanti bawa pulang ya."), k("Wah, makasih, {kamu}."), d("Jangan lupa mampir lagi.")], adult),
+    S_([d("Kapan nikah, {nama}? {aku} pengen lihat cicit sebelum dipanggil."), k("Doakan saja, {kamu}."), d("Tiap hari {aku} doakan.")], (s) => s.age >= 24 && single(s)),
+    S_([d("Anak-anakmu sehat? Bawa ke sini, {aku} kangen."), k("Sehat, {kamu}. Nanti libur kami datang.")], hasKids),
+    S_([d("Lutut {aku} sudah nggak kuat jalan jauh."), k("Nanti aku antar periksa, {kamu}."), d("Halah, sudah tua ya begini.")], adult),
+  ],
+  om: [
+    S_([d("Wah, ponakan {aku} makin tinggi aja. Sudah kelas berapa?"), k("Kelas {kelas}, {kamu}."), d("Ranking berapa?"), k("Hehe...")], (s) => s.age >= 7 && s.age < 18),
+    S_([d("Sekarang kerja di mana, {nama}?"), k("Masih di tempat yang lama, {kamu}."), d("Betah? Kalau mau pindah, {aku} punya kenalan.")], working),
+    S_([d("Gimana, sudah dapat kerja?"), k("Belum, {kamu}. Masih nyari."), d("Coba kirim CV-mu ke {aku}. Nanti {aku} titipkan ke teman.")], jobless),
+    S_([d("Kuliahnya ambil jurusan apa?"), k("{jurusan}, {kamu}."), d("Bagus itu. Prospeknya cerah.")], college),
+    S_([d("Calonnya mana? Kok nggak pernah dibawa?"), k("Belum ada, {kamu}."), d("Jangan kelamaan. Nanti keburu tua lho.")], (s) => s.age >= 23 && single(s)),
+    S_([d("{nama}, sini bantu {aku} angkat galon."), k("Siap, {kamu}.")], (s) => s.age >= 12),
+    S_([d("Sini salim dulu sama {aku}."), k("*salim*"), d("Pintar. Nih, buat jajan.")], (s) => s.age < 12),
+  ],
+  sepupu: [
+    S_([d("{hariraya} nanti kumpul di rumah {kakek} lagi kan?"), k("Kayaknya iya. Seru, rame."), d("Main kembang api lagi ya!")], (s, p) => s.age < 16 && p.age < 16),
+    S_([d("{nama}, kamu dapat angpao berapa tadi?"), k("Rahasia dong."), d("Aku dapat lima puluh ribu dari {om} doang. Pelit.")], (s, p) => s.age < 14 && p.age < 14),
+    S_([d("Kita udah lama nggak ketemu ya. Terakhir pas nikahan siapa ya?"), k("Pas nikahan anaknya {om}, kayaknya."), d("Iya! Ketemunya cuma pas kondangan doang.")], (s, p) => s.age >= 18 && p.age >= 18),
+    S_([d("{aku} lihat di story, {kamu} lagi di {kota}?"), k("Iya, lagi ada urusan."), d("Kabarin kalau ke sini lagi, nanti {aku} ajak makan.")], (s, p) => s.age >= 18 && p.age >= 18),
+    S_([d("Ortu {aku} nanyain kabar ortu {kamu} terus."), k("Baik kok. Nanti {aku} sampaikan.")], (s, p) => s.age >= 15 && p.age >= 15),
+  ],
   rekan: [
     S_([d("Meeting jam empat sore. Siapa sih yang bikin jadwal begini."), k("Pasti bahas target lagi."), d("Fix pulang malam.")]),
     S_([d("{kamu} ambil cuti kapan?"), k("Belum tahu. Kerjaan masih numpuk."), d("Ambil aja, nanti hangus.")]),
@@ -228,7 +264,7 @@ const CHAT = {
     S_([d("Pensiun nanti mau ngapain?"), k("Mungkin berkebun. Atau buka warung kecil."), d("Yang penting badan tetap gerak.")], (s) => s.age >= 45 && s.age < 65),
   ],
 };
-const chatGroup = (p) => (["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
+const chatGroup = (p) => (["kakek", "nenek"].includes(p.role) ? "eyang" : ["paman", "bibi"].includes(p.role) ? "om" : p.role === "sepupu" ? "sepupu" : ["ayah", "ibu"].includes(p.role) ? "ortu" : p.role === "anak" ? "anak" : p.role === "pasangan" ? "pasangan" : ["pacar", "selingkuhan"].includes(p.role) ? "pacar"
   : p.role === "saudara" ? "saudara" : p.role === "rekan" ? "rekan" : p.role === "atasan" ? "atasan" : ["gebetan", "kenalan"].includes(p.role) ? "kenal" : "teman");
 
 // ---------------------------------------------------------------------------------------------
@@ -302,7 +338,7 @@ const PLACES = {
   kantor: ["di pantry kantor", "di sela-sela rapat", "waktu makan siang di warteg depan kantor"],
   chat: ["lewat chat malam-malam", "lewat telepon"],
 };
-const where = (p) => (["ayah", "ibu", "anak", "pasangan", "saudara"].includes(p.role) ? PLACES.rumah : ["atasan", "rekan"].includes(p.role) ? PLACES.kantor : PLACES.luar);
+const where = (p) => (["ayah", "ibu", "anak", "pasangan", "saudara", "kakek", "nenek", "paman", "bibi"].includes(p.role) ? PLACES.rumah : ["atasan", "rekan"].includes(p.role) ? PLACES.kantor : PLACES.luar);
 
 // ---------------------------------------------------------------------------------------------
 /**
@@ -314,14 +350,16 @@ export function storyFor(s, p, act, o) {
   const them = voice(s, p, "dia");
   const ctx = {
     orang: pick(R, OTHERS.filter((n) => !s.name.includes(n) && !p.name.includes(n))), kota: pick(R, CITIES.filter((c) => c !== s.place)),
-    ibu: parentCall(s.ethnic, "ibu"), ayah: parentCall(s.ethnic, "ayah"), hariraya: HOLIDAY[s.ethnic] ?? "Lebaran", perlu: NEED(s), asal: s.place,
+    ibu: parentCall(s.ethnic, "ibu"), ayah: parentCall(s.ethnic, "ayah"), kakek: grandCall(s.ethnic, "L").toLowerCase().startsWith("mbah") ? "Mbah" : grandCall(s.ethnic, "L"),
+    om: (() => { const u = people(s, "paman", "bibi"); return u.length ? callOf(s, pick(R, u)) : "Om"; })(),
+    kelas: s.age >= 6 ? String(Math.min(12, Math.max(1, s.age - 6))) : "1", jurusan: MAJORS.find((m) => m.id === (s.edu.current?.major ?? s.edu.major))?.label ?? "Manajemen", hariraya: HOLIDAY[s.ethnic] ?? "Lebaran", perlu: NEED(s), asal: s.place,
   };
-  const nm = ["ayah", "ibu"].includes(p.role) ? parentCall(s.ethnic, p.role) : p.role === "atasan" ? `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}` : short(p.name);
+  const nm = callOf(s, p) ?? (["ayah", "ibu"].includes(p.role) ? parentCall(s.ethnic, p.role) : p.role === "atasan" ? `${p.gender === "L" ? "Pak" : "Bu"} ${short(p.name)}` : short(p.name));
   const place = pick(R, where(p));
   const K = (t) => ({ who: "kamu", text: speak(me, t, ctx) });
   const D = (t) => ({ who: "dia", text: speak(them, t, ctx) });
   const play = (pairs) => pairs.map(([w, t]) => (w === "k" ? K(t) : D(t)));
-  const parentLike = ["ayah", "ibu"].includes(p.role);
+  const parentLike = ["ayah", "ibu", "kakek", "nenek"].includes(p.role);
   const youngReg = regOf(Math.min(s.age, p.age));
   let title = "", scene = "", lines = [];
   switch (act) {
@@ -400,7 +438,7 @@ export function storyFor(s, p, act, o) {
       lines = [K(me.sopan ? "{kamu}, uang yang kemarin sudah aku transfer ya. Makasih banyak." : "Udah {aku} transfer ya, lunas. Makasih banget waktu itu udah nolong."), D(pick(R, ["Wah, cepat juga. Makasih ya.", "Sudah masuk. Kamu memang bisa dipercaya."]))];
       break;
     case "pijat":
-      title = "Memijat orang tua";
+      title = ["kakek", "nenek"].includes(p.role) ? `Memijat ${p.role}` : "Memijat orang tua";
       scene = `${nm} mengeluh pundaknya pegal habis ${pick(R, ["mencuci", "dari sawah", "seharian di pasar", "kerja bakti"])}. Kamu ambil minyak kayu putih dan mulai memijat.`;
       lines = [D("Aduh, enak... Agak ke bawah sedikit."), K("Di sini?"), D("Nah, iya. Pintar kamu, {nama}."), K(`${me.kamu} jangan kerja terlalu berat.`)];
       break;
@@ -531,5 +569,5 @@ export function storyFor(s, p, act, o) {
       title = "Interaksi";
       scene = o.msg ?? "";
   }
-  return { title, scene, lines, result: o.msg, delta: o.relDelta ?? 0, who: { name: p.name, role: p.role, gender: p.gender, call: them.reg === "bocil" || p.role === "peliharaan" ? short(p.name) : nm } };
+  return { title, scene, lines, result: o.msg, delta: o.relDelta ?? 0, who: { name: p.name, role: p.role, label: relLabel(s, p)?.split(" · ")[0], gender: p.gender, call: them.reg === "bocil" || p.role === "peliharaan" ? short(p.name) : nm } };
 }
