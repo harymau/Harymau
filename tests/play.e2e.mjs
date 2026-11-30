@@ -70,11 +70,27 @@ for (const k of ["sekolah", "kantor"]) {
   if (!(await seg.count())) continue;
   await seg.click();
   const join = p.locator('[data-m="joinClub"]:not([disabled])').first();
-  if (await join.count()) { await join.click(); await p.locator('[data-m="practiceClub"]').first().click(); }
+  if (await join.count()) {
+    await join.click();
+    // tapping "Latihan" must not throw the player back to the top
+    const practice = p.locator('[data-m="practiceClub"]').first();
+    await practice.scrollIntoViewIfNeeded();
+    await p.evaluate(() => document.addEventListener("pointerdown", () => { window.__top = document.getElementById("content").scrollTop; }, { capture: true, once: true }));
+    await practice.click();
+    const [was, now] = [await p.evaluate(() => window.__top), await p.$eval("#content", (c) => c.scrollTop)];
+    if (was > 20 && Math.abs(was - now) > 4) errors.push(`scroll jumped after club practice (${was} -> ${now})`);
+  }
   const act = p.locator('[data-m="schoolAct"], [data-m="officeAct"]').first();
   if (await act.count()) await act.click();
   await shot(`09-${k}`);
 }
+// choosing the last sub-tab keeps it in view
+await p.click('[data-tab="harta"]');
+const lastSub = await p.$$eval('.seg-tabs[data-key="harta"] button', (bs) => bs.at(-1).dataset.sub);
+await p.click(`[data-sub="${lastSub}"]`);
+const seen = await p.$eval('.seg-tabs[data-key="harta"]', (el) => { const on = el.querySelector(".on"); const l = on.offsetLeft - el.offsetLeft; return l >= el.scrollLeft - 1 && l + on.offsetWidth <= el.scrollLeft + el.clientWidth + 1; });
+if (!seen) errors.push("the chosen sub-tab scrolled out of view");
+
 // special careers & politics, and the new wealth tabs
 await p.click('[data-tab="kerja"]');
 await p.click('[data-sub="kerja:khusus"]');

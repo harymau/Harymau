@@ -76,6 +76,7 @@ const initials = (n) => {
   return (core.length ? core : w).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 };
 let toastTimer;
+$toast.addEventListener("click", () => $toast.classList.remove("show"));
 function toast(msg) {
   $toast.textContent = msg;
   $toast.classList.add("show");
@@ -147,7 +148,7 @@ function header() {
       <div style="min-width:0">
         <p style="margin:0 0 1px">${S.alive ? "Halo," : "Mengenang"}</p>
         <h1 class="serif">${esc(S.name)}</h1>
-        <p>${S.prison ? `🔒 ${esc(S.prison.lapas)} · ` : ""}${S.age} th · ${lifeStage(S.age)} · ${S.weton.name} · ${ETHNIC[S.ethnic].label} · ${esc(S.place)} · ${currentYear(S)}</p>
+        <p>${S.prison ? `🔒 ${esc(S.prison.lapas)} · ` : ""}${S.age} th · ${lifeStage(S.age)} · ${esc(S.place)} · ${currentYear(S)}</p>
       </div>
       <div class="purse"><b class="${S.money < 0 ? "neg" : ""}">${rupiah(S.money)}</b><span>uang tunai</span>${S.assets.length ? `<span>aset ${rupiah(w - S.money)}</span>` : ""}</div>
     </div></header>`;
@@ -189,7 +190,7 @@ function tabKegiatan() {
       const cats = CATEGORIES.filter(([c]) => acts.some((a) => a.cat === c));
       if (crimes.length) cats.push(["kriminal", "Kriminal"]);
       if (!cats.some(([c]) => c === sub.kegiatan)) sub.kegiatan = cats[0]?.[0];
-      const chips = `<div class="seg-tabs glass">${cats.map(([c, t]) => `<button class="${sub.kegiatan === c ? "on" : ""}" data-sub="kegiatan:${c}">${t.split(" & ")[0]}</button>`).join("")}</div>`;
+      const chips = `<div class="seg-tabs glass" data-key="kegiatan">${cats.map(([c, t]) => `<button class="${sub.kegiatan === c ? "on" : ""}" data-sub="kegiatan:${c}">${t.split(" & ")[0]}</button>`).join("")}</div>`;
       if (sub.kegiatan === "kriminal") {
         const g = S.gang;
         const go = Crime.gangOptions(S);
@@ -250,7 +251,7 @@ function tabKerja() {
     const shown = board.filter((j) => (f === "bisa" ? j.ok : f === "formal" ? !j.informal : f === "informal" ? j.informal : true)).sort((x, y) => Number(y.ok) - Number(x.ok) || y.salary - x.salary);
     return `${tabs}${segs("lowongan", [["bisa", `Bisa dilamar (${board.filter((j) => j.ok).length})`], ["formal", "Formal"], ["informal", "Informal"], ["semua", "Semua"]])}
       <div class="card">${shown.map((j) => `<div class="row"><div class="grow"><div class="title">${j.title}</div><div class="sub">${rupiah(j.salary)}/bln${j.test ? " · lewat seleksi" : ""}${j.campaign ? " · lewat pemilu" : ""}${j.informal ? " · informal" : ""}${j.reason ? ` · <span style="color:var(--bad)">${j.reason}</span>` : ""}</div></div>
-      <button class="btn ${j.ok ? "" : "ghost"}" data-apply="${j.id}" ${j.ok ? "" : "disabled"}>Lamar</button></div>`).join("") || `<div class="sub">${f === "bisa" ? "Belum ada yang cocok. Naikkan pendidikan atau keahlian, atau buka tab Semua untuk melihat syaratnya." : "Tidak ada."}</div>`}</div>`;
+      <button class="btn ${j.ok ? "" : "ghost"}" data-apply="${j.id}" ${j.ok ? "" : "disabled"}>Lamar</button></div>`).join("") || `<div class="sub">${f === "bisa" ? S.edu.current ? "Kamu masih sekolah/kuliah, jadi baru pekerjaan paruh waktu yang terbuka. Lihat tab Semua untuk syarat tiap pekerjaan, atau coba Sampingan." : "Belum ada yang cocok. Naikkan pendidikan atau keahlian, atau buka tab Semua untuk melihat syaratnya." : "Tidak ada."}</div>`}</div>`;
   }
   const progs = !cur && ["s1", "s2", "s3"].includes(S.edu.level) ? Edu.programList(S) : [];
   const progHtml = progs.length ? `<details class="fold"><summary class="section-title" style="margin:14px 0 6px">Lanjut studi (S2, MBA, profesi, spesialis, S3) ›</summary><div class="card">${progs.map((p) => `<div class="row"><div class="grow"><div class="title">${p.label}</div><div class="sub">${p.years} th · ${rupiah(p.fee)}/th${p.note ? ` · ${p.note}` : ""}${p.reason ? ` · <span style="color:var(--bad)">${p.reason}</span>` : ""}</div></div>${mbtn("Daftar", "enrollProgram", [p.id], p.ok ? "" : "ghost", !p.ok)}</div>`).join("")}</div></details>` : "";
@@ -349,7 +350,7 @@ function tabRelasi() {
 
 const mbtn = (label, fn, args, cls = "ghost", disabled = false) =>
   `<button class="btn ${cls}" data-m="${fn}" data-args="${esc(JSON.stringify(args))}" ${disabled ? "disabled" : ""}>${label}</button>`;
-const segs = (key, items) => `<div class="seg-tabs glass">${items.map(([id, l]) => `<button class="${sub[key] === id ? "on" : ""}" data-sub="${key}:${id}">${l}</button>`).join("")}</div>`;
+const segs = (key, items) => `<div class="seg-tabs glass" data-key="${key}">${items.map(([id, l]) => `<button class="${sub[key] === id ? "on" : ""}" data-sub="${key}:${id}">${l}</button>`).join("")}</div>`;
 const pnl = (l) => `<div class="kv small" style="margin-top:8px">
   <dt>Omzet (${l.units.toLocaleString("id-ID")} terjual)</dt><dd>${rupiah(l.revenue)}</dd>
   <dt>HPP / bahan baku</dt><dd>-${rupiah(l.cogs)}</dd>
@@ -377,7 +378,7 @@ function hartaKeuangan() {
       <dt>Aset</dt><dd>${rupiah(assetVal)}</dd>
       <dt>Utang</dt><dd style="${totalDebt(S) ? "color:var(--bad)" : ""}">-${rupiah(totalDebt(S))}</dd>
       <dt><b>Kekayaan bersih</b></dt><dd>${rupiah(netWorth(S))}</dd>
-      <dt>Dana darurat</dt><dd>${em == null ? "—" : `${em} bulan pengeluaran ${em < 3 ? "· idealnya 3–6 bulan" : "· aman"}`}</dd>
+      <dt>Dana darurat</dt><dd>${em == null ? "—" : em > 60 ? "Lebih dari 5 tahun · aman" : `${em} bulan pengeluaran ${em < 3 ? "· idealnya 3–6 bulan" : "· aman"}`}</dd>
       ${S.jht ? `<dt>Saldo JHT BPJS</dt><dd>${rupiah(S.jht)}</dd>` : ""}
     </dl></div>
     ${S.age >= 18 ? `<div class="section-title">Gaya hidup</div><div class="card"><div class="pills">${Object.entries(LIFESTYLES).map(([k, l]) => `<button class="pillbtn ${S.lifestyle === k ? "on" : ""}" data-m="setLifestyle" data-args="${esc(JSON.stringify([k]))}">${l.label}</button>`).join("")}</div>
@@ -544,10 +545,17 @@ function tabGaya() {
   return `${segs("gaya", [["belanja", "Belanja"], ["liburan", "Liburan"], ["hobi", "Hobi"], ["punya", `Barangku${S.items?.length ? ` (${S.items.length})` : ""}`]])}${body}`;
 }
 
+/** Small screens get a one-row stats bar by default; tapping the bar switches. */
+function dockCompact() {
+  const pref = store.get("hyrup.dock.v1", null);
+  return pref == null ? innerHeight < 760 : pref === "compact";
+}
 function statsDock() {
   const tabs = [["hidup", "Hidup"], ["kegiatan", "Kegiatan"], ["kerja", "Kerja"], null, ["relasi", "Relasi"], ["harta", "Harta"], ["gaya", "Lifestyle"]];
+  const compact = dockCompact();
+  const short = { sehat: "Sehat", bahagia: "Bahagia", ilmu: "Ilmu", penampilan: "Rupa", karisma: "Karisma", nama: "Nama" };
   return `<div class="dock">
-    <div class="stats">${STAT_KEYS.map((k) => `<div class="stat ${k} ${S.stats[k] < 25 ? "low" : ""}"><label><span>${STAT_LABEL[k]}</span><span>${S.stats[k]}</span></label><div class="meter"><i style="width:${S.stats[k]}%"></i></div></div>`).join("")}</div>
+    <button class="stats ${compact ? "compact" : ""}" data-act="toggle-stats" aria-label="Ringkas atau besarkan panel statistik">${STAT_KEYS.map((k) => `<div class="stat ${k} ${S.stats[k] < 25 ? "low" : ""}"><label><span>${compact ? short[k] : STAT_LABEL[k]}</span><span>${S.stats[k]}</span></label><div class="meter"><i style="width:${S.stats[k]}%"></i></div></div>`).join("")}</button>
     <nav class="tabs">${tabs.map((t) => t === null
       ? `<button class="ageup" data-act="ageup" aria-label="Tambah satu tahun"><big>+1</big>Tahun</button>`
       : `<button class="tab ${tab === t[0] ? "on" : ""}" data-tab="${t[0]}"><span class="ic">${icon(t[0])}</span>${t[1]}</button>`).join("")}</nav>
@@ -558,7 +566,7 @@ function renderGame() {
   const body = { hidup: tabHidup, kegiatan: tabKegiatan, kerja: tabKerja, relasi: tabRelasi, harta: tabHarta, gaya: tabGaya }[tab]();
   $app.innerHTML = `${header()}<main class="content" id="content">${body}</main>${statsDock()}`;
   if (!S.alive) document.querySelector(".dock").innerHTML = `<div style="padding:12px 16px"><button class="btn block" data-act="back-obit">← Kembali ke kenang-kenangan</button></div>`;
-  if (tab === "hidup") requestAnimationFrame(() => { const c = document.getElementById("content"); if (c) c.scrollTop = c.scrollHeight; });
+
 }
 
 // ---------- obituary ----------
@@ -586,7 +594,17 @@ function renderDeath() {
 }
 
 // ---------- sheets ----------
+let lastSheetKey = null;
 function renderModal() {
+  const prevSheet = $modal.querySelector(".sheet");
+  const prevTop = prevSheet ? prevSheet.scrollTop : 0;
+  const key = sheet ? `${sheet.kind}:${sheet.id ?? ""}` : S?.queue?.[0]?.id ?? null;
+  renderModalInner();
+  const now = $modal.querySelector(".sheet");
+  if (now && key === lastSheetKey) now.scrollTop = prevTop;
+  lastSheetKey = key;
+}
+function renderModalInner() {
   if (S && S.alive && S.queue.length) {
     const q = S.queue[0];
     $toast.classList.remove("show"); // never cover a new question with the previous result
@@ -634,7 +652,7 @@ function renderModal() {
       ${x.note ? `<p class="small muted">${esc(x.note)}</p>` : ""}
       <div class="choices">
         <button class="choice" data-m="buyItem" data-args='${esc(JSON.stringify([x.id, "resmi"]))}' ${S.money >= x.price ? "" : "disabled"}>🏬 Toko resmi · ${rupiah(x.price)}</button>
-        <button class="choice" data-m="buyItem" data-args='${esc(JSON.stringify([x.id, "marketplace"]))}' ${S.money >= mp ? "" : "disabled"}>🛒 Marketplace · ${rupiah(mp)} <small class="muted">(risiko KW/penipuan)</small></button>
+        <button class="choice" data-m="buyItem" data-args='${esc(JSON.stringify([x.id, "marketplace"]))}' ${S.money >= mp ? "" : "disabled"}>🛒 Marketplace · ${rupiah(mp)} <small class="muted">Risiko barang KW atau penipuan</small></button>
         ${S.age >= 18 ? `<button class="choice" data-m="buyItem" data-args='${esc(JSON.stringify([x.id, "paylater"]))}'>💳 PayLater · cicil ${rupiah(x.price * 1.12)} + bunga</button>` : ""}
         <button class="choice" data-act="close">Batal</button>
       </div>`;
@@ -713,7 +731,7 @@ function renderModal() {
   } else if (sheet.kind === "wasiat") {
     const kids = heirs(S);
     const shares = Legacy.estateShares(S);
-    inner = `<h2 class="serif">Wasiat</h2><p class="small muted">Menentukan pembagian harta saat kamu meninggal. Ahli waris utama menerima usaha, properti, kendaraan, dan koleksi. Kamu bisa melanjutkan hidup sebagai salah satu anakmu.</p>
+    inner = `<h2 class="serif">Wasiat</h2><p class="small"><b>Wasiat saat ini:</b> ${esc((Legacy.WILL_OPTIONS.find(([k]) => k === (S.will?.type ?? "rata")) ?? [])[1] ?? "")}${S.will ? "" : " (bawaan)"}</p><p class="small muted">Menentukan pembagian harta saat kamu meninggal. Ahli waris utama menerima usaha, properti, kendaraan, dan koleksi. Kamu bisa melanjutkan hidup sebagai salah satu anakmu.</p>
       <div class="choices">${Legacy.WILL_OPTIONS.map(([k, l]) => `<button class="choice ${S.will?.type === k ? "on" : ""}" data-will="${k}" data-heirid="${S.will?.heir ?? ""}">${S.will?.type === k ? "✅ " : ""}${l}</button>`).join("")}</div>
       ${kids.length ? `<div class="section-title">Ahli waris utama (usaha & properti)</div><div class="pills">${kids.map((k) => `<button class="pillbtn ${(S.will?.heir ?? kids.sort((a, b) => b.age - a.age)[0].id) === k.id ? "on" : ""}" data-will="${S.will?.type ?? "rata"}" data-heirid="${k.id}">${esc(k.name.split(" ")[0])}</button>`).join("")}</div>` : `<p class="small muted">Kamu belum punya anak.</p>`}
       ${shares.length ? `<div class="section-title">Perkiraan pembagian saat ini</div><div class="card"><dl class="kv small">${shares.map((x) => `<dt>${esc(x.name)}</dt><dd>${rupiah(x.share)}</dd>`).join("")}</dl></div>` : ""}
@@ -755,12 +773,42 @@ function renderModal() {
   $modal.innerHTML = `<div class="overlay" data-act="close-overlay"><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
 }
 
+// Where the player was looking: kept across re-renders so a tap never throws them back to the top.
+// "keep" (default), "top" after switching tab/sub-tab, "bottom" after a new year in the diary.
+let scrollMode = "keep";
+const segMemory = {};
 function render() {
+  const before = document.getElementById("content");
+  const top = before ? before.scrollTop : 0;
+  document.querySelectorAll(".seg-tabs[data-key]").forEach((el) => { segMemory[el.dataset.key] = el.scrollLeft; });
+  const openFolds = new Set([...document.querySelectorAll("#content details.fold[open] > summary")].map((x) => x.textContent.trim()));
+  const closedFolds = new Set([...document.querySelectorAll("#content details.fold:not([open]) > summary")].map((x) => x.textContent.trim()));
   if (!S || (!S.alive && !S.readingDead)) {
     if (S && !S.alive) renderDeath();
     else renderStart();
   } else renderGame();
   renderModal();
+  // restore folds the player opened or closed
+  if (scrollMode === "keep") document.querySelectorAll("#content details.fold > summary").forEach((x) => { const t = x.textContent.trim(); if (openFolds.has(t)) x.parentElement.open = true; else if (closedFolds.has(t)) x.parentElement.open = false; });
+  // sub-tab strips keep their horizontal position, and the active one is always in view
+  document.querySelectorAll(".seg-tabs[data-key]").forEach((el) => {
+    if (segMemory[el.dataset.key] != null) el.scrollLeft = segMemory[el.dataset.key];
+    const on = el.querySelector("button.on");
+    if (on) {
+      const l = on.offsetLeft - el.offsetLeft, r = l + on.offsetWidth;
+      if (l < el.scrollLeft + 8 || r > el.scrollLeft + el.clientWidth - 8) el.scrollLeft = Math.max(0, l - (el.clientWidth - on.offsetWidth) / 2);
+    }
+  });
+  // the content area always leaves room for the dock, whatever its height
+  const dock = document.querySelector(".dock");
+  if (dock) document.documentElement.style.setProperty("--dock-h", `${dock.offsetHeight}px`);
+  const c = document.getElementById("content");
+  if (c) {
+    if (scrollMode === "bottom" || (scrollMode === "top" && tab === "hidup")) c.scrollTop = c.scrollHeight;
+    else if (scrollMode === "top") c.scrollTop = 0;
+    else c.scrollTop = top;
+  }
+  scrollMode = "keep";
 }
 
 // ---------- events ----------
@@ -782,13 +830,13 @@ document.addEventListener("click", (ev) => {
   if (d.camp) { const [k, v] = d.camp.split(":"); if (k === "budget") sheet.budget = Number(v); else { sheet.promises = sheet.promises.includes(v) ? sheet.promises.filter((x) => x !== v) : [...sheet.promises, v].slice(-3); } renderModal(); return; }
   if (d.rename) { const r = manage(S, "renameBusiness", d.rename, document.getElementById(`rename-${d.rename}`)?.value ?? ""); afterChange(r.msg); return; }
   if (d.sortg) { sheet.sort = d.sortg; renderModal(); return; }
-  if (d.heir) { const n = continueAs(S, d.heir); if (n) { S = n; store.set(SNAP, []); tab = "hidup"; sheet = null; afterChange(""); } return; }
-  if (d.rewind !== undefined) { const snap = store.get(SNAP, [])[Number(d.rewind)]; if (snap) { S = JSON.parse(snap.data); S.flags.mesinWaktu = (S.flags.mesinWaktu ?? 0) + 1; store.set(SNAP, store.get(SNAP, []).slice(0, Number(d.rewind))); sheet = null; tab = "hidup"; afterChange(`⏳ Kembali ke usia ${S.age}.`); } return; }
+  if (d.heir) { const n = continueAs(S, d.heir); if (n) { S = n; store.set(SNAP, []); tab = "hidup"; sheet = null; scrollMode = "top"; afterChange(""); } return; }
+  if (d.rewind !== undefined) { const snap = store.get(SNAP, [])[Number(d.rewind)]; if (snap) { S = JSON.parse(snap.data); S.flags.mesinWaktu = (S.flags.mesinWaktu ?? 0) + 1; store.set(SNAP, store.get(SNAP, []).slice(0, Number(d.rewind))); sheet = null; tab = "hidup"; scrollMode = "top"; afterChange(`⏳ Kembali ke usia ${S.age}.`); } return; }
   if (d.will) { const r = manage(S, "setWill", d.will, d.heirid || null); afterChange(r.msg); return; }
   if (d.god) { const [k, v] = d.god.split(":"); const val = Number(document.getElementById(`god-${k}`).value); if (S.stats[k] !== undefined) S.stats[k] = val; else S.traits[k] = val; S.flags.sutradara = true; void v; save(); renderModal(); return; }
   if (d.tab) {
     if (d.tab === "menu") { sheet = { kind: "menu" }; renderModal(); return; }
-    tab = d.tab; render(); const c = document.getElementById("content"); if (c && tab !== "hidup") c.scrollTop = 0; return;
+    if (tab !== d.tab) scrollMode = "top"; tab = d.tab; render(); return;
   }
   if (d.choose !== undefined) { const out = choose(S, Number(d.choose)); afterChange(out); return; }
   if (d.do) { const r = doAction(S, d.do); afterChange(r.msg); return; }
@@ -808,7 +856,7 @@ document.addEventListener("click", (ev) => {
   if (d.sell) { const r = sell(S, d.sell); afterChange(r.msg); return; }
   if (d.gig) { const r = gig(S, d.gig); afterChange(r.msg); return; }
   if (d.adopt) { const r = adopt(S, d.adopt); afterChange(r.msg); return; }
-  if (d.sub) { const [k, v] = d.sub.split(":"); sub[k] = v; render(); return; }
+  if (d.sub) { const [k, v] = d.sub.split(":"); if (sub[k] !== v) scrollMode = "top"; sub[k] = v; render(); return; }
   if (d.m) {
     const r = manage(S, d.m, ...JSON.parse(d.args || "[]"));
     if (r.story) { save(); sheet = { kind: "story", story: r.story }; render(); return; }
@@ -828,12 +876,14 @@ document.addEventListener("click", (ev) => {
       snapshot();
       ageUp(S);
       tab = "hidup";
+      scrollMode = "bottom";
       afterChange("");
       return;
     }
-    case "continue": render(); return;
-    case "new": S = null; save(); render(); return;
-    case "readlife": S.readingDead = true; tab = "hidup"; render(); return;
+    case "toggle-stats": store.set("hyrup.dock.v1", dockCompact() ? "full" : "compact"); render(); return;
+    case "continue": scrollMode = "top"; render(); return;
+    case "new": S = null; save(); scrollMode = "top"; render(); return;
+    case "readlife": S.readingDead = true; tab = "hidup"; scrollMode = "top"; render(); return;
     case "graves": sheet = { kind: "graves" }; renderModal(); return;
     case "profil": case "silsilah": case "statistik": case "wasiat": case "tantangan": case "pencapaian": case "mesin": case "sutradara": sheet = { kind: d.act }; renderModal(); return;
     case "restart": sheet = { kind: "confirm-restart" }; renderModal(); return;
@@ -864,6 +914,7 @@ document.addEventListener("submit", (ev) => {
   store.set(SNAP, []);
   S = newLife(opts);
   tab = "hidup";
+  scrollMode = "top";
   sheet = null;
   afterChange("");
 });
