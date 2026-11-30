@@ -8,6 +8,8 @@ const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5173/";
 const OUT = process.argv[2];
 const b = await chromium.launch();
 const ctx = await b.newContext({ ...devices["iPhone 13"] });
+// cloud saves: answer Supabase calls locally so the test runs offline
+await ctx.route(/supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: r.request().url().includes("fame_top") || r.request().url().includes("save_get") ? "[]" : "null" }));
 const p = await ctx.newPage();
 const errors = [];
 p.on("pageerror", (e) => errors.push(e.message));

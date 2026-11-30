@@ -25,9 +25,11 @@ import * as Crime from "./crime.js";
 import * as Health from "./health.js";
 import * as Pol from "./politics.js";
 import * as Team from "./team.js";
+import * as Casino from "./casino.js";
+import * as Nus from "./nusantara.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
-export { Life, Social, Legacy, Edu, Careers, Assets, Crime, Pol, Health, Team };
+export { Life, Social, Legacy, Edu, Careers, Assets, Crime, Pol, Health, Team, Casino, Nus };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -224,6 +226,7 @@ function yearlyTraits(s, rng) {
   if (s.prison && !s.prison.counted) { s.prison.counted = true; stat(s, "jailed"); trait(s, "reputasiJalanan", 8); }
   if (s.job) s.flags.lastJob = s.job.title;
   Legacy.yearlyLegacy(s);
+  Nus.checkDreams(s);
   if (Legacy.trackChallenge(s)) {
     const c = Legacy.CHALLENGES.find((x) => x.id === s.challenge.id);
     log(s, `🏆 Tantangan "${c.label}" selesai!`, "big");
@@ -437,7 +440,7 @@ function finances(s, rng) {
   runBusinesses(s, rng);
   yearIncome += Math.max(0, s.money - before);
   runStaff(s, rng);
-  if (!s.prison) vicesYear(s, rng, flow);
+  if (!s.prison) { vicesYear(s, rng, flow); Casino.gamblingYear(s, rng, flow); }
   Careers.careerYear(s, rng, flow);
   Crime.underworldYear(s, rng);
   Pol.politicsYear(s, rng);
@@ -1247,7 +1250,7 @@ export function manage(s, fn, ...args) {
     return r;
   }
   if (["buyItem", "takeTrip"].includes(fn)) { const f = fn === "buyItem" ? Life.buyItem : Life.takeTrip; const r = f(s, ...args); if (r.ok) stat(s, fn === "buyItem" ? "items" : "trips"); return r; }
-  const map = { hireTeam: Team.hireTeam, fireTeam: Team.fireTeam, setRisk: Team.setRisk, joinParty: Pol.joinParty, runCampaign: Pol.runCampaign, termAct: Pol.termAct, emigrate: Pol.emigrate, naturalize: Pol.naturalize, goHome: Pol.goHome, joinGang: Crime.joinGang, gangAct: Crime.gangAct, buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
+  const map = { setDream: Nus.setDream, gamble: Casino.gamble, lottery: Casino.lottery, hireTeam: Team.hireTeam, fireTeam: Team.fireTeam, setRisk: Team.setRisk, joinParty: Pol.joinParty, runCampaign: Pol.runCampaign, termAct: Pol.termAct, emigrate: Pol.emigrate, naturalize: Pol.naturalize, goHome: Pol.goHome, joinGang: Crime.joinGang, gangAct: Crime.gangAct, buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);

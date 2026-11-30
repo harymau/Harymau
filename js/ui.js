@@ -8,7 +8,7 @@ import {
   ENERGY, newLife, ageUp, choose, availableActions, doAction, personActions, interact,
   jobBoard, applyJob, WORK_ACTIONS, work, shop, buy, sell, obituary, loanOptions, borrow, repay, totalDebt,
   CATEGORIES, gigBoard, gig, adopt, PETS, SKILLS, formatFollowers, migrate,
-  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs, Edu, Careers, Assets, Crime, Pol, Team,
+  LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, crimeOptions, crime, manage, fmtMonths, Biz, Life, Social, Legacy, heirs, continueAs, Edu, Careers, Assets, Crime, Pol, Team, Casino, Nus,
 } from "./engine.js";
 import * as Cloud from "./cloud.js";
 
@@ -57,6 +57,56 @@ function save() {
   try { S ? localStorage.setItem(SAVE, JSON.stringify(S)) : localStorage.removeItem(SAVE); } catch { /* private mode: play without saving */ }
   Cloud.scheduleUpload();
 }
+// ---------- life slots: the active one lives in SAVE, the others wait here as JSON ----------
+const SLOTS = "hyrup.slots.v1";
+const SLOT_COUNT = 3;
+function slots() {
+  const x = store.get(SLOTS, null);
+  return x && Array.isArray(x.saves) ? { active: x.active ?? 0, saves: [...x.saves, null, null, null].slice(0, SLOT_COUNT) } : { active: 0, saves: [null, null, null] };
+}
+function switchSlot(i) {
+  const sl = slots();
+  if (i === sl.active || i < 0 || i >= SLOT_COUNT) return;
+  save();
+  try {
+    sl.saves[sl.active] = localStorage.getItem(SAVE);
+    const next = sl.saves[i];
+    sl.saves[i] = null;
+    next ? localStorage.setItem(SAVE, next) : localStorage.removeItem(SAVE);
+  } catch { return; }
+  sl.active = i;
+  store.set(SLOTS, sl);
+  store.set(SNAP, []);
+  S = load();
+  if (S) migrate(S);
+  Cloud.scheduleUpload();
+}
+function deleteSlot(i) {
+  const sl = slots();
+  if (i === sl.active) return;
+  sl.saves[i] = null;
+  store.set(SLOTS, sl);
+  Cloud.scheduleUpload();
+}
+/** Everything Hyrup keeps on this device, as one file. */
+function exportAll() {
+  const data = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("hyrup.") && k !== "hyrup.cloud.v1") data[k] = localStorage.getItem(k); } } catch { /* ignore */ }
+  const blob = new Blob([JSON.stringify({ app: "hyrup", v: 1, at: new Date().toISOString(), data })], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `hyrup-cadangan-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function importAll(text) {
+  const f = JSON.parse(text);
+  if (f?.app !== "hyrup" || typeof f.data !== "object") throw new Error("Ini bukan file cadangan Hyrup.");
+  for (const [k, v] of Object.entries(f.data)) if (k.startsWith("hyrup.") && k !== "hyrup.cloud.v1" && (typeof v === "string" || v === null)) v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+  S = load();
+  if (S) migrate(S);
+}
+
 function graves() {
   try { return JSON.parse(localStorage.getItem(GRAVE)) ?? []; } catch { return []; }
 }
@@ -139,7 +189,7 @@ function renderStart() {
       </div>
       <button class="btn block" type="submit">Mulai hidup</button>
       ${g.length || Cloud.enabled() ? `<button class="btn ghost block" type="button" data-act="graves">🏆 Papan peringkat${g.length ? ` · ${g.length} kehidupan sebelumnya` : ""}</button>` : ""}
-      ${Cloud.enabled() ? `<button class="btn ghost block" type="button" data-act="cloud">☁️ Simpan cloud & pindah perangkat</button>` : ""}
+      <button class="btn ghost block" type="button" data-act="cloud">💾 Simpanan, slot & cloud</button>
     </form>
     <footer class="credit">Semua tokoh dan kejadian fiktif. Weton & adat ditampilkan sebagai tradisi budaya, bukan kepastian.</footer></div>`;
 }
@@ -159,10 +209,33 @@ function header() {
     </div></header>`;
 }
 
+/** Who you are at a glance: birth, zodiac & weton, status, and the dreams you are chasing. */
+function ringkasan() {
+  const z = Nus.zodiac(S.birthDate);
+  const born = S.birthDate ? new Date(`${S.birthDate}T00:00:00Z`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : S.birthYear;
+  const sp = S.people.find((p) => p.alive && p.role === "pasangan"), pc = S.people.find((p) => p.alive && p.role === "pacar");
+  const cur = S.edu.current;
+  const doing = S.prison ? `Di ${S.prison.lapas}` : S.job ? S.job.title : cur ? (cur.stage === "kuliah" ? "Mahasiswa" : Edu.isPostgrad(cur.stage) ? Edu.PROGRAM[cur.stage].label : `Pelajar ${SCHOOL[cur.stage].label}`) : S.pension ? "Pensiunan" : S.age < 7 ? "Balita" : "Belum bekerja";
+  const love = sp ? `Menikah dengan ${sp.name.split(" ")[0]}` : pc ? `Pacaran dengan ${pc.name.split(" ")[0]}` : S.age >= 17 ? "Lajang" : "";
+  const dreams = (S.dreams ?? []).map((x) => ({ ...x, d: Nus.DREAMS.find((y) => y.id === x.id) })).filter((x) => x.d);
+  const dreamHtml = S.age >= 10 ? `<div class="section-title" style="margin:10px 0 4px">Impian</div>
+    ${dreams.length ? `<div class="tags" style="justify-content:flex-start">${dreams.map((x) => `<span class="pill ${x.done ? "" : "gray"}">${x.done ? "✅" : x.d.icon} ${esc(x.d.label)}${x.done ? ` · usia ${x.at}` : ""}</span>`).join("")}</div>` : `<div class="sub">Belum ada impian. Pilih sampai ${Nus.MAX_DREAMS} hal yang ingin kamu capai dalam hidup ini.</div>`}
+    <button class="btn ghost" style="margin-top:8px" data-act="impian">${dreams.some((x) => !x.done) ? "Ubah impian" : "Pilih impian"}</button>` : "";
+  return `<details class="fold card ringkasan" ${store.get("hyrup.ringkasan.v1", true) ? "open" : ""}><summary><b>📇 Ringkasan hidup</b></summary>
+    <dl class="kv small" style="margin-top:8px">
+      <dt>Lahir</dt><dd>${esc(born)} · ${esc(S.place)}</dd>
+      <dt>Weton</dt><dd>${esc(S.weton?.name ?? "—")}</dd>
+      <dt>Zodiak</dt><dd>${z ? `${z.icon} ${z.label}` : "—"} · shio ${Nus.shio(S.birthYear)}</dd>
+      <dt>Suku</dt><dd>${esc(ETHNIC[S.ethnic]?.label ?? "—")}</dd>
+      <dt>Sekarang</dt><dd>${esc(doing)}${love ? ` · ${esc(love)}` : ""}</dd>
+      <dt>Kekayaan</dt><dd>${rupiah(netWorth(S))}</dd>
+    </dl>${dreamHtml}</details>`;
+}
+
 function tabHidup() {
   const entries = S.log.slice(-60);
   const season = Pol.currentSeason();
-  return (season ? `<div class="card promo" style="margin-bottom:10px"><b>${season.icon} Event musiman: ${season.label}</b><div class="sub">Selama periode ini ada kejadian khusus yang bisa muncul saat kamu menambah tahun.</div></div>` : "") + entries.map((y) => `
+  return ringkasan() + (season ? `<div class="card promo" style="margin-bottom:10px"><b>${season.icon} Event musiman: ${season.label}</b><div class="sub">Selama periode ini ada kejadian khusus yang bisa muncul saat kamu menambah tahun.</div></div>` : "") + entries.map((y) => `
     <div class="year"><div class="age">${y.age}<small>${y.year}</small></div>
       <div class="lines">${y.lines.map((l) => `<div class="line ${l.tone}">${esc(l.text)}</div>`).join("")}</div>
     </div>`).join("") || `<p class="muted">Belum ada catatan.</p>`;
@@ -200,9 +273,11 @@ function kegiatanBody(acts) {
     ${S.sick ? `<div class="card" style="margin-top:12px;border-color:var(--rose)"><b>🤒 Sedang sakit: ${esc(S.sick.name)}</b><div class="small muted">Berobat sebelum makin parah.</div></div>` : ""}
     ${(() => {
       const cats = CATEGORIES.filter(([c]) => acts.some((a) => a.cat === c));
+      if (S.age >= Casino.MIN_AGE) cats.push(["kasino", "Kasino & lotre"]);
       if (crimes.length) cats.push(["kriminal", "Kriminal"]);
       if (!cats.some(([c]) => c === sub.kegiatan)) sub.kegiatan = cats[0]?.[0];
       const chips = `<div class="seg-tabs glass" data-key="kegiatan">${cats.map(([c, t]) => `<button class="${sub.kegiatan === c ? "on" : ""}" data-sub="kegiatan:${c}">${t.split(" & ")[0]}</button>`).join("")}</div>`;
+      if (sub.kegiatan === "kasino") return chips + panelKasino();
       if (sub.kegiatan === "kriminal") {
         const g = S.gang;
         const go = Crime.gangOptions(S);
@@ -216,7 +291,7 @@ function kegiatanBody(acts) {
       const cat = sub.kegiatan;
       const list = acts.filter((a) => a.cat === cat);
       const habits = S.habits ?? {};
-      const extraNakal = cat === "nakal" ? `<div class="card" style="margin-bottom:10px"><div class="sub">Kebiasaan buruk bisa jadi kecanduan: biaya tiap tahun, kesehatan turun, dan berisiko dengan hukum serta keluarga.${habits.rokok ? ` Ketergantungan rokok ${habits.rokok}/100.` : ""}${habits.miras ? ` Ketergantungan alkohol ${habits.miras}/100.` : ""}</div></div>` : "";
+      const extraNakal = cat === "nakal" ? `<div class="card" style="margin-bottom:10px"><div class="sub">Kebiasaan buruk bisa jadi kecanduan: biaya tiap tahun, kesehatan turun, dan berisiko dengan hukum serta keluarga.${habits.rokok ? ` Ketergantungan rokok ${habits.rokok}/100.` : ""}${habits.miras ? ` Ketergantungan alkohol ${habits.miras}/100.` : ""}${habits.judi ? ` Ketergantungan judi ${habits.judi}/100.` : ""}</div></div>` : "";
       const abroad = S.country && S.country !== "Indonesia";
       const extraUrusan = cat === "urusan" && S.age >= 18 ? `<div class="card" style="margin-bottom:10px"><div class="title">🌏 Tinggal di luar negeri</div>
         <div class="sub">${abroad ? `Kamu tinggal di ${esc(S.place)}, ${esc(S.country)} sejak usia ${S.abroadSince} · ${esc(S.citizenship ?? "WNI")}` : S.docs?.paspor ? "Pindah negara butuh sekitar Rp 60 jt. Gaji dan biaya hidup ikut naik." : "Butuh paspor dulu."}</div>
@@ -226,6 +301,20 @@ function kegiatanBody(acts) {
         <span class="ic">${a.icon}</span><b>${a.label}</b><span>${a.once && usedNow(a.id) ? "Sudah tahun ini" : a.cost ? rupiah(a.cost) : "Gratis"}${S.used?.[a.id] >= 2 ? " · efek berkurang" : ""}</span></button>`).join("")}</div>`;
     })()}
     ${S.age < 2 ? `<p class="muted small" style="margin-top:14px">Masih bayi: belum banyak yang bisa dilakukan selain digendong dan tertawa (lihat tab Relasi). Tekan <b>+1 Tahun</b> untuk tumbuh.</p>` : ""}`;
+}
+
+function panelKasino() {
+  const a = Casino.access(S);
+  sub.bet = Casino.BETS.includes(Number(sub.bet)) ? Number(sub.bet) : Casino.BETS[0];
+  const j = S.habits?.judi ?? 0;
+  const head = `<div class="card" style="margin-bottom:10px"><div class="title">🎰 Kasino & lotre</div>
+    <div class="sub">${a.ok ? (a.abroad ? `Kamu tinggal di ${esc(S.country)}, kasino tinggal naik taksi.` : a.trip ? `Kasino tidak legal di Indonesia. Kunjungan pertama tahun ini butuh terbang ke luar negeri: ${rupiah(a.trip)}.` : "Kamu sudah di luar negeri tahun ini, tidak perlu ongkos lagi.") : esc(a.reason)}</div>
+    <div class="sub" style="margin-top:6px">Bandar selalu untung dalam jangka panjang. Makin sering main, makin besar ketergantungan judi${j ? ` (sekarang ${j}/100)` : ""}; di atas 40 uangmu terkuras setiap tahun.</div></div>`;
+  if (!a.ok) return head;
+  const bets = `<div class="section-title">Taruhan per putaran</div><div class="pills">${Casino.BETS.map((b) => `<button class="pillbtn ${sub.bet === b ? "on" : ""}" data-sub="bet:${b}" ${S.money < b ? "disabled" : ""}>${rupiah(b)}</button>`).join("")}</div>`;
+  const games = `<div class="grid compact" style="margin-top:10px">${Casino.GAMES.map((g) => `<button class="tile" data-m="gamble" data-args='${esc(JSON.stringify([g.id, sub.bet]))}' ${S.money < sub.bet + a.trip ? "disabled" : ""}><span class="ic">${g.icon}</span><b>${g.label}</b><span>${g.desc}</span></button>`).join("")}
+    <button class="tile" data-m="lottery" data-args="[]" ${S.money < 5e5 + a.trip ? "disabled" : ""}><span class="ic">🎟️</span><b>10 tiket lotre</b><span>${rupiah(5e5)} · jackpot puluhan miliar, peluangnya sangat kecil</span></button></div>`;
+  return head + bets + games;
 }
 
 function tabKerja() {
@@ -747,7 +836,7 @@ function renderModalInner() {
         <button class="choice" data-act="mesin">⏳ Mesin waktu</button>
         <button class="choice" data-act="sutradara">🎬 Mode sutradara</button>
         <button class="choice" data-act="graves">🏆 Papan peringkat & riwayat</button>
-        ${Cloud.enabled() ? `<button class="choice" data-act="cloud">☁️ Simpan cloud & pindah perangkat</button>` : ""}
+        <button class="choice" data-act="cloud">💾 Simpanan & akun (slot, cadangan${Cloud.enabled() ? ", cloud" : ""})</button>
         <button class="choice" data-act="restart">🔁 Akhiri & mulai hidup baru</button>
         <button class="choice" data-act="close">Tutup</button>
       </div>
@@ -765,23 +854,45 @@ function renderModalInner() {
       ${sorted.length ? `<div class="card">${sorted.map((o, i) => `<div class="row"><b style="width:22px">${sheet.sort === "baru" ? "" : i + 1}</b><div class="grow"><div class="title">${esc(o.name)} <span class="muted small">${o.years}${o.generation > 1 ? ` · gen ${o.generation}` : ""}</span></div><div class="sub">${o.julukan ? `"${esc(o.julukan.label)}" · ` : ""}${esc(o.job)} · ${rupiah(o.worth)} · ${esc(o.cause)}</div></div></div>`).join("")}</div>` : `<p class="muted">${global ? (sheet.err ? `Papan global tidak bisa dimuat: ${esc(sheet.err)}` : sheet.rowsFor === sheet.sort ? "Belum ada." : "Memuat…") : "Belum ada."}</p>`}
       ${global ? `<p class="small muted">Setiap kehidupan yang berakhir tercatat di sini${Cloud.opts().fame ? "" : " (pencatatan dari perangkat ini sedang mati)"}.</p>` : ""}
       <button class="btn ghost block" style="margin-top:14px" data-act="close">Tutup</button>`;
+  } else if (sheet.kind === "impian") {
+    const mine = Object.fromEntries((S.dreams ?? []).map((x) => [x.id, x]));
+    const open = (S.dreams ?? []).filter((x) => !x.done).length;
+    inner = `<h2 class="serif">Impian hidup</h2><p class="small muted">Pilih sampai ${Nus.MAX_DREAMS} impian yang sedang dikejar (${open}/${Nus.MAX_DREAMS}). Mencapainya memberi kebahagiaan besar dan tercatat di riwayat hidupmu.</p>
+      <div class="choices">${Nus.DREAMS.map((d) => { const m = mine[d.id]; return `<button class="choice ${m ? "on" : ""}" data-m="setDream" data-args='${esc(JSON.stringify([d.id]))}' ${m?.done || (!m && open >= Nus.MAX_DREAMS) ? "disabled" : ""}>${m?.done ? "✅" : m ? "🎯" : d.icon} ${esc(d.label)}${m?.done ? ` · tercapai usia ${m.at}` : m ? " · sedang dikejar (ketuk untuk melepas)" : ""}</button>`; }).join("")}</div>
+      <button class="btn ghost block" style="margin-top:14px" data-act="close">Selesai</button>`;
   } else if (sheet.kind === "cloud") {
     const o = Cloud.opts();
     const when = Cloud.status.last ? new Date(Cloud.status.last).toLocaleString("id-ID") : null;
-    inner = `<h2 class="serif">Simpan cloud</h2>
-      <p class="small muted">Permainanmu dicadangkan dengan kode rahasia di bawah. Catat kodenya: masukkan di perangkat lain untuk melanjutkan hidup yang sama. Siapa pun yang tahu kode ini bisa membuka simpananmu.</p>
+    const sl = slots();
+    const slotHtml = sl.saves.map((raw, i) => {
+      const active = i === sl.active;
+      const x = active ? S : raw ? (() => { try { return JSON.parse(raw); } catch { return null; } })() : null;
+      const label = x ? `${esc(x.name)} · ${x.age} th${x.alive === false ? " · sudah meninggal" : ""}` : "Kosong";
+      return `<div class="row slotrow"><span style="font-size:22px">${active ? "▶️" : x ? "💾" : "➕"}</span><div class="grow"><div class="title">Slot ${i + 1}${active ? " · sedang dimainkan" : ""}</div><div class="sub">${label}</div></div>
+        ${active ? "" : `<button class="btn ${x ? "" : "ghost"}" data-slot="${i}">${x ? "Main" : "Hidup baru"}</button>${x ? `<button class="btn ghost" data-slotdel="${i}" aria-label="Hapus slot ${i + 1}">🗑️</button>` : ""}`}</div>`;
+    }).join("");
+    const cloudHtml = Cloud.enabled() ? `<div class="section-title">☁️ Simpan cloud</div>
+      <p class="small muted">Semua slot, riwayat, dan pencapaian dicadangkan dengan kode rahasia ini. Catat kodenya untuk melanjutkan di perangkat lain. Siapa pun yang tahu kode ini bisa membuka simpananmu.</p>
       <div class="card" style="margin:10px 0"><div class="sub">Kode cloud kamu</div><div class="title" style="font-family:ui-monospace,monospace;letter-spacing:.5px;word-break:break-all">${esc(Cloud.code())}</div>
         <div class="row" style="padding:8px 0 0"><button class="btn ghost" data-act="cloud-copy">Salin kode</button><button class="btn" data-act="cloud-up" ${Cloud.status.busy ? "disabled" : ""}>${Cloud.status.busy ? "Menyimpan…" : "Simpan sekarang"}</button></div>
         <div class="sub" style="margin-top:6px">${Cloud.status.error ? `<span style="color:var(--bad)">Gagal: ${esc(Cloud.status.error)}</span>` : when ? `Terakhir tersimpan ${esc(when)}` : "Belum disimpan dari sesi ini."}</div></div>
-      <div class="section-title">Pengaturan</div>
       <div class="choices">
         <button class="choice ${o.auto ? "on" : ""}" data-cloudopt="auto">${o.auto ? "✅" : "⬜"} Cadangkan otomatis setiap kali permainan tersimpan</button>
         <button class="choice ${o.fame ? "on" : ""}" data-cloudopt="fame">${o.fame ? "✅" : "⬜"} Catat kehidupan yang berakhir di papan peringkat global (nama tokoh, umur, pekerjaan, harta)</button>
       </div>
-      <div class="section-title">Pulihkan dari kode</div>
-      <p class="small muted">Menimpa permainan di perangkat ini dengan simpanan dari kode tersebut.</p>
+      <div class="section-title">Pulihkan dari kode cloud</div>
+      <p class="small muted">Menimpa semua simpanan di perangkat ini dengan simpanan dari kode tersebut.</p>
       <input class="name-input" id="cloud-code" placeholder="HYR-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%">
-      <button class="btn block" style="margin-top:8px" data-act="cloud-restore">Pulihkan</button>
+      <button class="btn block" style="margin-top:8px" data-act="cloud-restore">Pulihkan</button>` : "";
+    inner = `<h2 class="serif">Simpanan & akun</h2>
+      <div class="section-title">Slot kehidupan</div>
+      <p class="small muted">Mainkan sampai ${SLOT_COUNT} kehidupan berbeda secara bergantian. Pindah slot menyimpan hidup yang sedang dimainkan.</p>
+      <div class="card">${slotHtml}</div>
+      <div class="section-title">File cadangan</div>
+      <p class="small muted">Unduh semua simpanan (slot, riwayat, pencapaian) sebagai file, atau buka file cadangan untuk memulihkannya. Membuka file menimpa simpanan di perangkat ini.</p>
+      <div class="row" style="padding:0"><button class="btn ghost grow" data-act="export">⬇️ Unduh cadangan</button><button class="btn ghost grow" data-act="import">⬆️ Buka file cadangan</button></div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+      ${cloudHtml}
       <button class="btn ghost block" style="margin-top:14px" data-act="${S ? "cloud-back" : "close"}">${S ? "← Menu" : "Tutup"}</button>`;
   } else if (sheet.kind === "profil") {
     const b = (l, v, max = 100) => `<div class="stat"><label><span>${l}</span><span>${v}</span></label><div class="meter"><i style="width:${(v / max) * 100}%"></i></div></div>`;
@@ -900,6 +1011,7 @@ function render() {
 
 // ---------- events ----------
 function afterChange(msg) {
+  if (S?.alive) { const d = Nus.checkDreams(S); if (d.length) msg = `${d.join(" ")}${msg ? ` ${msg}` : ""}`; }
   save();
   const got = unlockAchievements();
   if (got.length) msg = `🏅 Pencapaian baru: ${got.map((a) => a.label).join(", ")}${msg ? `. ${msg}` : ""}`;
@@ -909,7 +1021,7 @@ function afterChange(msg) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-scope],[data-cloudopt],[data-rename],[data-campaign],[data-camp],[data-goto],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
+  const t = ev.target.closest("[data-act],[data-tab],[data-do],[data-choose],[data-person],[data-interact],[data-apply],[data-work],[data-buy],[data-sell],[data-gender],[data-heir],[data-rewind],[data-will],[data-god],[data-sortg],[data-scope],[data-cloudopt],[data-slot],[data-slotdel],[data-rename],[data-campaign],[data-camp],[data-goto],[data-gig],[data-adopt],[data-borrow],[data-repay],[data-m],[data-sub],[data-crime],[data-shop],[data-trip],[data-tripopt]");
   if (!t) return;
   const d = t.dataset;
   if (d.gender !== undefined) { startForm.gender = d.gender; renderStart(); return; }
@@ -919,6 +1031,8 @@ document.addEventListener("click", (ev) => {
   if (d.rename) { const r = manage(S, "renameBusiness", d.rename, document.getElementById(`rename-${d.rename}`)?.value ?? ""); afterChange(r.msg); return; }
   if (d.sortg) { sheet.sort = d.sortg; renderModal(); return; }
   if (d.scope) { sheet.scope = d.scope; sheet.rowsFor = null; sheet.rows = null; sheet.err = null; renderModal(); return; }
+  if (d.slot !== undefined) { switchSlot(Number(d.slot)); sheet = null; tab = "hidup"; scrollMode = "top"; renderModal(); render(); toast(S ? `▶️ Slot ${Number(d.slot) + 1}: ${S.name}` : `Slot ${Number(d.slot) + 1} kosong. Mulai hidup baru!`); return; }
+  if (d.slotdel !== undefined) { if (sheet.confirmDel === d.slotdel) { deleteSlot(Number(d.slotdel)); sheet.confirmDel = null; toast("Slot dikosongkan."); } else { sheet.confirmDel = d.slotdel; toast("Ketuk 🗑️ sekali lagi untuk menghapus slot ini."); } renderModal(); return; }
   if (d.cloudopt) { Cloud.setOpt(d.cloudopt, !Cloud.opts()[d.cloudopt]); renderModal(); return; }
   if (d.heir) { const n = continueAs(S, d.heir); if (n) { S = n; store.set(SNAP, []); tab = "hidup"; sheet = null; scrollMode = "top"; afterChange(""); } return; }
   if (d.rewind !== undefined) { const snap = store.get(SNAP, [])[Number(d.rewind)]; if (snap) { S = JSON.parse(snap.data); S.flags.mesinWaktu = (S.flags.mesinWaktu ?? 0) + 1; store.set(SNAP, store.get(SNAP, []).slice(0, Number(d.rewind))); sheet = null; tab = "hidup"; scrollMode = "top"; afterChange(`⏳ Kembali ke usia ${S.age}.`); } return; }
@@ -946,7 +1060,7 @@ document.addEventListener("click", (ev) => {
   if (d.sell) { const r = sell(S, d.sell); afterChange(r.msg); return; }
   if (d.gig) { const r = gig(S, d.gig); afterChange(r.msg); return; }
   if (d.adopt) { const r = adopt(S, d.adopt); afterChange(r.msg); return; }
-  if (d.sub) { const [k, v] = d.sub.split(":"); if (sub[k] !== v) scrollMode = "top"; sub[k] = v; render(); return; }
+  if (d.sub) { const [k, v] = d.sub.split(":"); if (sub[k] !== v && k !== "bet") scrollMode = "top"; sub[k] = v; render(); return; }
   if (d.m) {
     const r = manage(S, d.m, ...JSON.parse(d.args || "[]"));
     if (r.story) { save(); sheet = { kind: "story", story: r.story }; render(); return; }
@@ -976,6 +1090,9 @@ document.addEventListener("click", (ev) => {
     case "readlife": S.readingDead = true; tab = "hidup"; scrollMode = "top"; render(); return;
     case "graves": sheet = { kind: "graves" }; renderModal(); return;
     case "cloud": sheet = { kind: "cloud" }; renderModal(); return;
+    case "impian": sheet = { kind: "impian" }; renderModal(); return;
+    case "export": exportAll(); toast("⬇️ File cadangan diunduh."); return;
+    case "import": document.getElementById("import-file")?.click(); return;
     case "cloud-back": sheet = { kind: "menu" }; renderModal(); return;
     case "cloud-copy": navigator.clipboard?.writeText(Cloud.code()).then(() => toast("Kode disalin."), () => toast(Cloud.code())); return;
     case "cloud-up": save(); renderModal(); Cloud.upload().then(() => toast("☁️ Tersimpan di cloud."), (e) => toast(`Gagal menyimpan: ${e.message}`)).finally(() => sheet?.kind === "cloud" && renderModal()); return;
@@ -1000,10 +1117,15 @@ document.addEventListener("click", (ev) => {
 });
 
 document.addEventListener("change", (ev) => {
+  if (ev.target.id === "import-file" && ev.target.files?.[0]) {
+    ev.target.files[0].text().then((t) => { importAll(t); sheet = null; tab = "hidup"; scrollMode = "top"; renderModal(); render(); toast("⬆️ Cadangan dipulihkan."); Cloud.scheduleUpload(); }).catch((e) => toast(`Gagal membuka file: ${e.message}`));
+    return;
+  }
   if (ev.target.id === "f-eth") { startForm.ethnic = ev.target.value; startForm.place = ""; renderStart(); }
   if (ev.target.id === "f-place") startForm.place = ev.target.value;
   if (ev.target.id === "f-chal") startForm.challenge = ev.target.value;
 });
+document.addEventListener("toggle", (ev) => { if (ev.target.classList?.contains("ringkasan")) store.set("hyrup.ringkasan.v1", ev.target.open); }, true);
 document.addEventListener("input", (ev) => { if (ev.target.id === "f-name") startForm.name = ev.target.value; });
 document.addEventListener("submit", (ev) => {
   if (ev.target.id !== "start") return;

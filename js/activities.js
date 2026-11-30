@@ -1,6 +1,7 @@
 // Activities (by category), side gigs, social media and pets.
 import { chance, clamp, pick, rint, rupiah } from "./util.js";
 import { ETHNIC, PETS, SKILLS } from "./data.js";
+import { HAJATAN } from "./nusantara.js";
 import { loveGender, addPerson, bump, earn, hasAsset, inSchool, log, parents, partner, pay, people, sweetheart } from "./core.js";
 
 const fmt = rupiah;
@@ -139,9 +140,10 @@ export const ACTIONS = [
     if (sp && chance(rng, 0.2)) { sp.rel = clamp(sp.rel - 50); t += ` ${sp.name} menemukan buktinya di ponselmu.`; if (sp.role === "pasangan" && chance(rng, 0.6)) { sp.role = "mantan"; t += " Kalian bercerai."; } else if (sp.role === "pacar") { sp.role = "mantan"; t += " Kalian putus."; } }
     return `${t} ${bump(s, { bahagia: -2, nama: -1 })}`;
   } },
-  { id: "berhenti", cat: "nakal", label: "Berhenti merokok / minum", icon: "🚭", minAge: 13, when: (s) => (s.habits?.rokok ?? 0) + (s.habits?.miras ?? 0) > 0, run: (s, rng) => { const k = (s.habits.rokok ?? 0) >= (s.habits.miras ?? 0) ? "rokok" : "miras"; const before = s.habits[k]; const ok = chance(rng, 0.75 - before / 200 + ((s.traits?.tekad ?? 50) - 50) / 150); s.habits[k] = ok ? Math.max(0, before - rint(rng, 25, 45)) : before; return ok ? `Kamu berusaha keras mengurangi ${k === "rokok" ? "rokok" : "minuman keras"}. Ketergantungan turun ke ${s.habits[k]}/100. ${bump(s, { bahagia: -3, sehat: 2 })}` : `Kamu mencoba berhenti tapi kambuh lagi. ${bump(s, { bahagia: -4 })}`; } },
-  { id: "rehab", cat: "nakal", label: "Ikut rehabilitasi", icon: "🏥", minAge: 15, cost: 8e6, when: (s) => (s.habits?.rokok ?? 0) >= 50 || (s.habits?.miras ?? 0) >= 50 || (s.habits?.narkoba ?? 0) >= 20, run: (s, rng) => { s.habits.rokok = Math.max(0, (s.habits.rokok ?? 0) - rint(rng, 40, 70)); s.habits.miras = Math.max(0, (s.habits.miras ?? 0) - rint(rng, 40, 70)); s.habits.narkoba = Math.max(0, (s.habits.narkoba ?? 0) - rint(rng, 50, 80)); return `Tiga bulan program rehabilitasi dengan pendampingan. Kamu jauh lebih bersih sekarang. ${bump(s, { sehat: 6, bahagia: 2, nama: 3 })}`; } },
+  { id: "berhenti", cat: "nakal", label: "Berhenti merokok / minum / judi", icon: "🚭", minAge: 13, when: (s) => (s.habits?.rokok ?? 0) + (s.habits?.miras ?? 0) + (s.habits?.judi ?? 0) > 0, run: (s, rng) => { const k = ["rokok", "miras", "judi"].sort((a, b) => (s.habits[b] ?? 0) - (s.habits[a] ?? 0))[0]; const before = s.habits[k]; const ok = chance(rng, 0.75 - before / 200 + ((s.traits?.tekad ?? 50) - 50) / 150); s.habits[k] = ok ? Math.max(0, before - rint(rng, 25, 45)) : before; return ok ? `Kamu berusaha keras mengurangi ${{ rokok: "rokok", miras: "minuman keras", judi: "judi" }[k]}. Ketergantungan turun ke ${s.habits[k]}/100. ${bump(s, { bahagia: -3, sehat: 2 })}` : `Kamu mencoba berhenti tapi kambuh lagi. ${bump(s, { bahagia: -4 })}`; } },
+  { id: "rehab", cat: "nakal", label: "Ikut rehabilitasi", icon: "🏥", minAge: 15, cost: 8e6, when: (s) => (s.habits?.rokok ?? 0) >= 50 || (s.habits?.miras ?? 0) >= 50 || (s.habits?.judi ?? 0) >= 50 || (s.habits?.narkoba ?? 0) >= 20, run: (s, rng) => { s.habits.judi = Math.max(0, (s.habits.judi ?? 0) - rint(rng, 40, 70)); s.habits.rokok = Math.max(0, (s.habits.rokok ?? 0) - rint(rng, 40, 70)); s.habits.miras = Math.max(0, (s.habits.miras ?? 0) - rint(rng, 40, 70)); s.habits.narkoba = Math.max(0, (s.habits.narkoba ?? 0) - rint(rng, 50, 80)); return `Tiga bulan program rehabilitasi dengan pendampingan. Kamu jauh lebih bersih sekarang. ${bump(s, { sehat: 6, bahagia: 2, nama: 3 })}`; } },
 ];
+ACTIONS.push(...HAJATAN);
 
 /** Raises an addiction level (0–100). Addictions cost money and health every year until quit. */
 export function hab(s, k, rng, lo, hi) {

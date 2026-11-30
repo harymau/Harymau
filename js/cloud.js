@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./cloud-config.js";
 
 const CODE = "hyrup.cloud.v1";
 const OPTS = "hyrup.cloudopts.v1";
-const KEYS = ["hyrup.save.v1", "hyrup.makam.v1", "hyrup.achv.v1", "hyrup.julukan.v1", "hyrup.tantangan.v1", "hyrup.snap.v1"];
+const KEYS = ["hyrup.save.v1", "hyrup.makam.v1", "hyrup.achv.v1", "hyrup.julukan.v1", "hyrup.tantangan.v1", "hyrup.snap.v1", "hyrup.slots.v1"];
 
 export const enabled = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
 

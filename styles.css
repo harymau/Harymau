@@ -393,3 +393,30 @@ button.stats { width: 100%; text-align: left; color: inherit; font: inherit; cur
 .seg button { white-space: nowrap; padding: 11px 6px; }
 @media (max-width: 360px) { .seg button { font-size: 12px; } }
 .choice small { display: block; font-weight: 500; margin-top: 2px; }
+
+/* life summary at the top of the Hidup tab */
+.ringkasan { margin-bottom: 12px; }
+.ringkasan > summary { min-height: 28px; }
+.ringkasan .kv dd { overflow-wrap: anywhere; }
+
+/* comfortable touch targets: at least 44px tall on every tappable control */
+.btn, .pillbtn, .seg button, .seg-tabs button { min-height: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; }
+.pills { gap: 8px; }
+.choice { min-height: 48px; }
+nav button, .avatar, .stats[data-act] { min-height: 44px; }
+
+/* readable text on phones: nothing important under 12px */
+.who p, .tile span:not(.ic), .grid.compact .tile span:not(.ic), .stat label, .pill, .pillbtn, .seg-tabs button, footer.credit { font-size: 12px; }
+.purse span, .say span, s { font-size: 12px; }
+.year .age small { font-size: 11px; }
+.tab { font-size: 11.5px; }
+.ageup { font-size: 12px !important; }
+.stats.compact .stat label { font-size: 11px; }
+.stats.compact .stat label span:last-child { font-size: 12.5px; }
+.name-input { min-height: 44px; font-size: 16px; }
+.seg-tabs button { font-size: 13px; }
+@media (max-width: 360px) { .tab { font-size: 10.5px; } }
+.row.slotrow { flex-wrap: nowrap; }
+.row.slotrow > .grow { flex: 1 1 auto; min-width: 0; }
+.row.slotrow .btn { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; }

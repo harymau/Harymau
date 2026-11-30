@@ -454,3 +454,51 @@ test("team: an investment manager manages money, an artist manager boosts a care
   for (let y = 0; y < 15 && !stolen; y++) { ageUp(s, rng); while (s.queue.length) choose(s, 0, rng); stolen = !s.team.some((m) => m.role === "manajer_investasi"); }
   assert.ok(stolen);
 });
+
+test("casino needs age and a passport, charges the trip once a year and builds a gambling habit", () => {
+  const { manage, Casino } = LIFE;
+  const rng = seeded(77);
+  const s = newLife({}, rng);
+  s.age = 18; s.money = 1e9;
+  assert.equal(manage(s, "gamble", "slot", 1e6).ok, false, "too young");
+  s.age = 25;
+  assert.equal(manage(s, "gamble", "slot", 1e6).ok, false, "no passport");
+  s.docs.paspor = true;
+  const before = s.money;
+  for (const g of Casino.GAMES) assert.equal(manage(s, "gamble", g.id, 1e6).ok, true, g.id);
+  assert.ok(s.money < before + 100e6);
+  assert.equal(s.used.kasino_trip, 1, "trip paid once");
+  assert.ok(s.habits.judi > 0);
+  assert.equal(manage(s, "gamble", "slot", 123).ok, false, "only listed bets");
+  assert.equal(manage(s, "lottery").ok, true);
+  s.habits.judi = 90;
+  ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
+  assert.ok(s.ledger.items.Judi < 0, "a strong habit drains money every year");
+});
+
+test("dreams can be picked, are capped at three open ones and come true", () => {
+  const { manage, Nus } = LIFE;
+  const rng = seeded(5);
+  const s = newLife({}, rng);
+  s.age = 20;
+  for (const id of ["nikah", "rumah", "miliarder"]) assert.equal(manage(s, "setDream", id).ok, true);
+  assert.equal(manage(s, "setDream", "anak").ok, false, "max three");
+  assert.equal(manage(s, "setDream", "rumah").ok, true, "tapping again lets it go");
+  s.money = 2e9;
+  ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
+  assert.ok(s.dreams.find((x) => x.id === "miliarder").done);
+  assert.ok(Nus.zodiac("2000-08-09").label === "Leo");
+  assert.equal(Nus.shio(2024), "Naga");
+});
+
+test("hajatan: sunatan only for sons of the right age, once", () => {
+  const rng = seeded(9);
+  const s = newLife({}, rng);
+  s.age = 35; s.money = 1e9;
+  assert.ok(!availableActions(s).some((a) => a.id === "sunatan"));
+  s.people.push({ id: "k1", name: "Bima", role: "anak", gender: "L", age: 8, alive: true, rel: 60 });
+  assert.ok(availableActions(s).some((a) => a.id === "sunatan"));
+  assert.equal(doAction(s, "sunatan", rng).ok, true);
+  assert.ok(!availableActions(s).some((a) => a.id === "sunatan"));
+  assert.ok(availableActions(s).some((a) => a.id === "hajatan_besar"));
+});
