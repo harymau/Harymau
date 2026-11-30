@@ -5,6 +5,7 @@
 import { chance, clamp, pick, rint, rupiah } from "./util.js";
 import { RANKS } from "./data.js";
 import { bump, log, stat, trait } from "./core.js";
+import { careerBoost } from "./team.js";
 
 const fmt = rupiah;
 
@@ -159,7 +160,7 @@ const fame = (s, d) => trait(s, "ketenaran", d, true);
 function tryLevelUp(s, rng, c, bonus = 0) {
   const lvl = s.career.level;
   if (lvl >= c.levels.length - 1) return "Kamu sudah di puncak.";
-  const p = 0.15 + (skillOf(s, c) - 40 - lvl * 12) / 100 + (s.stats.karisma - 50) / 300 + (s.traits?.ketenaran ?? 0) / 400 + bonus;
+  const p = 0.15 + (skillOf(s, c) - 40 - lvl * 12) / 100 + (s.stats.karisma - 50) / 300 + (s.traits?.ketenaran ?? 0) / 400 + bonus + careerBoost(s).level;
   if (chance(rng, clamp(p, 0.03, 0.9) * 100 / 100)) {
     setLevel(s, lvl + 1);
     return `Berhasil! Sekarang kamu ${s.job.title}, penghasilan sekitar ${fmt(c.levels[s.career.level][1])}/tahun. ${[fame(s, 6 + lvl * 4), bump(s, { bahagia: 6, nama: 3 })].filter(Boolean).join(", ")}`;
@@ -184,7 +185,7 @@ export function careerAct(s, actId, rng = Math.random) {
   const n = (s.used[key] = (s.used[key] ?? 0) + 1);
   const k = n <= 2 ? 1 : n <= 4 ? 0.5 : 0.2;
   const train = (key2, lo, hi) => { if (!key2) return ""; s.skills ??= {}; const b = s.skills[key2] ?? 0; s.skills[key2] = clamp(b + Math.max(1, Math.round(rint(rng, lo, hi) * k * (1 - b / 130)))); return `+${s.skills[key2] - b} ${{ akting: "Akting", musik: "Musik", bola: "Sepak bola", beladiri: "Bela diri", seni: "Seni" }[key2] ?? key2}`; };
-  const gig = (base) => { const v = Math.round(base * (0.6 + rng() * 0.8)); s.money += v; s.ledgerNow ??= {}; s.ledgerNow["Honor karier"] = (s.ledgerNow["Honor karier"] ?? 0) + v; stat(s, "earned", v); return v; };
+  const gig = (base) => { const v = Math.round(base * (0.6 + rng() * 0.8) * careerBoost(s).income); s.money += v; s.ledgerNow ??= {}; s.ledgerNow["Honor karier"] = (s.ledgerNow["Honor karier"] ?? 0) + v; stat(s, "earned", v); return v; };
   const yearly = c.levels[lvl][1];
   let msg = "";
   switch (`${id}:${actId}`) {

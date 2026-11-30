@@ -37,6 +37,19 @@ Game web simulasi kehidupan dengan kearifan lokal Indonesia. Satu ketukan **+1 T
 - Lebih dari 100 kejadian acak yang tersebar di setiap tahap umur, dari kata pertama, imunisasi, dan masuk TK; gigi copot dan pentas seni; jerawat, HP disita, dan study tour; ngekos, magang, dan lowongan palsu; tilang, investasi bodong, dan uang pangkal anak; sampai senam lansia, cucu menginap, dan belajar video call.
 - Tidak ada batas jumlah kegiatan per tahun. Kegiatan yang diulang di tahun yang sama efeknya berkurang, dan kegiatan yang menghasilkan uang hanya bisa sekali per tahun.
 
+## Navigasi
+
+| Tab | Isi |
+|---|---|
+| Hidup | Catatan perjalanan hidup per tahun |
+| Aktivitas | Kegiatan (kesehatan, belajar, hiburan, sosial, cinta, medsos, urusan, nakal, kriminal), hobi, liburan, belanja, barangku |
+| Karier | Pendidikan, sekolah/kampus, pekerjaan & kantor, lowongan, artis & atlet, politik, sampingan, keahlian |
+| Relasi | Keluarga, pasangan, teman, sekolah, kantor, jaringan, musuh |
+| Harta | Ringkasan & investasi, bisnis, properti, kendaraan, koleksi, aset lain, utang & pinjaman |
+| Tim | Profesional (manajer artis, agen olahraga, manajer investasi, agen properti, humas, konsultan politik, guru les, akuntan), konsultan, staf rumah, karyawan bisnis |
+
+Menu (ketuk foto profil): profil & status, silsilah, statistik, wasiat, tantangan, pencapaian, mesin waktu, mode sutradara, papan peringkat.
+
 ## Fitur lengkap (ringkas per sistem)
 
 - **Karakter:** nama, jenis kelamin, tanggal lahir & weton, suku, kota, kewarganegaraan. Ada 6 statistik utama (Sehat, Bahagia, Ilmu, Penampilan, Karisma, Nama Baik) dan 6 atribut (Karma, Kesuburan, Tekad, Disiplin, Ketenaran, Reputasi jalanan). Halaman profil menampilkan status kesehatan, mental, kecanduan, hukum, kelas sosial, ekonomi, pekerjaan, hubungan, dan keluarga.
@@ -98,6 +111,7 @@ node tests/play.e2e.mjs         # memainkan satu kehidupan penuh di browser (but
 - `js/assets.js` — properti, kendaraan, koleksi, lelang, pasar gelap
 - `js/health.js` — cedera, kronis, mental, narkoba, operasi
 - `js/politics.js` — politik, ketenaran & skandal, event musiman, pindah negara
+- `js/team.js` — tim profesional: kandidat, fee, efek, dan risiko penggelapan
 - `js/social.js` — sekolah, ekskul, popularitas, kantor, dan jaringan
 - `js/lifestyle.js` — belanja, liburan, dan hobi
 - `js/stories.js` — adegan dan dialog interaksi

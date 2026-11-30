@@ -3,6 +3,7 @@
 // scandals and impeachment. Plus fame & scandal handling, seasonal events and emigration.
 import { chance, clamp, pick, rint, rupiah } from "./util.js";
 import { bump, log, stat, trait } from "./core.js";
+import { campaignBoost, prShield } from "./team.js";
 
 const fmt = rupiah;
 
@@ -57,7 +58,7 @@ export function runCampaign(s, officeId, budgetMult = 1, promises = [], rng = Ma
   const prom = promises.slice(0, 3);
   const opp = rint(rng, 35, 70);
   const appeal = prom.length * 3 + (prom.includes("korupsi") && (s.traits?.karma ?? 50) > 60 ? 4 : 0) + (prom.includes("bansos") ? 3 : 0);
-  const me = 25 + (s.stats.nama - 50) / 2 + (s.stats.karisma - 50) / 2.5 + (s.traits?.ketenaran ?? 0) / 3 + Math.log2(budgetMult) * 8 + appeal + (s.school?.fame ?? 0) / 10 + rint(rng, -12, 12) + o.base * 40;
+  const me = 25 + (s.stats.nama - 50) / 2 + (s.stats.karisma - 50) / 2.5 + (s.traits?.ketenaran ?? 0) / 3 + Math.log2(budgetMult) * 8 + appeal + (s.school?.fame ?? 0) / 10 + rint(rng, -12, 12) + o.base * 40 + campaignBoost(s);
   const share = clamp(Math.round((me / (me + opp)) * 100), 5, 85);
   s.politics ??= {};
   stat(s, "campaigns");
@@ -153,13 +154,15 @@ export function fameYear(s, rng) {
     s.ledgerNow ??= {}; s.ledgerNow["Kontrak sponsor & brand"] = (s.ledgerNow["Kontrak sponsor & brand"] ?? 0) + n;
     log(s, `Sebuah brand ${pick(rng, ["minuman", "skincare", "aplikasi e-commerce", "otomotif", "bank digital"])} mengontrakmu sebagai bintang iklan: ${fmt(n)}.`, "good");
   }
-  if (f >= 40 && chance(rng, 0.2)) {
+  if (f >= 40 && chance(rng, 0.2) && prShield(s)) log(s, "Sebuah potongan videomu sempat digoreng warganet, tapi humasmu cepat meluruskan dan isunya reda dalam sehari.");
+  else if (f >= 40 && chance(rng, 0.2)) {
     s.queue.push({ id: "kontroversi", ctx: {}, text: `Potongan videomu ${pick(rng, ["salah mengucapkan nama daerah", "terlihat cuek ke penggemar", "berkomentar soal isu sensitif", "memakai barang yang dianggap pamer"])} viral dan dihujat warganet.`, choices: CONTROVERSY.choices.map((c) => c.label) });
   }
   const sins = (s.people ?? []).some((p) => p.role === "selingkuhan") || (s.records ?? []).some((r) => r.age === s.age) || (s.habits?.narkoba ?? 0) > 20;
   if (f >= 30 && sins && chance(rng, 0.4)) {
     trait(s, "ketenaran", 5);
     if (s.social) s.social.followers = Math.round(s.social.followers * 0.8);
+    if (prShield(s)) bump(s, { nama: 7 }); // the PR team limits the damage
     log(s, `Skandal! Media gosip membongkar ${(s.people ?? []).some((p) => p.role === "selingkuhan") ? "perselingkuhanmu" : (s.habits?.narkoba ?? 0) > 20 ? "kebiasaanmu memakai narkoba" : "kasus hukummu"}. Kontrak iklan dibatalkan dan pengikut berkurang. ${bump(s, { nama: -15, bahagia: -10 })}`, "bad");
   }
   if (f >= 70 && chance(rng, 0.3)) log(s, `Kamu diundang ke acara penghargaan dan jadi tajuk utama media hiburan. ${bump(s, { bahagia: 3 })}`, "good");

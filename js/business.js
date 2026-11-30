@@ -265,7 +265,7 @@ export function runBusinesses(s, rng) {
       }
     }
     const pre = revenue - cogs - wages - rent - promo - upkeep - theft;
-    const tax = Math.round((revenue <= 4.8e9 ? revenue * 0.005 : Math.max(0, pre * 0.22)) * (hasStaff(s, "k_pajak") ? 0.85 : 1)); // PPh final UMKM 0,5% / PPh badan 22%
+    const tax = Math.round((revenue <= 4.8e9 ? revenue * 0.005 : Math.max(0, pre * 0.22)) * (hasStaff(s, "k_pajak") || (s.team ?? []).some((m) => m.role === "akuntan") ? 0.85 : 1)); // PPh final UMKM 0,5% / PPh badan 22%
     let profit = Math.round(pre - tax);
     if (t.risky && chance(rng, 0.08)) {
       const loss = Math.round(cogs * 0.4);

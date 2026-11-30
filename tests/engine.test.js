@@ -429,3 +429,28 @@ test("crime, health, politics, fame and emigration systems", async () => {
   assert.equal(e.country, "Jepang");
   assert.equal(Pol.currentSeason(new Date(2027, 7, 10)).id, "agustus");
 });
+
+test("team: an investment manager manages money, an artist manager boosts a career, dishonest hires can steal", async () => {
+  const { manage, Team } = await import("../js/engine.js");
+  const rng = seeded(55);
+  const s = newLife({}, rng);
+  s.age = 30; s.edu.current = null; s.money = 2e9; s.skills.musik = 90;
+  assert.equal(manage(s, "hireTeam", "manajer_artis", "c0").ok, false, "needs an entertainment career first");
+  assert.equal(manage(s, "startCareer", "musisi").ok, true);
+  const c = Team.candidates(s, "manajer_artis");
+  assert.equal(c.length, 3);
+  assert.equal(manage(s, "hireTeam", "manajer_artis", c[1].id).ok, true);
+  assert.ok(Team.careerBoost(s).income > 1);
+  const best = Team.candidates(s, "manajer_investasi").sort((a, b) => b.honesty - a.honesty)[0];
+  assert.equal(manage(s, "hireTeam", "manajer_investasi", best.id).ok, true);
+  assert.equal(manage(s, "setRisk", "konservatif").ok, true);
+  ageUp(s, rng); while (s.queue.length) choose(s, 0, rng);
+  const invested = Object.values(s.portfolio).reduce((t, v) => t + v, 0);
+  assert.ok(invested > 1e9, `money was invested (${invested})`);
+  assert.ok(s.ledger.items["Fee manajer investasi pribadi"] < 0, "the manager charges a fee");
+  // a crook eventually runs off with money
+  s.team = s.team.map((m) => ({ ...m, honesty: 0 }));
+  let stolen = false;
+  for (let y = 0; y < 15 && !stolen; y++) { ageUp(s, rng); while (s.queue.length) choose(s, 0, rng); stolen = !s.team.some((m) => m.role === "manajer_investasi"); }
+  assert.ok(stolen);
+});

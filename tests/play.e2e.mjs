@@ -37,7 +37,7 @@ if (!(await p.locator(".tomb").count())) {
 }
 if (await p.locator(".tomb").count()) { await p.click("text=Mulai hidup baru"); await p.click("text=Mulai hidup"); for (let y = 0; y < 18; y++) { await resolve(); if (!(await p.locator(".ageup").count())) break; await p.click(".ageup"); } await resolve(); }
 await shot("02-diary");
-for (const t of ["kegiatan", "kerja", "relasi", "harta"]) {
+for (const t of ["kegiatan", "kerja", "relasi", "harta", "tim"]) {
   await p.click(`[data-tab="${t}"]`);
   await shot(`03-${t}`);
 }
@@ -51,18 +51,18 @@ await shot("04-person");
 await p.locator("[data-act='close-overlay']").click({ position: { x: 5, y: 5 } });
 
 // lifestyle: hobby, shop sheet, holiday sheet, owned items
-await p.click('[data-tab="gaya"]');
-await p.click('[data-sub="gaya:hobi"]');
+await p.click('[data-tab="kegiatan"]');
+await p.click('[data-sub="aktivitas:hobi"]');
 const hob = p.locator('.tile[data-m="practiceHobby"]:not([disabled])').first();
 if (await hob.count()) await hob.click();
 await shot("06-hobi");
-await p.click('[data-sub="gaya:belanja"]');
+await p.click('[data-sub="aktivitas:belanja"]');
 const item = p.locator(".tile[data-shop]:not([disabled])").first();
 if (await item.count()) { await item.click(); await shot("07-beli"); await p.click(".sheet [data-act='close']"); }
-await p.click('[data-sub="gaya:liburan"]');
+await p.click('[data-sub="aktivitas:liburan"]');
 const trip = p.locator(".tile[data-trip]:not([disabled])").first();
 if (await trip.count()) { await trip.click(); await p.locator("[data-tripopt^='style:']").last().click(); await shot("08-liburan"); await p.click(".sheet [data-act='close']"); }
-await p.click('[data-sub="gaya:punya"]');
+await p.click('[data-sub="aktivitas:punya"]');
 // school / office social life
 await p.click('[data-tab="kerja"]');
 for (const k of ["sekolah", "kantor"]) {
@@ -100,6 +100,11 @@ for (const k of ["properti", "kendaraan", "koleksi"]) { await p.click(`[data-sub
 await p.click('[data-tab="kegiatan"]');
 const krim = p.locator('[data-sub="kegiatan:kriminal"]');
 if (await krim.count()) { await krim.click(); await shot("13-kriminal"); }
+
+// the team tab: every section opens, and shortcuts lead there
+await p.click('[data-tab="tim"]');
+for (const k of ["pro", "konsultan", "rumah", "karyawan"]) { const b2 = p.locator(`[data-sub="tim:${k}"]`); if (await b2.count()) await b2.click(); }
+await shot("14-tim");
 
 // every menu page opens
 for (const page of ["profil", "silsilah", "statistik", "wasiat", "tantangan", "pencapaian", "mesin", "sutradara", "graves"]) {

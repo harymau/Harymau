@@ -2,6 +2,7 @@
 // and accidents), and collectibles (auctions, the black market, fakes).
 import { chance, clamp, pick, rint, rupiah } from "./util.js";
 import { addDebt, bump, log, stat, trait } from "./core.js";
+import { propertyAgent } from "./team.js";
 
 const fmt = rupiah;
 const uid = (p) => `${p}${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}`;
@@ -96,7 +97,7 @@ export function propertyYear(s, rng, flowFn) {
       const occ = units > 1 ? Math.min(1, RENT_LEVEL[pr.rentLevel].fill + (pr.cond - 60) / 200 + rng() * 0.2) : 1;
       let months = 12 * (def.seasonal ? 0.55 + rng() * 0.3 : 1);
       t.mood = clamp(t.mood + (pr.cond - 60) / 5 - (pr.rentLevel === "mahal" ? 5 : 0) + rint(rng, -5, 5));
-      if (chance(rng, 0.08) || t.mood < 25) {
+      if (chance(rng, propertyAgent(s) ? 0.03 : 0.08) || (t.mood < 25 && !propertyAgent(s))) {
         const ev = pick(rng, ["telat", "rusak", "kabur"]);
         if (ev === "telat") { months -= 3; log(s, `Penyewa ${pr.label} telat bayar tiga bulan. Kamu harus menagih berkali-kali.`, "bad"); }
         if (ev === "rusak") { pr.cond = clamp(pr.cond - 25); log(s, `Penyewa ${pr.label} merusak dapur dan dinding. Kondisinya turun drastis.`, "bad"); }
@@ -105,7 +106,7 @@ export function propertyYear(s, rng, flowFn) {
       const income = Math.round(rentOf(pr) * units * occ * months);
       flowFn(s, "Pendapatan sewa properti", income);
       stat(s, "rentIncome", income);
-    } else if (s.home !== pr.uid && chance(rng, 0.25)) {
+    } else if (s.home !== pr.uid && chance(rng, propertyAgent(s) ? 0.85 : 0.25)) {
       pr.tenant = { who: pick(rng, TENANT_NAMES), since: s.age, mood: 65 };
       log(s, `${pr.label} mendapat penyewa baru: ${pr.tenant.who}.`);
     }

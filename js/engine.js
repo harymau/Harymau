@@ -24,9 +24,10 @@ import { CRIMES, crimeOptions, commitCrime, TRIAL, PRISON_ACTIONS, prisonYear, f
 import * as Crime from "./crime.js";
 import * as Health from "./health.js";
 import * as Pol from "./politics.js";
+import * as Team from "./team.js";
 
 export { ACTIONS, CATEGORIES, GIGS, gigBoard, adoptPet, formatFollowers, PETS, SKILLS };
-export { Life, Social, Legacy, Edu, Careers, Assets, Crime, Pol, Health };
+export { Life, Social, Legacy, Edu, Careers, Assets, Crime, Pol, Health, Team };
 export { LIFESTYLES, INVESTMENTS, insurancePremium, portfolioValue, emergencyMonths, pph21, CRIMES, crimeOptions, fmtMonths, Biz };
 export const ENERGY = 6; // "waktu luang": actions per year
 
@@ -444,6 +445,7 @@ function finances(s, rng) {
   Assets.propertyYear(s, rng, flow);
   Assets.vehicleYear(s, rng, flow);
   Assets.collectionYear(s, rng);
+  Team.teamYear(s, rng, flow);
   Careers.specialYear(s, rng);
   Life.lifestyleYear(s, rng, flow);
   // cost of living, driven by the chosen lifestyle (none while in prison)
@@ -1245,7 +1247,7 @@ export function manage(s, fn, ...args) {
     return r;
   }
   if (["buyItem", "takeTrip"].includes(fn)) { const f = fn === "buyItem" ? Life.buyItem : Life.takeTrip; const r = f(s, ...args); if (r.ok) stat(s, fn === "buyItem" ? "items" : "trips"); return r; }
-  const map = { joinParty: Pol.joinParty, runCampaign: Pol.runCampaign, termAct: Pol.termAct, emigrate: Pol.emigrate, naturalize: Pol.naturalize, goHome: Pol.goHome, joinGang: Crime.joinGang, gangAct: Crime.gangAct, buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
+  const map = { hireTeam: Team.hireTeam, fireTeam: Team.fireTeam, setRisk: Team.setRisk, joinParty: Pol.joinParty, runCampaign: Pol.runCampaign, termAct: Pol.termAct, emigrate: Pol.emigrate, naturalize: Pol.naturalize, goHome: Pol.goHome, joinGang: Crime.joinGang, gangAct: Crime.gangAct, buyProperty: Assets.buyProperty, propertyAction: Assets.propertyAction, buyVehicle: Assets.buyVehicle, vehicleAction: Assets.vehicleAction, bid: Assets.bid, blackMarket: Assets.blackMarket, sellCollectible: Assets.sellCollectible, startCareer: Careers.startCareer, careerAct: Careers.careerAct, enrollProgram: Edu.enrollProgram, dropOut: Edu.dropOut, setWill, joinClub, quitClub, practiceClub, schoolAct, officeAct, setLifestyle, invest, withdraw, toggleInsurance, ...Biz, buyItem, sellItem, takeTrip, practiceHobby, cashHobby };
   const f = map[fn];
   if (!f) return { ok: false, msg: "Tidak dikenal." };
   return f(s, ...args);
